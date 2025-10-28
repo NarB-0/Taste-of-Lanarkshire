@@ -8,3 +8,51 @@
 
 # Built Visual Studio Code Extensions
 *.vsix
+
+# dependencies
+node_modules/
+
+# Expo / React Native (moved from Taste-of-Lanarkshire-Mobile-App/.gitignore)
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+# ignore .env and other local env variants — keep examples tracked
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders (both generic and subproject-prefixed for safety)
+/ios/
+/android/
+Taste-of-Lanarkshire-Mobile-App/ios/
+Taste-of-Lanarkshire-Mobile-App/android/
+
+
