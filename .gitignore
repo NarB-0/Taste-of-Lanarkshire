@@ -55,4 +55,8 @@ yarn-error.*
 Taste-of-Lanarkshire-Mobile-App/ios/
 Taste-of-Lanarkshire-Mobile-App/android/
 
+# ignore package files in repo root!!
+/package.json
+/package-lock.json
+
 
