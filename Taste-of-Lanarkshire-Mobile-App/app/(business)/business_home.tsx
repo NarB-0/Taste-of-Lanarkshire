@@ -5,7 +5,7 @@ import { styles } from '@/constants/styles';
 export default function TabTwoScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>Map</Text>
+      <Text style={styles.text}>Home</Text>
     </View>
   );
 }
