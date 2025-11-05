@@ -7,8 +7,8 @@ export default function HomeScreen() {
     return (
         <View style={styles.container}>
             <Text style={styles.text}>Index</Text>
-            <Link href="/home" style={styles.button}>Customer</Link>
-            <Link href="/analytics" style={styles.button}>Business</Link>
+            <Link href="/(auth)/customer/login" style={styles.button}>Customer</Link>
+            <Link href="/(auth)/business/business_login" style={styles.button}>Business</Link>
         </View>
     );
 }
