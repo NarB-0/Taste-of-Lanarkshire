@@ -1,15 +1,19 @@
 {
   "expo": {
-    "name": "TestingApp",
-    "slug": "TestingApp",
+    "name": "Taste of Lanarkshire",
+    "slug": "taste-of-lanarkshire",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "testingapp",
+    "scheme": "tasteoflanarkshire",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sh01tasteoflanarkshire.tasteoflanarkshire",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -38,11 +42,25 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d713fa08-bc72-4608-9dc1-9795758a4aa8"
+      }
+    },
+    "owner": "sh01tasteoflanarkshire",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d713fa08-bc72-4608-9dc1-9795758a4aa8"
     }
   }
 }
