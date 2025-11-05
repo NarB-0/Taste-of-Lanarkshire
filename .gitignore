@@ -67,3 +67,16 @@ Taste-of-Lanarkshire-Mobile-App/.gitignore
 /package-lock.json
 
 
+# Firebase config (contains sensitive keys)
+src/config/firebaseConfig.js
+
+# Firebase
+.firebase/
+*-debug.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Service account keys (contains sensitive keys)
+scripts/serviceAccountKey.json
+Taste-of-Lanarkshire-Mobile-App/scripts/serviceAccountKey.json
