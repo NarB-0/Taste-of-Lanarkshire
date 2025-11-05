@@ -56,8 +56,8 @@ export default function IndexScreen() {
       <Text style={[styles.text, { marginTop: 10, marginBottom: 30, fontSize: 16 }]}>
         Please sign in to continue
       </Text>
-      <Link href="/(auth)/login" style={styles.button}>Login</Link>
-      <Link href="/(auth)/signup" style={styles.button}>Sign Up</Link>
+      <Link href="/(auth)/customer/login" style={styles.button}>Customer Login</Link>
+      <Link href="/(auth)/business/business_login" style={styles.button}>Business Login</Link>
     </View>
   );
 }

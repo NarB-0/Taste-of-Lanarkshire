@@ -1,16 +1,19 @@
 {
   "expo": {
-    "name": "TestingApp",
-    "slug": "TestingApp",
+    "name": "Taste of Lanarkshire",
+    "slug": "taste-of-lanarkshire",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "testingapp",
+    "scheme": "tasteoflanarkshire",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "com.tasteoflanarkshire.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sh01tasteoflanarkshire.tasteoflanarkshire",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.tasteoflanarkshire.app",
@@ -40,19 +43,31 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
     "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d713fa08-bc72-4608-9dc1-9795758a4aa8"
+      },
       "firebaseApiKey": "AIzaSyCh494SizFBmsPvn0qndwxXbJ5y5y1Ejac",
       "firebaseAuthDomain": "sh01-tol-mobile-app.firebaseapp.com",
       "firebaseProjectId": "sh01-tol-mobile-app",
       "firebaseStorageBucket": "sh01-tol-mobile-app.firebasestorage.app",
       "firebaseMessagingSenderId": "505550810485",
       "firebaseAppId": "1:505550810485:web:cb1eba7d16a8c8e31a773c"
+    },
+    "owner": "sh01tasteoflanarkshire",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d713fa08-bc72-4608-9dc1-9795758a4aa8"
     }
   }
 }
