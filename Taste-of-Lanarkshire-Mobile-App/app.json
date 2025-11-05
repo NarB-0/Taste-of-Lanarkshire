@@ -9,9 +9,11 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
+      "bundleIdentifier": "com.tasteoflanarkshire.app",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.tasteoflanarkshire.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -43,6 +45,14 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "firebaseApiKey": "AIzaSyCh494SizFBmsPvn0qndwxXbJ5y5y1Ejac",
+      "firebaseAuthDomain": "sh01-tol-mobile-app.firebaseapp.com",
+      "firebaseProjectId": "sh01-tol-mobile-app",
+      "firebaseStorageBucket": "sh01-tol-mobile-app.firebasestorage.app",
+      "firebaseMessagingSenderId": "505550810485",
+      "firebaseAppId": "1:505550810485:web:cb1eba7d16a8c8e31a773c"
     }
   }
 }
