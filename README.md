@@ -34,6 +34,9 @@ npx eas build -p android --profile development
 # to check dependencies and update them:
 npx expo install --check
 
+# for linting and code formatting (prettier)
+npx expo lint
+
 ```
 
 Notes:

@@ -55,6 +55,13 @@ yarn-error.*
 Taste-of-Lanarkshire-Mobile-App/ios/
 Taste-of-Lanarkshire-Mobile-App/android/
 
+expo-env.d.ts
+Taste-of-Lanarkshire-Mobile-App/expo-env.d.ts
+Taste-of-Lanarkshire-Mobile-App/.expo/
+Taste-of-Lanarkshire-Mobile-App/node_modules/
+Taste-of-Lanarkshire-Mobile-App/.gitignore
+
+
 # ignore package files in repo root!!
 /package.json
 /package-lock.json
