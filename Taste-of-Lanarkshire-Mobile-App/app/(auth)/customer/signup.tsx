@@ -155,9 +155,9 @@ export default function SignUpScreen() {
 
             <View style={authStyles.linkContainer}>
               <Text style={authStyles.linkText}>Already have an account? </Text>
-              <Link href="/(auth)/login" asChild>
+              <Link href="/customer/login" asChild>
                 <TouchableOpacity disabled={loading}>
-                  <Text style={authStyles.link}>Sign In</Text>
+                  <Text style={authStyles.link}>Login</Text>
                 </TouchableOpacity>
               </Link>
             </View>

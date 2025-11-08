@@ -1,7 +1,7 @@
 /**
  * Login Screen
  * 
- * This screen allows users to sign in with email and password.
+ * This screen allows users to login with email and password.
  * It uses Firebase Authentication for the sign-in process.
  */
 
@@ -48,7 +48,7 @@ export default function LoginScreen() {
       router.replace('/(tabs)/home');
     } catch (error: any) {
       // Handle Firebase auth errors
-      let errorMessage = 'Failed to sign in. Please try again.';
+      let errorMessage = 'Failed to login. Please try again.';
       
       if (error.code === 'auth/user-not-found') {
         errorMessage = 'No account found with this email.';
@@ -62,7 +62,7 @@ export default function LoginScreen() {
         errorMessage = error.message;
       }
       
-      Alert.alert('Sign In Error', errorMessage);
+      Alert.alert('Login Error', errorMessage);
     } finally {
       setLoading(false);
     }
@@ -75,7 +75,7 @@ export default function LoginScreen() {
     >
       <View style={authStyles.content}>
         <Text style={authStyles.title}>Welcome Back</Text>
-        <Text style={authStyles.subtitle}>Sign in to continue</Text>
+        <Text style={authStyles.subtitle}>Login to continue</Text>
 
         <View style={authStyles.form}>
           <View style={authStyles.inputContainer}>
@@ -115,13 +115,13 @@ export default function LoginScreen() {
             {loading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={authStyles.buttonText}>Sign In</Text>
+              <Text style={authStyles.buttonText}>Login</Text>
             )}
           </TouchableOpacity>
 
           <View style={authStyles.linkContainer}>
             <Text style={authStyles.linkText}>Don't have an account? </Text>
-            <Link href="/(auth)/signup" asChild>
+            <Link href="/customer/signup" asChild>
               <TouchableOpacity disabled={loading}>
                 <Text style={authStyles.link}>Sign Up</Text>
               </TouchableOpacity>
