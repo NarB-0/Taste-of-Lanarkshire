@@ -17,10 +17,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  useColorScheme,
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { authStyles } from '@/constants/styles.js';
+import { getStyle } from '@/constants/styles.js';
 
 export default function SignUpScreen() {
   const [email, setEmail] = useState('');
@@ -28,6 +29,7 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { signUp } = useAuth();
+  const styles = getStyle(useColorScheme());
 
   const handleSignUp = async () => {
     // Basic validation
@@ -88,21 +90,21 @@ export default function SignUpScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={authStyles.container}
+      style={styles.container}
     >
       <ScrollView
-        contentContainerStyle={authStyles.scrollContent}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={authStyles.content}>
-          <Text style={authStyles.title}>Create Account</Text>
-          <Text style={authStyles.subtitle}>Sign up to get started</Text>
+        <View style={styles.content}>
+          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.subtitle}>Sign up to get started</Text>
 
-          <View style={authStyles.form}>
-            <View style={authStyles.inputContainer}>
-              <Text style={authStyles.label}>Email</Text>
+          <View style={styles.form}>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Email</Text>
               <TextInput
-                style={authStyles.input}
+                style={styles.input}
                 placeholder="Enter your email"
                 placeholderTextColor="#666"
                 value={email}
@@ -114,10 +116,10 @@ export default function SignUpScreen() {
               />
             </View>
 
-            <View style={authStyles.inputContainer}>
-              <Text style={authStyles.label}>Password</Text>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Password</Text>
               <TextInput
-                style={authStyles.input}
+                style={styles.input}
                 placeholder="Enter your password (min. 6 characters)"
                 placeholderTextColor="#666"
                 value={password}
@@ -128,10 +130,10 @@ export default function SignUpScreen() {
               />
             </View>
 
-            <View style={authStyles.inputContainer}>
-              <Text style={authStyles.label}>Confirm Password</Text>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Confirm Password</Text>
               <TextInput
-                style={authStyles.input}
+                style={styles.input}
                 placeholder="Confirm your password"
                 placeholderTextColor="#666"
                 value={confirmPassword}
@@ -143,22 +145,22 @@ export default function SignUpScreen() {
             </View>
 
             <TouchableOpacity
-              style={[authStyles.button, loading && authStyles.buttonDisabled]}
+              style={[styles.button, loading && styles.buttonDisabled]}
               onPress={handleSignUp}
               disabled={loading}
             >
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={authStyles.buttonText}>Sign Up</Text>
+                <Text style={styles.buttonText}>Sign Up</Text>
               )}
             </TouchableOpacity>
 
-            <View style={authStyles.linkContainer}>
-              <Text style={authStyles.linkText}>Already have an account? </Text>
+            <View style={styles.linkContainer}>
+              <Text style={styles.text}>Already have an account? </Text>
               <Link href="/customer/login" asChild>
                 <TouchableOpacity disabled={loading}>
-                  <Text style={authStyles.link}>Login</Text>
+                  <Text style={styles.link}>Login</Text>
                 </TouchableOpacity>
               </Link>
             </View>
