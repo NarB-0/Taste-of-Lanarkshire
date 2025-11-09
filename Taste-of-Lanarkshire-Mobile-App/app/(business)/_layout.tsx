@@ -1,5 +1,5 @@
-import { Tabs } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { Redirect, Tabs } from 'expo-router';
+import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
 import React from 'react';
 import Octicons from '@expo/vector-icons/Octicons';
@@ -7,21 +7,35 @@ import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
 import { getStyle } from '@/constants/styles';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function TabLayout() {
   const styles = getStyle(useColorScheme());
+  const { user, role, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={styles.text.color} />
+      </View>
+    );
+  }
+
+  if (!user || role !== 'business') {
+    return <Redirect href={user && role === 'customer' ? '/(tabs)/home' : '/'} />;
+  }
+
   return (
-    <Tabs screenOptions={[styles.headerStyle, styles.tabBarStyle]}
+    <Tabs
+      screenOptions={[styles.headerStyle, styles.tabBarStyle]}
       backBehavior='order'
-      >
-      
+    >
       <Tabs.Screen
         name="business_home"
         options={{
           title: 'Home',
           headerShown: false,
-          tabBarIcon: ( {color} ) => (<Octicons name="home-fill" size={24} color={color} />),
-
+          tabBarIcon: ({ color }) => (<Octicons name="home-fill" size={24} color={color} />),
         }}
       />
 
@@ -30,7 +44,6 @@ export default function TabLayout() {
         options={{
           title: 'Analytics',
           headerShown: false,
-
         }}
       />
 
@@ -45,8 +58,7 @@ export default function TabLayout() {
         name="business_profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ( {color} ) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
-
+          tabBarIcon: ({ color }) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
         }}
       />
     </Tabs>
