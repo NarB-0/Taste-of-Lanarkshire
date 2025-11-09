@@ -24,3 +24,11 @@ npx expo start --ios
 Notes:
 - `.env` to be added later and currently ignored by the repository-level `.gitignore`; keeps any secret values (API keys) out of source control.
 
+## License
+
+This project is licensed under a **XXX License**.  
+Original development by Team SH01: Daryna Darii, Jared Hilton, Tom Craig, Narayan Bhusal, Yesulen Tsedensodnom, Alicja Wladyslawska.
+
+Commercial use is prohibited without prior written permission from the authors.  
+For commercial licensing, please contact the team.
+
