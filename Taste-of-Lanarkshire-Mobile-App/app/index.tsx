@@ -7,13 +7,15 @@
  */
 
 import { useEffect } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { styles } from '@/constants/styles';
+
+import { getStyle } from '@/constants/styles';
 
 export default function IndexScreen() {
   const { user, loading } = useAuth();
+  const styles = getStyle(useColorScheme());
 
   useEffect(() => {
     // If user is authenticated, redirect to home

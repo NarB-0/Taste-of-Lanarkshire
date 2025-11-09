@@ -16,16 +16,18 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  useColorScheme,
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { authStyles } from '@/constants/styles.js';
+import { getStyle } from '@/constants/styles';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
+  const styles = getStyle(useColorScheme());
 
   const handleLogin = async () => {
     // Basic validation
@@ -71,17 +73,17 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={authStyles.container}
+      style={styles.container}
     >
-      <View style={authStyles.content}>
-        <Text style={authStyles.title}>Welcome Back</Text>
-        <Text style={authStyles.subtitle}>Login to continue</Text>
+      <View style={styles.content}>
+        <Text style={styles.title}>Welcome Back</Text>
+        <Text style={styles.subtitle}>Login to continue</Text>
 
-        <View style={authStyles.form}>
-          <View style={authStyles.inputContainer}>
-            <Text style={authStyles.label}>Email</Text>
+        <View style={styles.form}>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Email</Text>
             <TextInput
-              style={authStyles.input}
+              style={styles.input}
               placeholder="Enter your email"
               placeholderTextColor="#666"
               value={email}
@@ -93,10 +95,10 @@ export default function LoginScreen() {
             />
           </View>
 
-          <View style={authStyles.inputContainer}>
-            <Text style={authStyles.label}>Password</Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Password</Text>
             <TextInput
-              style={authStyles.input}
+              style={styles.input}
               placeholder="Enter your password"
               placeholderTextColor="#666"
               value={password}
@@ -108,22 +110,22 @@ export default function LoginScreen() {
           </View>
 
           <TouchableOpacity
-            style={[authStyles.button, loading && authStyles.buttonDisabled]}
+            style={[styles.button, loading && styles.buttonDisabled]}
             onPress={handleLogin}
             disabled={loading}
           >
             {loading ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={authStyles.buttonText}>Login</Text>
+              <Text style={styles.buttonText}>Login</Text>
             )}
           </TouchableOpacity>
 
-          <View style={authStyles.linkContainer}>
-            <Text style={authStyles.linkText}>Don't have an account? </Text>
+          <View style={styles.linkContainer}>
+            <Text style={styles.text}>Don't have an account? </Text>
             <Link href="/customer/signup" asChild>
               <TouchableOpacity disabled={loading}>
-                <Text style={authStyles.link}>Sign Up</Text>
+                <Text style={styles.link}>Sign Up</Text>
               </TouchableOpacity>
             </Link>
           </View>

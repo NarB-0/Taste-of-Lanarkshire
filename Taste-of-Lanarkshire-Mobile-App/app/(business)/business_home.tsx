@@ -1,10 +1,12 @@
-import { Text, View } from 'react-native';
-import { styles } from '@/constants/styles';
+import { StyleSheet, Text, View, useColorScheme } from 'react-native';
 
-export default function BusinessHomeScreen() {
+import { getStyle } from '@/constants/styles';
+
+export default function TabTwoScreen() {
+  const styles = getStyle(useColorScheme());
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>Home</Text>
+    <Text style={styles.text}>Home</Text>
     </View>
   );
 }

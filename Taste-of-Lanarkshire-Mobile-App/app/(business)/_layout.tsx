@@ -1,26 +1,17 @@
 import { Tabs } from 'expo-router';
+import { useColorScheme } from 'react-native';
 
 import React from 'react';
 import Octicons from '@expo/vector-icons/Octicons';
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
+import { getStyle } from '@/constants/styles';
 
 export default function TabLayout() {
+  const styles = getStyle(useColorScheme());
   return (
-    <Tabs screenOptions={{
-        tabBarActiveTintColor: '#FFFFFF',
-        headerTintColor: '#FFFFFF',
-        
-        tabBarStyle: {
-          backgroundColor: '#111111',
-          borderTopWidth: 0,
-        },
-
-        headerStyle: {
-          backgroundColor: '#111111',
-        },
-      }}
+    <Tabs screenOptions={[styles.headerStyle, styles.tabBarStyle]}
       backBehavior='order'
       >
       

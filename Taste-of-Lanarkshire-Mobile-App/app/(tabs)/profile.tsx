@@ -4,13 +4,14 @@
  * Shows user profile information and allows logout.
  */
 
-import { StyleSheet, Text, View, TouchableOpacity, Alert } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { styles } from '@/constants/styles';
+import { getStyle } from '@/constants/styles';
 
 export default function ProfileScreen() {
   const { user, logOut } = useAuth();
+  const styles = getStyle(useColorScheme());
 
   const handleLogout = async () => {
     Alert.alert(
@@ -42,7 +43,7 @@ export default function ProfileScreen() {
       <Text style={styles.text}>Profile</Text>
       
       {user && (
-        <View style={profileStyles.userInfo}>
+        <View style={[profileStyles.userInfo, styles.alternate]}>
           <Text style={[styles.text, { marginTop: 20, fontSize: 18, fontWeight: 'bold' }]}>
             User Information
           </Text>
@@ -56,10 +57,10 @@ export default function ProfileScreen() {
       )}
 
       <TouchableOpacity
-        style={profileStyles.logoutButton}
+        style={[profileStyles.logoutButton, styles.danger]}
         onPress={handleLogout}
       >
-        <Text style={profileStyles.logoutButtonText}>Sign Out</Text>
+        <Text style={[styles.text, profileStyles.logoutButtonText]}>Sign Out</Text>
       </TouchableOpacity>
     </View>
   );
@@ -69,12 +70,10 @@ const profileStyles = StyleSheet.create({
   userInfo: {
     marginTop: 30,
     padding: 20,
-    backgroundColor: '#333333',
     borderRadius: 8,
     width: '90%',
   },
   logoutButton: {
-    backgroundColor: '#FF3B30',
     borderRadius: 8,
     padding: 16,
     alignItems: 'center',
@@ -82,7 +81,6 @@ const profileStyles = StyleSheet.create({
     width: '90%',
   },
   logoutButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },

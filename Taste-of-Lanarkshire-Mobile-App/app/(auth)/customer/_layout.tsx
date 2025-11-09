@@ -1,17 +1,13 @@
 import { Stack } from 'expo-router';
+import { useColorScheme } from 'react-native';
+
+import { getStyle } from '@/constants/styles';
 
 export default function CustomerLayout() {
+  const styles = getStyle(useColorScheme());
   return (
     <Stack
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: '#111111',
-        },
-        headerTintColor: '#FFFFFF',
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
-      }}
+      screenOptions={[styles.headerStyle]}
     >
       <Stack.Screen
         name="login"
