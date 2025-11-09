@@ -59,7 +59,7 @@ export default function SignUpScreen() {
 
     setLoading(true);
     try {
-      await signUp(email.trim(), password);
+      await signUp(email.trim(), password, 'customer');
       // Navigate to home after successful signup
       Alert.alert('Success', 'Account created successfully!', [
         {

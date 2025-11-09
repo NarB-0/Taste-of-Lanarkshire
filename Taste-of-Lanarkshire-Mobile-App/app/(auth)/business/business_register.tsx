@@ -63,7 +63,7 @@ export default function BusinessRegister() {
   const onSubmit = async (data: BusinessSignUpFormData) => {
     setLoading(true);
     try {
-      await signUp(data.email.trim(), data.password);
+      await signUp(data.email.trim(), data.password, 'business');
       Alert.alert('Success', 'Account created, Continue to Setup!', [
         { text: 'OK', onPress: () => router.replace('/(auth)/business/setup/step1') },
       ]);

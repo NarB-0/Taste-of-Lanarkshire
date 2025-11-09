@@ -10,14 +10,18 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { auth } from '@/config/firebase';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { auth, db } from '@/config/firebase';
 
 // Define the shape of our auth context
+type UserRole = 'business' | 'customer';
+
 interface AuthContextType {
   user: User | null;
+  role: UserRole | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, role: UserRole) => Promise<void>;
   logOut: () => Promise<void>;
 }
 
@@ -27,17 +31,58 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 // Auth Provider Component
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Listen to auth state changes
   useEffect(() => {
+    let isMounted = true;
+
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
+      if (!isMounted) {
+        return;
+      }
+
+      if (currentUser) {
+        setLoading(true);
+        setUser(currentUser);
+        setRole(null);
+
+        (async () => {
+          try {
+            const snapshot = await getDoc(doc(db, 'users', currentUser.uid));
+            if (!isMounted) {
+              return;
+            }
+            if (snapshot.exists()) {
+              const data = snapshot.data();
+              setRole((data.role as UserRole) ?? null);
+            } else {
+              setRole(null);
+            }
+          } catch (error) {
+            console.error('Fetch user role error:', error);
+            if (isMounted) {
+              setRole(null);
+            }
+          } finally {
+            if (isMounted) {
+              setLoading(false);
+            }
+          }
+        })();
+      } else {
+        setUser(null);
+        setRole(null);
+        setLoading(false);
+      }
     });
 
     // Cleanup subscription on unmount
-    return () => unsubscribe();
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, []);
 
   // Sign in with email and password
@@ -52,9 +97,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // Sign up with email and password
-  const signUp = async (email: string, password: string): Promise<void> => {
+  const signUp = async (email: string, password: string, role: UserRole): Promise<void> => {
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const firebaseUser = userCredential.user;
+
+      await setDoc(doc(db, 'users', firebaseUser.uid), {
+        email: firebaseUser.email,
+        role,
+        createdAt: serverTimestamp(),
+      });
+      setRole(role);
       // User state will be updated automatically via onAuthStateChanged
     } catch (error: any) {
       console.error('Sign up error:', error);
@@ -67,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await signOut(auth);
       // User state will be updated automatically via onAuthStateChanged
+      setRole(null);
     } catch (error: any) {
       console.error('Sign out error:', error);
       throw error;
@@ -75,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: AuthContextType = {
     user,
+    role,
     loading,
     signIn,
     signUp,

@@ -6,7 +6,7 @@
  * - If authenticated: redirects to appropriate screen
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,21 +14,26 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
 
 export default function IndexScreen() {
-  const { user, loading } = useAuth();
+  const { user, role, loading } = useAuth();
   const styles = getStyle(useColorScheme());
+  const hasRedirected = useRef(false);
 
   useEffect(() => {
-    // If user is authenticated, redirect to home
-    // For now, we'll let user choose Customer/Business
-    // Later this can be based on user role
-    if (!loading && user) {
-      // User is logged in - they can choose their flow
-      // In future: auto-redirect based on user type
+    if (!loading && user && role && !hasRedirected.current) {
+      hasRedirected.current = true;
+      if (role === 'customer') {
+        router.replace('/(tabs)/home');
+      } else if (role === 'business') {
+        router.replace('/(business)/business_home');
+      }
     }
-  }, [user, loading]);
+    if (!user) {
+      hasRedirected.current = false;
+    }
+  }, [user, role, loading]);
 
   // Show loading spinner while checking auth state
-  if (loading) {
+  if (loading || (user && !role)) {
     return (
       <View style={styles.container}>
         <ActivityIndicator size="large" color="#FFFFFF" />
@@ -38,15 +43,11 @@ export default function IndexScreen() {
   }
 
   // If user is authenticated, show app selection
-  if (user) {
+  if (user && role) {
     return (
       <View style={styles.container}>
-        <Text style={styles.text}>Welcome to Taste of Lanarkshire!</Text>
-        <Text style={[styles.text, { marginTop: 10, marginBottom: 30, fontSize: 16 }]}>
-          Choose your app:
-        </Text>
-        <Link href="/(tabs)/home" style={styles.button}>Customer App</Link>
-        <Link href="/(business)/analytics" style={styles.button}>Business App</Link>
+        <ActivityIndicator size="large" color="#FFFFFF" />
+        <Text style={[styles.text, { marginTop: 20 }]}>Redirecting...</Text>
       </View>
     );
   }
