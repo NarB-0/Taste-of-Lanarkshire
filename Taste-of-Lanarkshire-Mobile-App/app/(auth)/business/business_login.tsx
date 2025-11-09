@@ -1,16 +1,146 @@
-import { View, Text, Button, useColorScheme } from "react-native";
-import { router } from "expo-router";
+/**
+ * Login Screen- Business
+ * 
+ * This screen allows businesses to login with email and password.
+ * It uses Firebase Authentication for the sign-in process.
+ * It uses React hook Forms and Yup for validation
+ */
+import React from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  useColorScheme,
+} from 'react-native';
+import { Link, router } from 'expo-router';
+import { useForm, Controller } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 
+import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
 
-export default function BusinessLogin() {
-  const styles = getStyle(useColorScheme());
-  return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Business Login</Text>
-      <Button style={styles.button} title="Go to Register" onPress={() => router.replace("/(auth)/business/business_register")} />
-      <Button style={styles.button} title="Continue to App" onPress={() => router.replace("/business_home")} />
+interface BusinessLoginFormData {
+  email: string;
+  password: string;
+}
 
-    </View>
+const schema = yup.object({
+  email: yup.string()
+    .email('Enter a valid email')
+    .required('Email is required'),
+  password: yup.string()
+    .min(8, 'Password must be at least 8 characters').required('Password is required'),
+});
+
+export default function BusinessLogin() {
+  const { signIn } = useAuth();
+  
+  const styles = getStyle(useColorScheme());
+
+  const {control,handleSubmit,formState: { errors, isSubmitting },} = useForm<BusinessLoginFormData>({
+    resolver: yupResolver(schema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
+
+  const onSubmit = async (data: any) => {
+    try {
+      await signIn(data.email.trim(), data.password);
+      router.replace('/(business)/business_home');
+    } catch (error: any) {
+      let message = 'Failed to login. Please try again.';
+      if (error.code === 'auth/user-not-found') message = 'No account found with this email.';
+      else if (error.code === 'auth/wrong-password') message = 'Incorrect password.';
+      else if (error.code === 'auth/invalid-email') message = 'Invalid email address.';
+      else if (error.code === 'auth/too-many-requests') message = 'Too many failed attempts. Please try again later.';
+      else if (error.message) message = error.message;
+      alert(message);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled"
+>
+        <View style={styles.content}>
+          <Text style={styles.title}>Welcome Back</Text>
+          <Text style={styles.subtitle}>Login to continue</Text>
+
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your email"
+                  placeholderTextColor="#666"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={value}
+                  onChangeText={onChange}
+                />
+                {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+              </View>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your password"
+                  placeholderTextColor="#666"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  value={value}
+                  onChangeText={onChange}
+                />
+                {errors.password && (
+                  <Text style={styles.error}>{errors.password.message}</Text>
+                )}
+              </View>
+            )}
+          />
+
+          <TouchableOpacity
+            style={[styles.button, isSubmitting && styles.buttonDisabled]}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>Login</Text>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.linkContainer}>
+            <Text style={styles.text}>Don't have an account? </Text>
+            <Link href="/business/business_register" asChild>
+              <TouchableOpacity disabled={isSubmitting}>
+                <Text style={styles.link}>Sign Up</Text>
+              </TouchableOpacity>
+            </Link>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
