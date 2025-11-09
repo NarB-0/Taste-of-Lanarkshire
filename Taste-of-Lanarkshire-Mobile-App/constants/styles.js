@@ -133,6 +133,11 @@ function styleCreator(colors: any) {
             backgroundColor: colors.background_tab_bar,
             color: colors.foreground_tab_bar,
         },
+        error:{
+            color: "red",
+            fontSize : 14, 
+            margin : 5,
+        },
     });
 }
 
