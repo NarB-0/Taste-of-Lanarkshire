@@ -1,15 +1,187 @@
-import { View, Text, Button, useColorScheme } from "react-native";
-import { router } from "expo-router";
+/**
+ * Sign Up Screen - Business Side
+ * 
+ * This screen allows users to create a new account with email and password.
+ * It uses Firebase Authentication for the sign-up process.
+ * The form uses React hook form and Yup for easier form error handling 
+ */
 
-import { getStyle } from '@/constants/styles';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  useColorScheme,
+} from 'react-native';
+import { Link, router } from 'expo-router';
+import { useAuth } from '@/contexts/AuthContext';
+import { getStyle } from '@/constants/styles.js';
+import { useForm, Controller } from 'react-hook-form';
+import * as yup from 'yup';
+import { yupResolver } from '@hookform/resolvers/yup';
+
+interface BusinessSignUpFormData {
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+const schema = yup.object({
+  email: yup.string().email('Invalid email').required('Email is required'),
+  password: yup.string().required("Password is required").min(8, "Password must be at least 8 characters")
+    .matches(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one symbol")
+    .matches(/[0-9]/, "Password must contain at least one number")
+    .matches(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .matches(/[a-z]/, "Password must contain at least one lowercase letter"),
+  confirmPassword: yup.string().oneOf([yup.ref('password')], 'Passwords do not match').required('Confirm password is required'),
+});
 
 export default function BusinessRegister() {
+  const { signUp } = useAuth();
+
   const styles = getStyle(useColorScheme());
+  const [loading, setLoading] = useState(false);
+
+  const { control, handleSubmit, formState: { errors, isValid } } = useForm<BusinessSignUpFormData>({
+    resolver: yupResolver(schema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+  });
+
+  const onSubmit = async (data: BusinessSignUpFormData) => {
+    setLoading(true);
+    try {
+      await signUp(data.email.trim(), data.password);
+      Alert.alert('Success', 'Account created, Continue to Setup!', [
+        { text: 'OK', onPress: () => router.replace('/(auth)/business/setup/step1') },
+      ]);
+    } catch (error: any) {
+      let errorMessage = 'Failed to create account. Please try again.';
+      if (error.code === 'auth/email-already-in-use') errorMessage = 'Email already in use.';
+      else if (error.code === 'auth/invalid-email') errorMessage = 'Invalid email.';
+      else if (error.code === 'auth/weak-password') errorMessage = 'Weak password.';
+      else if (error.message) errorMessage = error.message;
+
+      Alert.alert('Sign Up Error', errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Business Register</Text>
-      <Button style={styles.button} title="Go to Login" onPress={() => router.replace("/business/business_login")} />
-      <Button style={styles.button} title="Continue to Setup" onPress={() => router.replace("/business/setup/step1")} />
-    </View>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.content}>
+          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.subtitle}>Sign up to get started</Text>
+
+          <View style={styles.form}>
+            <Controller
+              control={control}
+              name="email"
+              render={({ field: { value, onChange, onBlur } }) => (
+                <View style={styles.inputContainer}>
+                  <Text style={styles.label}>Email</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter your email"
+                    placeholderTextColor="#666"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    editable={!loading}
+                  />
+                  {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+                </View>
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { value, onChange, onBlur } }) => (
+                <View style={styles.inputContainer}>
+                  <Text style={styles.label}>Password</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter your password"
+                    placeholderTextColor="#666"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    editable={!loading}
+                  />
+                  {errors.password && <Text style={styles.error}>{errors.password.message}</Text>}
+                </View>
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="confirmPassword"
+              render={({ field: { value, onChange, onBlur } }) => (
+                <View style={styles.inputContainer}>
+                  <Text style={styles.label}>Confirm Password</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Confirm your password"
+                    placeholderTextColor="#666"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    editable={!loading}
+                  />
+                  {errors.confirmPassword && <Text style={styles.error}>{errors.confirmPassword.message}</Text>}
+                </View>
+              )}
+            />
+
+            <TouchableOpacity
+              style={[styles.button, (!isValid || loading) && styles.buttonDisabled]}
+              onPress={handleSubmit(onSubmit)}
+              disabled={!isValid || loading}
+            >
+              {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Sign Up</Text>}
+            </TouchableOpacity>
+
+            <View style={styles.linkContainer}>
+              <Text style={styles.text}>Already have an account? </Text>
+              <Link href="/(auth)/business/business_login" asChild>
+                <TouchableOpacity disabled={loading}>
+                  <Text style={styles.link}>Login</Text>
+                </TouchableOpacity>
+              </Link>
+            </View>
+          </View>
+        </View>
+
+      </ScrollView>
+
+    </KeyboardAvoidingView>
+
   );
 }
