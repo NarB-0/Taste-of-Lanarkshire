@@ -59,10 +59,9 @@ export default function IndexScreen() {
   // If not authenticated, show login/signup options
   return (
     <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-      const image = useColorScheme()
       <Image style={{ width: screenWidth * 0.8, height :(screenWidth * 0.9)/2.9 ,marginBottom : 30 }} source={logoImage}/>
-      <Link href="/(auth)/customer/login" style={styles.button}>Continue as User</Link>
-      <Link href="/(auth)/business/business_login" style={styles.button}>Continue as Business</Link>
+      <Link href="/(auth)/customer/login" style={styles.button}><Text style={styles.buttonText}>Continue as User</Text></Link>
+      <Link href="/(auth)/business/business_login" style={styles.button}><Text style={styles.buttonText}>Continue as Business</Text></Link>
     </View>
   );
 }

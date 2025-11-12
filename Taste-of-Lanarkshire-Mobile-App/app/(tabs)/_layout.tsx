@@ -27,7 +27,11 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      screenOptions={[styles.headerStyle, styles.tabBarStyle]}
+      screenOptions={{
+        headerStyle: styles.headerStyle,
+        tabBarStyle: styles.tabBarStyle,
+        headerShown: false,
+      }}
       backBehavior='order'
     >
       <Tabs.Screen
