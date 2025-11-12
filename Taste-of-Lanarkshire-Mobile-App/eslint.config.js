@@ -56,5 +56,12 @@ module.exports = defineConfig([
       '*.orig.*',
       '.kotlin/**/*',
     ],
+    // Keep rule overrides minimal: only disable unescaped-entities
+    rules: {
+      // Allow unescaped apostrophes in JSX (disable the rule that requires escaping)
+      'react/no-unescaped-entities': 'off'
+      // Note: removed the custom @typescript-eslint/no-unused-vars override so unused-vars
+      // will continue to be enforced (as an error) by the base config.
+    },
   },
 ]);
