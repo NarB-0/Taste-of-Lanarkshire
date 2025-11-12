@@ -1,3 +1,9 @@
+/*Loads your Firebase project credentials
+Initializes Firebase
+Exports ready-to-use instances of the services (auth, db)
+Optionally connects to local emulators when you’re developing*/
+
+
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';

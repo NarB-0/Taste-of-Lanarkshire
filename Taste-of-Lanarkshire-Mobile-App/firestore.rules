@@ -1,8 +1,67 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check user role
+    function hasRole(role) {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+    
+    // DEVELOPMENT RULES - Open access for testing
+    // TODO: Implement proper security rules before production
     match /{document=**} {
       allow read, write: if true;
     }
+    
+    /* PRODUCTION RULES (implement in future sprint):
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Businesses collection
+    match /businesses/{businessId} {
+      allow read: if resource.data.status == 'approved' 
+                  || (isAuthenticated() && request.auth.uid == resource.data.ownerId)
+                  || hasRole('admin');
+      allow create: if isAuthenticated();
+      allow update: if (isAuthenticated() && request.auth.uid == resource.data.ownerId)
+                    || hasRole('admin');
+      allow delete: if hasRole('admin');
+    }
+    
+    // Reviews collection
+    match /reviews/{reviewId} {
+      allow read: if resource.data.status == 'approved' || hasRole('admin');
+      allow create: if isAuthenticated();
+      allow update: if (isAuthenticated() && request.auth.uid == resource.data.userId)
+                    || hasRole('admin');
+      allow delete: if hasRole('admin');
+    }
+    
+    // Subscriptions collection
+    match /subscriptions/{subscriptionId} {
+      allow read: if isAuthenticated() && 
+                     (get(/databases/$(database)/documents/businesses/$(resource.data.businessId)).data.ownerId == request.auth.uid
+                      || hasRole('admin'));
+      allow create: if isAuthenticated();
+      allow update: if hasRole('admin');
+    }
+    
+    // Admin actions collection (admin only)
+    match /admin_actions/{actionId} {
+      allow read, write: if hasRole('admin');
+    }
+    
+    */
   }
 }
