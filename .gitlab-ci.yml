@@ -1,0 +1,28 @@
+stages:
+  - test
+
+variables:
+  CI: "true"
+  NODE_ENV: "test"
+  APP_DIR: "Taste-of-Lanarkshire-Mobile-App"
+
+cache:
+  key: "${CI_COMMIT_REF_SLUG}"
+  paths:
+    - $APP_DIR/node_modules/
+
+test_and_lint:
+  image: node:18-bullseye
+  stage: test
+  before_script:
+    # switch into the mobile app directory and install
+    - cd "$APP_DIR"
+    - npm ci
+  script:
+    # run CI tests and lint from inside the app directory
+    - npm run test:ci
+    - npx expo lint
+  artifacts:
+    when: always
+    paths:
+      - $APP_DIR/node_modules/

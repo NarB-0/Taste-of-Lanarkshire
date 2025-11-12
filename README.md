@@ -37,6 +37,9 @@ npx expo install --check
 # for linting and code formatting (prettier)
 npx expo lint
 
+# for running jest unit test:
+npm test
+
 ```
 
 Notes:
