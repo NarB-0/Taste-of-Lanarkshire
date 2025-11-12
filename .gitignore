@@ -45,6 +45,7 @@ yarn-error.*
 .env.local
 .env.*.local
 !.env.example
+Taste-of-Lanarkshire-Mobile-App/.env
 
 # typescript
 *.tsbuildinfo

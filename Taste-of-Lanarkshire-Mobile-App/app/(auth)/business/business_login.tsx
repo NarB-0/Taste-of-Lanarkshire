@@ -54,6 +54,7 @@ export default function BusinessLogin() {
   const onSubmit = async (data: any) => {
     try {
       await signIn(data.email.trim(), data.password);
+      router.dismissAll();
       router.replace('/(business)/business_home');
     } catch (error: any) {
       let message = 'Failed to login. Please try again.';

@@ -47,6 +47,7 @@ export default function LoginScreen() {
     try {
       await signIn(email.trim(), password);
       // Navigate to home after successful login
+      router.dismissAll();
       router.replace('/(tabs)/home');
     } catch (error: any) {
       // Handle Firebase auth errors
