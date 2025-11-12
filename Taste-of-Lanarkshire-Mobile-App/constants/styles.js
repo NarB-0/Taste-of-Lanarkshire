@@ -128,6 +128,7 @@ function styleCreator(colors: any) {
         tabBarStyle: {
             backgroundColor: colors.background_header,
             borderTopWidth: 0,
+            paddingTop:10,
         },
         headerStyle: {
             backgroundColor: colors.background_tab_bar,
