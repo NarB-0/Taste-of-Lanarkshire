@@ -27,7 +27,11 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      screenOptions={[styles.headerStyle, styles.tabBarStyle]}
+      screenOptions={{
+        headerStyle: styles.headerStyle,
+        tabBarStyle: styles.tabBarStyle,
+        headerShown: false,
+      }}
       backBehavior='order'
     >
       <Tabs.Screen
@@ -51,6 +55,7 @@ export default function TabLayout() {
         name="finances"
         options={{
           title: 'Finances',
+          headerShown: false
         }}
       />
 
@@ -58,6 +63,7 @@ export default function TabLayout() {
         name="business_profile"
         options={{
           title: 'Profile',
+          headerShown: false,
           tabBarIcon: ({ color }) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
         }}
       />
