@@ -27,10 +27,10 @@ export default function TabTwoScreen() {
 
   const [ businessData, updateBusinessData ] = useState([]);
 
-//   const currentBusiness = auth.currentBusiness; // TODO Finish this when auth is finished
-//   if (!currentBusiness) return []; // Maybe this should throw an error instead
-//   const businessDoc = await getDoc(doc(db, 'businesses', currentBusiness.businessId));
   const getBusinessData = async () => {
+    //   const currentBusiness = auth.currentBusiness; // TODO Finish this when auth is finished
+    //   if (!currentBusiness) return []; // Maybe this should throw an error instead
+    //   const businessDoc = await getDoc(doc(db, 'businesses', currentBusiness.businessId));
     const businessDoc = await getDoc(doc(db, "businesses", "00yv8QCWkFNGgV77q1Lc")); // FIXME This uses dummy data until auth is finished
     const contractEndDate = businessDoc.data().subscriptionExpiry.seconds || [];
     return { contractEndDate: contractEndDate, };
