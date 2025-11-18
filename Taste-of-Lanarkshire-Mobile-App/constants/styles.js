@@ -44,7 +44,16 @@ function styleCreator(colors: any) {
             backgroundColor: colors.background_default,
         },
         alternate: {
+            flex: 1,
             backgroundColor: colors.background_alternate,
+        },
+        card: {
+            backgroundColor: colors.background_alternate,
+            paddingTop: 20,
+            paddingBottom: 20,
+            paddingLeft: 20,
+            paddingRight: 20,
+            borderRadius: 20,
         },
         text: {
             color: colors.foreground_default,
@@ -80,6 +89,13 @@ function styleCreator(colors: any) {
             color: colors.subtitle,
             marginBottom: 40,
             textAlign: 'center',
+        },
+        sectionTitle: {
+            fontSize: 16,
+            color: colors.subtitle,
+            marginTop: -4, /* This is because the font size makes it appear lower, so it needs to be lifted slightly */
+            marginBottom: 8,
+            textAlign: 'left',
         },
         form: {
             width: '100%',
