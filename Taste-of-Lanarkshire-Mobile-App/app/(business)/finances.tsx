@@ -36,6 +36,11 @@ export default function TabTwoScreen() {
     return { contractEndDate: contractEndDate, };
   }
   
+  function prettifyDueDate(timeStamp) { // Format the due date nicely
+    const date = new Date(timeStamp * 1000);
+    return "" + date.toDateString();
+  }
+  
   useEffect(() => {
     getBusinessData()
     .then(data => updateBusinessData(data))
@@ -54,8 +59,10 @@ export default function TabTwoScreen() {
           <Text style={styles.title}>Your Subscription</Text>
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Billing</Text>
-            <Text style={styles.text}>Cost: £50.00 (annually)</Text>
-            <Text style={styles.text}>Next Due: {businessData.contractEndDate}</Text>
+            <Text style={styles.boldText}>Cost:</Text>
+            <Text style={styles.text}>        £50.00 (annually)</Text>
+            <Text style={styles.boldText}>Next Due:</Text>
+            <Text style={styles.text}>        {prettifyDueDate(businessData.contractEndDate)}</Text>
           </View>
         </View>
       </ScrollView>
