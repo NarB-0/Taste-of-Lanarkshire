@@ -38,7 +38,13 @@ export default function TabTwoScreen() {
   
   function prettifyDueDate(timeStamp) { // Format the due date nicely
     const date = new Date(timeStamp * 1000);
-    return "" + date.toDateString();
+    const now = Date.now();
+    const difference = date.getTime() - now;
+    const daysUntil = Math.round(difference / (60 * 60 * 24 * 1000)); // convert millis into days
+    if (date.getTime() < now) {
+      return "OVERDUE - Please renew your subscription ASAP"
+    }
+    return "" + date.toDateString() + " (in " + daysUntil + " days)";
   }
   
   useEffect(() => {
@@ -63,6 +69,10 @@ export default function TabTwoScreen() {
             <Text style={styles.text}>        £50.00 (annually)</Text>
             <Text style={styles.boldText}>Next Due:</Text>
             <Text style={styles.text}>        {prettifyDueDate(businessData.contractEndDate)}</Text>
+            <Text style={styles.text}></Text>
+            <Text style={styles.sectionTitle}>What You Get</Text>
+            <Text style={styles.text}> - Featured on our maps</Text>
+            <Text style={styles.text}> - Analytics insights</Text>
           </View>
         </View>
       </ScrollView>
