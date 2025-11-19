@@ -63,6 +63,12 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
         }}
       />
+      <Tabs.Screen
+        name="business/[businessId]"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }
