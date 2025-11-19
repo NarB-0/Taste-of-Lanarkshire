@@ -4,8 +4,8 @@
  * Shows user profile information and allows logout.
  */
 
-import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert } from 'react-native';
-import { router } from 'expo-router';
+import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert, Button } from 'react-native';
+import { router, Link } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
 
@@ -40,21 +40,17 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>Profile</Text>
+      <Text style={styles.text}>Index</Text>
       
-      {user && (
-        <View style={[profileStyles.userInfo, styles.alternate]}>
-          <Text style={[styles.text, { marginTop: 20, fontSize: 18, fontWeight: 'bold' }]}>
-            User Information
-          </Text>
-          <Text style={[styles.text, { marginTop: 10 }]}>
-            Email: {user.email}
-          </Text>
-          <Text style={[styles.text, { marginTop: 5 }]}>
-            User ID: {user.uid.substring(0, 20)}...
-          </Text>
-        </View>
-      )}
+      
+
+      <Link href="/profile/profile" push asChild>
+        <Button title="My Profile" />
+      </Link>
+
+      <Link href="/profile/favourites" push asChild>
+        <Button title="Favourites" />
+      </Link>
 
       <TouchableOpacity
         style={[profileStyles.logoutButton, styles.danger]}
@@ -62,6 +58,15 @@ export default function ProfileScreen() {
       >
         <Text style={[styles.text, profileStyles.logoutButtonText]}>Sign Out</Text>
       </TouchableOpacity>
+
+      <Link href="/profile/support" push asChild>
+        <Button title="Help & Support" />
+      </Link>
+
+      <Link href="/profile/about" push asChild>
+        <Button title="About App" />
+      </Link>
+
     </View>
   );
 }
@@ -83,5 +88,12 @@ const profileStyles = StyleSheet.create({
   logoutButtonText: {
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  button: {
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 30,
+    width: '90%',
   },
 });
