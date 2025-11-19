@@ -11,12 +11,20 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.sh01tasteoflanarkshire.tasteoflanarkshire",
+      config: {
+        googleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY
+      },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false
       }
     },
     android: {
       package: "com.tasteoflanarkshire.app",
+      config: {
+        googleMaps: {
+          apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY
+        }
+      },
       adaptiveIcon: {
         backgroundColor: "#E6F4FE",
         foregroundImage: "./assets/images/android-icon-foreground.png",
