@@ -5,12 +5,17 @@ import Octicons from '@expo/vector-icons/Octicons';
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, useColorScheme, View, Image } from 'react-native';
 import { getStyle } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function TabLayout() {
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'light';
+  const styles=getStyle(scheme);
+  const logo = scheme === 'dark'
+    ? require('@/assets/images/logo_white_cropped.png')
+    : require('@/assets/images/logo_black_cropped.png');
+
   const { user, role, loading } = useAuth();
 
   if (loading) {
@@ -30,8 +35,15 @@ export default function TabLayout() {
       screenOptions={{
         headerStyle: styles.headerStyle,
         tabBarStyle: styles.tabBarStyle,
-        headerShown: false,
+        headerTitle: () => (
+            <Image
+              source={logo}
+              style={{ width: 300, height: 40, resizeMode: 'contain' }}
+            />
+          ),
+          headerTitleAlign: 'center',
       }}
+      
       backBehavior='order'
     >
       <Tabs.Screen
@@ -60,6 +72,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           title: 'Profile',
+          headerShown: false,
           tabBarIcon: ({ color }) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
         }}
       />

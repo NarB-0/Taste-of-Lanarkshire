@@ -1,16 +1,13 @@
 import { Redirect, Stack } from 'expo-router';
 
 import React from 'react';
-import Octicons from '@expo/vector-icons/Octicons';
-import Entypo from '@expo/vector-icons/Entypo';
-import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
-
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, Image, useColorScheme, View } from 'react-native';
 import { getStyle } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function Layout() {
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'dark'
+  const styles = getStyle(scheme);
   const { user, role, loading } = useAuth();
 
   if (loading) {
@@ -25,5 +22,9 @@ export default function Layout() {
     return <Redirect href={user && role === 'business' ? '/(business)/business_home' : '/'} />;
   }
 
-  return <Stack />;
+  return (
+    <Stack screenOptions={{ headerShown: false, }}>
+
+    </Stack>
+  )
 }
