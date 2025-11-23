@@ -15,16 +15,11 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <Stack   screenOptions={{headerStyle: styles.headerStyle}}>
+      <Stack screenOptions={{headerStyle: styles.headerStyle}}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)"
-          options={{ headerTitle: () => (
-            <Image
-              source={logo}
-              style={{ width: 300, height: 40, resizeMode: 'contain' }}
-            />
-          ),
-          headerTitleAlign: 'center',
+          options={{
+            headerShown: false,
         }}/>
         <Stack.Screen name="(business)"
           options={{ headerTitle: () => (

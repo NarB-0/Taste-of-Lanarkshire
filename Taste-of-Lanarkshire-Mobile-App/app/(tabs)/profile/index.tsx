@@ -4,14 +4,20 @@
  * Shows user profile information and allows logout.
  */
 
-import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert, Button } from 'react-native';
+import { StyleSheet, Text, Image, useColorScheme, View, TouchableOpacity, Alert, Button } from 'react-native';
 import { router, Link } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
+import { LogoImage } from '@/components/logo_image';
 
 export default function ProfileScreen() {
   const { user, logOut } = useAuth();
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'dark'
+  const styles = getStyle(scheme);
+
+  const logo = scheme === 'dark'
+      ? require('@/assets/images/logo_white.png')
+      : require('@/assets/images/logo_black.png');
 
   const handleLogout = async () => {
     Alert.alert(
@@ -40,10 +46,10 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
+      
+      <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center' }}/>
       <Text style={styles.text}>Index</Text>
       
-      
-
       <Link href="/profile/profile" push asChild>
         <Button title="My Profile" />
       </Link>
