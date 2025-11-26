@@ -15,13 +15,14 @@ const dark_colors = {
     link                : '#39f',
     background_header   : '#111',
     background_tab_bar  : '#111',
-    foreground_tab_bar  : '#77aaff'
+    foreground_tab_bar  : '#77aaff',
+    highlight           : '#414141ff',
 }
 
 const light_colors = {
     background_default  : '#fff',
     background_alternate: '#ccc',
-    foreground_default  : '#333',
+    foreground_default  : '#000',
     background_button   : '#ccc',
     foreground_button   : '#333',
     background_danger   : '#cc2210',
@@ -32,7 +33,8 @@ const light_colors = {
     link                : '#33f',
     background_header   : '#e1e1e1',
     background_tab_bar  : '#e1e1e1',
-    foreground_tab_bar  : '#0055ff'
+    foreground_tab_bar  : '#0055ff',
+    highlight           : '#a2a2a2',
 }
 
 function styleCreator(colors: any) {
@@ -48,11 +50,11 @@ function styleCreator(colors: any) {
             color: colors.foreground_default,
             fontSize: 14,
         },
-        button: {
-            backgroundColor: colors.background_button,
-            fontSize: 20,
-            textDecorationLine: 'underline',
-            color: colors.foreground_button,
+        contrast: {
+            color: colors.foreground_default,
+        },
+        background: {
+            backgroundColor: colors.background_default,
         },
         danger: {
             backgroundColor: colors.background_danger,
@@ -63,7 +65,7 @@ function styleCreator(colors: any) {
         },
         content: {
             flex: 1,
-            justifyContent: 'center',
+            alignItems: 'center',
             padding: 20,
         },
         title: {
@@ -106,6 +108,7 @@ function styleCreator(colors: any) {
             padding: 16,
             alignItems: 'center',
             marginTop: 10,
+            pressed: colors.highlight,
         },
         buttonDisabled: {
             opacity: 0.6,
