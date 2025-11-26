@@ -4,8 +4,8 @@
  * Shows user profile information and allows logout.
  */
 
-import { StyleSheet, Pressable, Text, useColorScheme, View, TouchableOpacity, Alert, Button } from 'react-native';
-import { router, Link } from 'expo-router';
+import { StyleSheet, Pressable, Text, useColorScheme, View, TouchableOpacity, Alert, Button, TouchableHighlight } from 'react-native';
+import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
 import { LogoImage } from '@/components/logo_image';
@@ -45,42 +45,59 @@ export default function ProfileScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container]}>
       
       <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center' }}/>
-      <Text style={styles.text}>Index</Text>
       
       <View style={[profileStyles.bubble, styles.alternate]}>
-        <Link href="/profile/profile" push asChild>
-          <Button title="My Profile" />
-        </Link>
 
-        <Link href="/profile/profile" asChild>
-          <Pressable>
-            <Text>Home</Text>
-          </Pressable>
-        </Link>
+        <TouchableHighlight
+          style={[profileStyles.button]}
+          activeOpacity={0.6}
+          underlayColor="#444"
+          onPress={() => router.push("/profile/profile")}
+        >
+          <Text style={[styles.text, profileStyles.logoutButtonText]}>My Profile</Text>
+        </TouchableHighlight>
 
-        <Link href="/profile/favourites" push asChild>
-          <Button title="Favourites"/>
-        </Link>
+        <TouchableHighlight
+          style={[profileStyles.button]}
+          activeOpacity={0.6}
+          underlayColor="#444"
+          onPress={() => router.push("/profile/favourites")}
+        >
+          <Text style={[styles.text, profileStyles.logoutButtonText]}>Favourites</Text>
+        </TouchableHighlight>
 
-        <TouchableOpacity
+        <TouchableHighlight
           style={[profileStyles.logoutButton, styles.danger]}
+          activeOpacity={0.6}
+          underlayColor="#444"
           onPress={handleLogout}
         >
           <Text style={[styles.text, profileStyles.logoutButtonText]}>Log Out</Text>
-        </TouchableOpacity>
+        </TouchableHighlight>
+
         </View>
         <View style={[profileStyles.bubble, styles.alternate]}>
 
-        <Link href="/profile/support" push asChild>
-          <Button title="Help & Support" />
-        </Link>
+        <TouchableHighlight
+          style={[profileStyles.button]}
+          activeOpacity={0.6}
+          underlayColor="#444"
+          onPress={() => router.push("/profile/support")}
+        >
+          <Text style={[styles.text, profileStyles.logoutButtonText]}>Help & Support</Text>
+        </TouchableHighlight>
 
-        <Link href="/profile/about" push asChild>
-          <Button title="About App" />
-        </Link>
+        <TouchableHighlight
+          style={[profileStyles.button]}
+          activeOpacity={0.6}
+          underlayColor="#444"
+          onPress={() => router.push("/profile/about")}
+        >
+          <Text style={[styles.text, profileStyles.logoutButtonText]}>About App</Text>
+        </TouchableHighlight>
 
       </View>
     </View>
@@ -101,11 +118,10 @@ const profileStyles = StyleSheet.create({
     fontWeight: 'bold',
   },
   button: {
-    borderRadius: 8,
     padding: 16,
+    alignSelf: 'center',
     alignItems: 'center',
-    marginTop: 30,
-    width: '90%',
+    width: '100%',
   },
   bubble: {
     marginTop: 30,
