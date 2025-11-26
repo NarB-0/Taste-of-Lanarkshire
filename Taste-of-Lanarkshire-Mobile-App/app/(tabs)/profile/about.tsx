@@ -5,17 +5,19 @@
  */
 
 import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert } from 'react-native';
-import { router } from 'expo-router';
-import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
+import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function ProfileScreen() {
-  const { user, logOut } = useAuth();
   const styles = getStyle(useColorScheme());
 
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>About App</Text>
+      <Ionicons name="chevron-back" size={35} color="white" onPress={() => {router.back();}} />
+      <View style={[profileStyles.bubble, styles.alternate]}>
+        <Text style={styles.text}>About App</Text>
+      </View>
     </View>
   );
 }
@@ -27,15 +29,11 @@ const profileStyles = StyleSheet.create({
     borderRadius: 8,
     width: '90%',
   },
-  logoutButton: {
-    borderRadius: 8,
-    padding: 16,
-    alignItems: 'center',
+  bubble: {
     marginTop: 30,
+    padding: 20,
+    borderRadius: 8,
     width: '90%',
-  },
-  logoutButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    alignSelf: 'center',
   },
 });

@@ -8,6 +8,7 @@ import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert } from 
 import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function ProfileScreen() {
   const { user, logOut } = useAuth();
@@ -15,6 +16,7 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
+      <Ionicons name="chevron-back" size={35} color="white" onPress={() => {router.back();}} />
       <Text style={styles.text}>Favourites</Text>
     </View>
   );
