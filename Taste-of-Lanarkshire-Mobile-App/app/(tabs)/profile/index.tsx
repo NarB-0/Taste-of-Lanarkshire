@@ -9,6 +9,8 @@ import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
 import { LogoImage } from '@/components/logo_image';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Feather from "@expo/vector-icons/Feather";
 
 export default function ProfileScreen() {
   const { user, logOut } = useAuth();
@@ -52,51 +54,81 @@ export default function ProfileScreen() {
       <View style={[profileStyles.bubble, styles.alternate]}>
 
         <TouchableHighlight
-          style={[profileStyles.button]}
+          style={[profileStyles.highlight]}
           activeOpacity={0.6}
-          underlayColor="#444"
+          underlayColor={styles.button.pressed}
           onPress={() => router.push("/profile/profile")}
         >
-          <Text style={[styles.text, profileStyles.logoutButtonText]}>My Profile</Text>
+          <View style={profileStyles.spaceBetween}>
+            <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+              <Feather name="user" size={24} style={[styles.contrast]} />
+              <Text style={[styles.text, profileStyles.logoutButtonText]}> My Profile</Text>
+            </View>
+            <Feather name="chevron-right" size={24} style={[styles.contrast]} />
+          </View>
         </TouchableHighlight>
 
         <TouchableHighlight
-          style={[profileStyles.button]}
+          style={[profileStyles.highlight]}
           activeOpacity={0.6}
-          underlayColor="#444"
+          underlayColor={styles.button.pressed}
           onPress={() => router.push("/profile/favourites")}
         >
-          <Text style={[styles.text, profileStyles.logoutButtonText]}>Favourites</Text>
+          <View style={profileStyles.spaceBetween}>
+            <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+              <Feather name="star" size={24} style={[styles.contrast]} />
+              <Text style={[styles.text, profileStyles.logoutButtonText]}> Favourites</Text>
+            </View>
+            <Feather name="chevron-right" size={24} style={[styles.contrast]} />
+          </View>
         </TouchableHighlight>
 
         <TouchableHighlight
-          style={[profileStyles.logoutButton, styles.danger]}
+          style={[profileStyles.highlight]}
           activeOpacity={0.6}
-          underlayColor="#444"
+          underlayColor={styles.button.pressed}
           onPress={handleLogout}
         >
-          <Text style={[styles.text, profileStyles.logoutButtonText]}>Log Out</Text>
+          <View style={profileStyles.spaceBetween}>
+            <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+              <Feather name="log-out" size={24} style={[styles.contrast]} />
+              <Text style={[styles.text, profileStyles.logoutButtonText]}> Log Out</Text>
+            </View>
+            <Feather name="chevron-right" size={24} style={[styles.contrast]} />
+          </View>
         </TouchableHighlight>
 
         </View>
         <View style={[profileStyles.bubble, styles.alternate]}>
 
         <TouchableHighlight
-          style={[profileStyles.button]}
+          style={[profileStyles.highlight]}
           activeOpacity={0.6}
-          underlayColor="#444"
+          underlayColor={styles.button.pressed}
           onPress={() => router.push("/profile/support")}
         >
-          <Text style={[styles.text, profileStyles.logoutButtonText]}>Help & Support</Text>
+          <View style={profileStyles.spaceBetween}>
+            <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+              <Feather name="bell" size={24} style={[styles.contrast]} />
+              <Text style={[styles.text, profileStyles.logoutButtonText]}> Help & Support</Text>
+            </View>
+            <Feather name="chevron-right" size={24} style={[styles.contrast]} />
+          </View>
         </TouchableHighlight>
 
         <TouchableHighlight
-          style={[profileStyles.button]}
+          style={[profileStyles.highlight]}
           activeOpacity={0.6}
-          underlayColor="#444"
+          underlayColor={styles.button.pressed}
           onPress={() => router.push("/profile/about")}
         >
-          <Text style={[styles.text, profileStyles.logoutButtonText]}>About App</Text>
+          <View style={profileStyles.spaceBetween}>
+            <View style={{flexDirection: 'row', alignItems: 'flex-start'}}>
+              <Feather name="help-circle" size={24} style={[styles.contrast]} />
+              <Text style={[styles.text, profileStyles.logoutButtonText]}> About App</Text>
+            </View>
+            <Feather name="chevron-right" size={24} style={[styles.contrast]} />
+          </View>
         </TouchableHighlight>
 
       </View>
@@ -117,17 +149,22 @@ const profileStyles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  button: {
+  highlight: {
     padding: 16,
+    borderRadius: 8,
     alignSelf: 'center',
     alignItems: 'center',
     width: '100%',
   },
   bubble: {
     marginTop: 30,
-    padding: 20,
     borderRadius: 8,
     width: '90%',
     alignSelf: 'center',
+  },
+  spaceBetween: {flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      width: '100%'
   },
 });
