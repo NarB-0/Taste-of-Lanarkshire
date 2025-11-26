@@ -1,6 +1,5 @@
 import { Image, useColorScheme } from 'react-native';
 import { getStyle } from '@/constants/styles';
-// placeholder for linting
 
 export const LogoImage = (parameters) => {
 
