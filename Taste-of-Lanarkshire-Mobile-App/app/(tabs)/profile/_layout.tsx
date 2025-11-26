@@ -4,6 +4,7 @@ import React from 'react';
 import { ActivityIndicator, Image, useColorScheme, View } from 'react-native';
 import { getStyle } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
+import { LogoImageCropped } from '@/components/logo_image_cropped';
 
 export default function Layout() {
   const scheme = useColorScheme() ?? 'dark'
@@ -23,8 +24,18 @@ export default function Layout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, }}>
-
+    <Stack screenOptions={{
+        headerStyle: styles.headerStyle,
+        headerTitle: () => (
+            <LogoImageCropped style={{ width: 275, height: 20, resizeMode: 'contain', marginBottom: 7.5, alignSelf: 'center' }}/>
+          ),
+          headerTitleAlign: 'center',
+          headerBackVisible: false,
+      }}>
+      <Stack.Screen name="index"
+          options={{
+            headerShown: false,
+        }}/>
     </Stack>
   )
 }
