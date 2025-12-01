@@ -104,7 +104,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       await setDoc(doc(db, 'users', firebaseUser.uid), {
         email: firebaseUser.email,
+        displayName: email.split('@')[0],
         role,
+        isSetupCompleted: false,
+        profileImage: null,
+        preferences: {
+        dietaryRestrictions: [],
+        cuisinePreferences: [],
+        pricePreference: '££'
+      },
+      favourites: [],
         createdAt: serverTimestamp(),
       });
       setRole(role);
