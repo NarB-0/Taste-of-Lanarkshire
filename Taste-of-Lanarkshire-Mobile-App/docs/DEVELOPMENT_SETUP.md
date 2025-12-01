@@ -81,6 +81,9 @@ firebase emulators:start
 ```
 
 ### Step 2: Seed Mock Data (First Time Only)
+
+Get serviceAccountKey.json file from Yesulen and put it inside scripts folder.
+
 Open a **new terminal** and run:
 ```bash
 node scripts/seedFirestore.js
@@ -112,6 +115,12 @@ You should see 3 collections:
 - `businesses` (10 documents)
 - `users` (3 documents)
 - `reviews` (2 documents)
+
+If nothing shows up on here, run 
+'$env:FIRESTORE_EMULATOR_HOST = "localhost:8080"'
+then node scripts/seedFirestore.js
+and try to view it again
+
 
 ### Step 4: Start the App
 Open a **third terminal**:
