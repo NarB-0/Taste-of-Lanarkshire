@@ -10,6 +10,7 @@ Purpose: Store customer accounts and preferences
 - displayName: string
 - role: "customer" | "business" | "admin"
 - createdAt: timestamp
+- isSetupCompleted: boolean
 - profileImage: string (optional)
 - preferences: {
   - dietaryRestrictions: string[] // e.g., ["vegetarian", "gluten-free"]
