@@ -230,3 +230,4 @@ const detailStyles = StyleSheet.create({
   },
 });
 
+
