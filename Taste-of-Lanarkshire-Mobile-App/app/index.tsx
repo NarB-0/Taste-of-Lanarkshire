@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, useColorScheme, Image, Dimensions } from 'react-native';
+import { View, Text, ActivityIndicator, useColorScheme, Image, Dimensions } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 
