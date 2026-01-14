@@ -38,7 +38,7 @@ if (firebaseEmulatorConfig.useEmulator && isDev) {
     const authUrl = `http://${firebaseEmulatorConfig.host}:${firebaseEmulatorConfig.authPort}`;
     
     // Connect Auth Emulator (only if not already connected)
-    // @ts-ignore - accessing internal Firebase properties
+    // @ts-ignore - accessing internal Firebase properties  
     if (!auth._delegate._config?.emulator) {
       connectAuthEmulator(auth, authUrl, { disableWarnings: true });
     }
