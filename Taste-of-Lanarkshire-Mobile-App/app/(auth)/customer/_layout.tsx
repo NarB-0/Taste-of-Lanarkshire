@@ -13,6 +13,7 @@ export default function CustomerLayout() {
         name="login"
         options={{
           title: 'Login',
+          headerShown: false,
         }}
       />
       <Stack.Screen
