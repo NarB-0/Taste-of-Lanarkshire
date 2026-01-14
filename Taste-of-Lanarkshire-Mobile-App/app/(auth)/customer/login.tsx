@@ -76,8 +76,8 @@ export default function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <View style={styles.content}>
-        <Text style={styles.title}>Welcome Back</Text>
+      <View style={styles.content} >
+        <Text style={[styles.title, {marginTop: 40}]}>Welcome Back</Text>
         <Text style={styles.subtitle}>Login to continue</Text>
 
         <View style={styles.form}>

@@ -20,6 +20,7 @@ export default function CustomerLayout() {
         name="signup"
         options={{
           title: 'Sign Up',
+          headerShown: false,
         }}
       />
     </Stack>
