@@ -5,8 +5,8 @@ import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
 
 // Firestore imports
-import { collection, query, where, getDocs, doc, getDoc, } from 'firebase/firestore';
-import { auth, db } from '@/config/firebase';
+import { collection, query, where, getDocs, doc, getDoc, documentId, } from 'firebase/firestore';
+import firebase, { auth, db } from '@/config/firebase';
 
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
@@ -65,7 +65,7 @@ export default function TabTwoScreen() {
       const spinnerTimer = setTimeout(() => setLoadingVisible(true), 200);
       try {
         // Query approved businesses from Firestore (emulator or real)
-        const q = query(collection(db, 'businesses'), where('status', '==', "approved"));
+        const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData.favourites));
         const snapshot = await getDocs(q);
         const items: Restaurant[] = snapshot.docs.map(doc => {
           const data = doc.data() as any;
@@ -97,8 +97,10 @@ export default function TabTwoScreen() {
 
 
     return () => { mounted = false; };
-  }, []);
-  
+  }, [userData]);
+
+  console.log(userData.favourites);
+
 
   const filtered = useMemo(() => {
     if (!restaurants) return [];
