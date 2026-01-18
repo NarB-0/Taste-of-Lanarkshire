@@ -98,9 +98,7 @@ export default function TabTwoScreen() {
 
     return () => { mounted = false; };
   }, [userData]);
-
-  console.log(userData.favourites);
-
+  
 
   const filtered = useMemo(() => {
     if (!restaurants) return [];
