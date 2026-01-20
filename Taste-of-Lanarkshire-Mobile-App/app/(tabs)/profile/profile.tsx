@@ -15,16 +15,19 @@ import { auth, db } from '@/config/firebase';
 
 export default function ProfileScreen() {
   const { user, logOut } = useAuth();
-  const styles = getStyle(useColorScheme());
+  const styles = getStyle(useColorScheme() ?? 'light');
 
   const [ userData, updateUserData ] = useState([]);
+  const [ email, updateEmail ] = useState('');
+  const [ displayName, updateDisplayName ] = useState('');
+  const [ profileImage, updateProfileImage ] = useState(null);
 
   const getUserData = async () => {
     if (!user) return []; // Maybe this should throw an error instead
     const userDoc = await getDoc(doc(db, 'users', user.uid));
-    const email = userDoc.data().email || [];
-    const displayName = userDoc.data().displayName || [];
-    const profileImage = userDoc.data().profileImage || [];
+    const email = userDoc.data().email || '';
+    const displayName = userDoc.data().displayName || '';
+    const profileImage = userDoc.data().profileImage || null;
     return {
       email: email,
       displayName: displayName,
@@ -34,11 +37,21 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     getUserData()
-    .then(data => updateUserData(data))
+    .then(data => {
+      updateUserData(data);
+      updateEmail(data.email);
+      updateDisplayName(data.displayName);
+      updateProfileImage(data.profileImage);
+    })
     .catch(error => {
       console.error("error");
     });
   }, [])
+
+  const handleUpdate = async () => {
+    console.log("Display Name:", displayName, "| Email:", email);
+    console.warn("Profile update method not implemented, database unchanged")
+  }
 
 
   return (
@@ -53,40 +66,44 @@ export default function ProfileScreen() {
 
       <View style={[profileStyles.field, {flexDirection: 'row', justifyContent: 'space-between', }]}>
         <Text style={styles.text}>Name</Text>
-        <Text style={styles.text}>{userData.displayName}</Text>
+        <TextInput
+          style={[styles.text, {paddingTop: 0, paddingBottom: 0}]}
+          placeholder={displayName}
+          placeholderTextColor="#fff" //TODO make this work for lightmode as well
+          value={displayName}
+          onChangeText={updateDisplayName}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
       </View>
 
       <View style={[profileStyles.field, {borderTopWidth: 1, borderBottomWidth: 1, borderColor: "grey", flexDirection: 'row', justifyContent: 'space-between', }]}>
         <Text style={styles.text}>Email</Text>
-        <Text style={styles.text}>{userData.email}</Text>
+        <TextInput
+          style={[styles.text, {paddingTop: 0, paddingBottom: 0}]}
+          placeholder={email}
+          placeholderTextColor="#fff" //TODO make this work for lightmode as well
+          value={email}
+          onChangeText={updateEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
       </View>
       
+
+      <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
+        <TouchableOpacity
+          style={[styles.button]}
+          onPress={handleUpdate}
+        >
+          <Text style={[styles.buttonText, {textAlign: 'center'}]}>Save Changes</Text>
+        </TouchableOpacity>
+      </View>
 
       <View style={[profileStyles.field]}>
-        <Text></Text>
-      </View>
-
-      <View style={[styles.alternate, profileStyles.bubble, styles.button, {alignItems: 'center', width: '40%', padding: 10, margin: 0, marginBottom: 50}]}>
-        <Text style={[styles.text, {fontSize: 16}]}>Save Changes</Text>
+        <Text style={styles.text}>User ID: {user.uid}</Text>
       </View>
       
-
-      {user && (
-        <View style={[profileStyles.userInfo, styles.alternate]}>
-          <Text style={[styles.text, { marginTop: 20, fontSize: 18, fontWeight: 'bold' }]}>
-            User Information
-          </Text>
-          <Text style={[styles.text, { marginTop: 10 }]}>
-            Email: {userData.email}
-          </Text>
-          <Text style={[styles.text, { marginTop: 10 }]}>
-            Name: {userData.displayName ?? "Your Name"}
-          </Text>
-          <Text style={[styles.text, { marginTop: 5 }]}>
-            User ID: {user.uid.substring(0, 20)}...
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
