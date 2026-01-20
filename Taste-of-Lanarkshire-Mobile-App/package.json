@@ -64,7 +64,10 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.1.0",
     "@types/react-native": "^0.72.8",
+<<<<<<< HEAD
     "baseline-browser-mapping": "^2.9.18",
+=======
+>>>>>>> 9819fac (test: added tests for business registration)
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
     "react-test-renderer": "19.1.0",
