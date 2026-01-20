@@ -18,7 +18,7 @@ export default function TabTwoScreen() {
   const [tags, setTags] = useState<string[]>([]);
 
   
-  const [ userData, updateUserData ] = useState([]);
+  const [ userData, updateUserData ] = useState(null);
 
   const getUserData = async () => {
     const currentUser = auth.currentUser;
@@ -37,6 +37,7 @@ export default function TabTwoScreen() {
   }, [])
 
   useEffect(() => {
+    if (userData == null){return;}
     let mounted = true;
     
     // Local mock fallback (used if Firestore read fails)
@@ -63,11 +64,12 @@ export default function TabTwoScreen() {
 
     const fetchBusinesses = async () => {
       const spinnerTimer = setTimeout(() => setLoadingVisible(true), 200);
+      var items: Restaurant[] = [];
       try {
         // Query approved businesses from Firestore (emulator or real)
         const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData.favourites));
         const snapshot = await getDocs(q);
-        const items: Restaurant[] = snapshot.docs.map(doc => {
+        items = snapshot.docs.map(doc => {
           const data = doc.data() as any;
           return {
             id: doc.id,
@@ -78,23 +80,19 @@ export default function TabTwoScreen() {
           };
         });
 
-        if (mounted) {
-          setRestaurants(items.length ? items : mockRestaurants);
-        }
       } catch (error) {
         // fallback to local mock data if Firestore fetch fails
-        if (mounted) setRestaurants(mockRestaurants);
         console.warn('Failed to fetch businesses from Firestore', error);
       } finally {
         clearTimeout(spinnerTimer);
         if (mounted) {
+          setRestaurants(items.length ? items : mockRestaurants);
           setLoadingVisible(false);
         }
       }
     };
 
     fetchBusinesses();
-
 
     return () => { mounted = false; };
   }, [userData]);
