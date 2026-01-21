@@ -15,24 +15,29 @@ import {
 import {
   collection,
   doc,
-  getDoc,
+  getDocs,
+  query,
+  where,
 } from 'firebase/firestore';
 
-import { db } from '../../config/firebase.ts';
+import { db, auth } from '../../config/firebase.ts';
 
 import { getStyle } from '@/constants/styles';
 
 export default function TabTwoScreen() {
   const styles = getStyle(useColorScheme() ?? 'light');
-
+  
   const [ businessData, updateBusinessData ] = useState([]);
-
+  
   const getBusinessData = async () => {
-    //   const currentBusiness = auth.currentBusiness; // TODO Finish this when auth is finished
-    //   if (!currentBusiness) return []; // Maybe this should throw an error instead
-    //   const businessDoc = await getDoc(doc(db, 'businesses', currentBusiness.businessId));
-    const businessDoc = await getDoc(doc(db, "businesses", "00yv8QCWkFNGgV77q1Lc")); // FIXME This uses dummy data until auth is finished
-    const contractEndDate = businessDoc.data().subscriptionExpiry.seconds || [];
+    const currentUser = auth.currentUser;
+    if (!currentUser) return [];
+    const q = query(collection(db, 'businesses'), where('ownerId', '==', currentUser.uid));
+    const snapshot = await getDocs(q);
+    let docs = snapshot.docs.map(doc => {
+      return doc.data();
+    });
+    const contractEndDate = docs[0].subscriptionExpiry.seconds || [];
     return { contractEndDate: contractEndDate, };
   }
   
@@ -57,25 +62,25 @@ export default function TabTwoScreen() {
   
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.content}>
-          <Text style={styles.title}>Your Subscription</Text>
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Billing</Text>
-            <Text style={styles.boldText}>Cost:</Text>
-            <Text style={styles.text}>        £50.00 (annually)</Text>
-            <Text style={styles.boldText}>Next Due:</Text>
-            <Text style={styles.text}>        {prettifyDueDate(businessData.contractEndDate)}</Text>
-            <Text style={styles.text}></Text>
-            <Text style={styles.sectionTitle}>What You Get</Text>
-            <Text style={styles.text}> - Featured on our maps</Text>
-            <Text style={styles.text}> - Analytics insights</Text>
-          </View>
-        </View>
-      </ScrollView>
+    <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+    <View style={styles.content}>
+    <Text style={styles.title}>Your Subscription</Text>
+    <View style={styles.card} width='100%'>
+    <Text style={styles.sectionTitle}>Billing</Text>
+    <Text style={styles.boldText}>Cost:</Text>
+    <Text style={styles.text}>        £50.00 (annually)</Text>
+    <Text style={styles.boldText}>Next Due:</Text>
+    <Text style={styles.text}>        {prettifyDueDate(businessData.contractEndDate)}</Text>
+    <Text style={styles.text}></Text>
+    <Text style={styles.sectionTitle}>What You Get</Text>
+    <Text style={styles.text}> - Featured on our maps</Text>
+    <Text style={styles.text}> - Analytics insights</Text>
+    </View>
+    </View>
+    </ScrollView>
     </KeyboardAvoidingView>
   );
 }
