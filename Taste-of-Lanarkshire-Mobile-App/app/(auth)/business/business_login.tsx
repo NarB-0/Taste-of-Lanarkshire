@@ -35,7 +35,7 @@ const schema = yup.object({
     .email('Enter a valid email')
     .required('Email is required'),
   password: yup.string()
-    .min(8, 'Password must be at least 8 characters').required('Password is required'),
+    .required('Password is required').min(8, 'Password must be at least 8 characters'),
 });
 
 export default function BusinessLogin() {
@@ -45,6 +45,8 @@ export default function BusinessLogin() {
 
   const {control,handleSubmit,formState: { errors, isSubmitting },} = useForm<BusinessLoginFormData>({
     resolver: yupResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: {
       email: '',
       password: '',
@@ -75,9 +77,9 @@ export default function BusinessLogin() {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled"
 >
         <View style={styles.content}>
-          <Text style={styles.title}>Welcome Back</Text>
+          <Text style={[styles.title,  {marginTop: 40}]}>Welcome Back</Text>
           <Text style={styles.subtitle}>Login to continue</Text>
-
+          <View style={styles.form}>
           <Controller
             control={control}
             name="email"
@@ -140,6 +142,7 @@ export default function BusinessLogin() {
               </TouchableOpacity>
             </Link>
           </View>
+        </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

@@ -36,10 +36,9 @@ interface BusinessSignUpFormData {
 const schema = yup.object({
   email: yup.string().email('Invalid email').required('Email is required'),
   password: yup.string().required("Password is required").min(8, "Password must be at least 8 characters")
-    .matches(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one symbol")
-    .matches(/[0-9]/, "Password must contain at least one number")
+    .matches(/[a-z]/, "Password must contain at least one lowercase letter")
     .matches(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .matches(/[a-z]/, "Password must contain at least one lowercase letter"),
+    .matches(/[0-9]/, "Password must contain at least one number"),
   confirmPassword: yup.string().oneOf([yup.ref('password')], 'Passwords do not match').required('Confirm password is required'),
 });
 
@@ -51,7 +50,7 @@ export default function BusinessRegister() {
 
   const { control, handleSubmit, formState: { errors, isValid } } = useForm<BusinessSignUpFormData>({
     resolver: yupResolver(schema),
-    mode: 'onBlur',
+    mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: {
       email: '',
@@ -91,7 +90,7 @@ export default function BusinessRegister() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.content}>
-          <Text style={styles.title}>Create Account</Text>
+          <Text style={[styles.title, {marginTop: 40}]}>Create Account</Text>
           <Text style={styles.subtitle}>Sign up to get started</Text>
 
           <View style={styles.form}>
@@ -162,9 +161,9 @@ export default function BusinessRegister() {
             />
 
             <TouchableOpacity
-              style={[styles.button, (!isValid || loading) && styles.buttonDisabled]}
+              style={[styles.button, loading && styles.buttonDisabled]}
               onPress={handleSubmit(onSubmit)}
-              disabled={!isValid || loading}
+              disabled={loading}
             >
               {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Sign Up</Text>}
             </TouchableOpacity>

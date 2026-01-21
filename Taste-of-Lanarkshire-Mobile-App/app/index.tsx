@@ -7,20 +7,22 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, useColorScheme, Image, Dimensions } from 'react-native';
+import { View, Text, useColorScheme, Image, Dimensions } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 
 import { getStyle } from '@/constants/styles';
+import { LoadingScreen } from '@/components/loading_screen';
 
 
 export default function IndexScreen() {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading,isSetupComplete } = useAuth();
   const hasRedirected = useRef(false);
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);  
   const logoImage = scheme === 'dark'? require('../assets/images/logo_white.png'): require('../assets/images/logo_black.png');
   const screenWidth = Dimensions.get('window').width;
+
 
   useEffect(() => {
     if (!loading && user && role && !hasRedirected.current) {
@@ -28,31 +30,28 @@ export default function IndexScreen() {
       if (role === 'customer') {
         router.replace('/(tabs)/home');
       } else if (role === 'business') {
+      if (isSetupComplete) {
         router.replace('/(business)/business_home');
+      } else {
+        router.replace('/business/setup/step1');
       }
     }
     if (!user) {
       hasRedirected.current = false;
     }
-  }, [user, role, loading]);
+  }}, [user, role, loading, isSetupComplete]);
 
   // Show loading spinner while checking auth state
   if (loading || (user && !role)) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#FFFFFF" />
-        <Text style={[styles.text, { marginTop: 20 }]}>Loading...</Text>
-      </View>
+      <LoadingScreen text="Loading..."/>
     );
   }
 
   // If user is authenticated, show app selection
   if (user && role) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#FFFFFF" />
-        <Text style={[styles.text, { marginTop: 20 }]}>Redirecting...</Text>
-      </View>
+      <LoadingScreen text="Redirecting..."/>
     );
   }
 

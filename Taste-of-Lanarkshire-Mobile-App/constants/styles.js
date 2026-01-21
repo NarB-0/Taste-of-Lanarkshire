@@ -93,6 +93,12 @@ function styleCreator(colors: any) {
             marginBottom: 8,
             fontWeight: '500',
         },
+        labelBold: {
+            fontSize: 16,
+            fontWeight: 'bold',
+            color: colors.foreground_default,
+        },
+
         input: {
             backgroundColor: colors.background_input,
             color: colors.foreground_default,
@@ -102,6 +108,30 @@ function styleCreator(colors: any) {
             borderWidth: 1,
             borderColor: colors.border_input,
         },
+        
+        timeInput: { 
+            paddingVertical: 6,
+            paddingHorizontal: 12,
+            backgroundColor: colors.background_input,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: colors.border_input,
+            color: colors.foreground_default,
+        },
+
+        inputbox: {
+            height: 150,
+            backgroundColor: colors.background_input,
+            color: colors.foreground_default,
+            borderRadius: 8,
+            padding: 15,
+            fontSize: 16,
+            borderWidth: 1,
+            borderColor: colors.border_input,
+            textAlignVertical: 'top',
+             
+        },
+
         button: {
             backgroundColor: colors.background_button,
             borderRadius: 8,
@@ -139,9 +169,56 @@ function styleCreator(colors: any) {
         },
         error:{
             color: "red",
-            fontSize : 14, 
-            margin : 5,
+            fontSize: 14,
+            margin: 5,
         },
+        chunks: {
+            paddingVertical: 8,
+            paddingHorizontal: 12,
+            borderRadius: 8,
+            borderWidth: 1,
+            marginRight: 8,
+            marginBottom: 8,
+
+        },
+
+        suggestions: {
+            backgroundColor: "#fff",
+            borderWidth: 1,
+            borderColor: "#ccc",
+            borderRadius: 8,
+            marginTop: 4,
+        },
+
+        addButton: {
+            width: 60,
+            marginLeft: 8,
+            paddingHorizontal: 16,
+            justifyContent: 'center',
+            borderRadius: 8,
+            borderWidth: 1,
+            backgroundColor: colors.background_button,
+            borderColor: '#ccc',
+        },
+
+        priceInput: {
+            flex: 1,
+            marginHorizontal: 4,
+            paddingVertical: 12,
+            borderRadius: 8,
+            borderWidth: 2,
+            alignItems: 'center',
+            justifyContent: 'center'
+        },
+        pictureInput: {
+            borderWidth: 1,
+            borderColor: '#ccc',
+            height: 150,
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderRadius: 8,
+
+        }
     });
 }
 
