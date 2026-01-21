@@ -152,3 +152,7 @@ const style_dark = styleCreator(dark_colors);
 export function getStyle(colorScheme: string) {
     return colorScheme === "dark" ? style_dark : style_light;
 };
+
+export function getColors(colorScheme: string) {
+    return colorScheme === "dark" ? dark_colors : light_colors;
+};
