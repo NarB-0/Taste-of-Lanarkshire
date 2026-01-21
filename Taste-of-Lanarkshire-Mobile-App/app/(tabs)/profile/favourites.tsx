@@ -64,7 +64,7 @@ export default function TabTwoScreen() {
 
     const fetchBusinesses = async () => {
       const spinnerTimer = setTimeout(() => setLoadingVisible(true), 200);
-      var items: Restaurant[] = [];
+      let items: Restaurant[] = [];
       try {
         // Query approved businesses from Firestore (emulator or real)
         const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData.favourites));
