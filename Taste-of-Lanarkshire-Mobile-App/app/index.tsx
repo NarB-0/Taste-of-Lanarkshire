@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { View, Text, ActivityIndicator, useColorScheme, Image, Dimensions, Alert } from 'react-native';
+import { View, Text, useColorScheme, Image, Dimensions } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -16,14 +16,12 @@ import { LoadingScreen } from '@/components/loading_screen';
 
 
 export default function IndexScreen() {
-  const { user, role, loading, logOut } = useAuth();
+  const { user, role, loading } = useAuth();
   const hasRedirected = useRef(false);
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);  
   const logoImage = scheme === 'dark'? require('../assets/images/logo_white.png'): require('../assets/images/logo_black.png');
   const screenWidth = Dimensions.get('window').width;
-
-
 
 
   useEffect(() => {
@@ -50,10 +48,7 @@ export default function IndexScreen() {
   // If user is authenticated, show app selection
   if (user && role) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#FFFFFF" />
-        <Text style={[styles.text, { marginTop: 20 }]}>Redirecting...</Text>
-      </View>
+      <LoadingScreen text="Redirecting..."/>
     );
   }
 
