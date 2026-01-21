@@ -15,7 +15,7 @@ import { getStyle } from '@/constants/styles';
 
 
 export default function IndexScreen() {
-  const { user, role, loading } = useAuth();
+  const { user, role, loading,isSetupComplete } = useAuth();
   const hasRedirected = useRef(false);
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);  
@@ -28,13 +28,16 @@ export default function IndexScreen() {
       if (role === 'customer') {
         router.replace('/(tabs)/home');
       } else if (role === 'business') {
+      if (isSetupComplete) {
         router.replace('/(business)/business_home');
+      } else {
+        router.replace('/business/setup/step1');
       }
     }
     if (!user) {
       hasRedirected.current = false;
     }
-  }, [user, role, loading]);
+  }}, [user, role, loading, isSetupComplete]);
 
   // Show loading spinner while checking auth state
   if (loading || (user && !role)) {

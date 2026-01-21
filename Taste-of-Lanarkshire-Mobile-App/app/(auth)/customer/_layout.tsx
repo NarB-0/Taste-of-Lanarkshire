@@ -4,11 +4,11 @@ import { useColorScheme } from 'react-native';
 import { getStyle } from '@/constants/styles';
 
 export default function CustomerLayout() {
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
   return (
     <Stack
-      screenOptions={[styles.headerStyle]}
-    >
+      screenOptions={{ headerStyle: styles.headerStyle }}>
       <Stack.Screen
         name="login"
         options={{
