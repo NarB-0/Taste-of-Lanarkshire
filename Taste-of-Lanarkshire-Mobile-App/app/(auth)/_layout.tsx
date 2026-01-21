@@ -1,5 +1,11 @@
 import { Stack } from "expo-router";
+import { BusinessRegistrationProvider } from '@/contexts/BusinessRegistrationContext';
+
 
 export default function AuthLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <BusinessRegistrationProvider>
+      <Stack screenOptions={{ headerShown: false }} />
+    </BusinessRegistrationProvider>
+  );
 }

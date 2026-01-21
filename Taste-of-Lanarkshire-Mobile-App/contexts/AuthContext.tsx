@@ -19,6 +19,7 @@ type UserRole = 'business' | 'customer';
 interface AuthContextType {
   user: User | null;
   role: UserRole | null;
+  isSetupComplete: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, role: UserRole) => Promise<void>;
@@ -33,6 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isSetupComplete, setIsSetupComplete] = useState<boolean>(true);
 
   // Listen to auth state changes
   useEffect(() => {
@@ -57,8 +59,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (snapshot.exists()) {
               const data = snapshot.data();
               setRole((data.role as UserRole) ?? null);
+              setIsSetupComplete(data.isSetupComplete ?? true);
+
             } else {
-              setRole(null);
+              setIsSetupComplete(true);
             }
           } catch (error) {
             console.error('Fetch user role error:', error);
@@ -106,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: firebaseUser.email,
         displayName: email.split('@')[0],
         role,
-        isSetupCompleted: false,
+        isSetupComplete: false,
         profileImage: null,
         preferences: {
         dietaryRestrictions: [],
@@ -139,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextType = {
     user,
     role,
+    isSetupComplete,
     loading,
     signIn,
     signUp,
