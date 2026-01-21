@@ -1,12 +1,10 @@
-import { Redirect, router, Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 
 import React from 'react';
 import { ActivityIndicator, Image, useColorScheme, View } from 'react-native';
 import { getStyle } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 import { LogoImageCropped } from '@/components/logo_image_cropped';
-import {HeaderCropped} from '@/components/headerCropped'
-import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function Layout() {
   const scheme = useColorScheme() ?? 'dark'
@@ -29,7 +27,7 @@ export default function Layout() {
     <Stack screenOptions={{
         headerStyle: styles.headerStyle,
         headerTitle: () => (
-            <HeaderCropped/>
+            <LogoImageCropped style={{ width: 275, height: 20, resizeMode: 'contain', marginBottom: 7.5, alignSelf: 'center' }}/>
           ),
           headerTitleAlign: 'center',
           headerBackVisible: false,
