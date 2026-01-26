@@ -20,26 +20,16 @@ import {
   where,
 } from 'firebase/firestore';
 
-import { db, auth } from '../../config/firebase.ts';
+import { db, auth } from '@/config/firebase.ts';
 
 import { getStyle } from '@/constants/styles';
+
+import getBusinessData from '@/helpers/finances-helper'
 
 export default function TabTwoScreen() {
   const styles = getStyle(useColorScheme() ?? 'light');
   
   const [ businessData, updateBusinessData ] = useState([]);
-  
-  const getBusinessData = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return [];
-    const q = query(collection(db, 'businesses'), where('ownerId', '==', currentUser.uid));
-    const snapshot = await getDocs(q);
-    let docs = snapshot.docs.map(doc => {
-      return doc.data();
-    });
-    const contractEndDate = docs[0].subscriptionExpiry.seconds || [];
-    return { contractEndDate: contractEndDate, };
-  }
   
   function prettifyDueDate(timeStamp) { // Format the due date nicely
     const date = new Date(timeStamp * 1000);
