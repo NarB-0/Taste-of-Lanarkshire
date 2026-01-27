@@ -89,12 +89,14 @@ export default function MapScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
   const [filters, setFilters] = useState<FilterState>({
     city: '',
     maxDistance: null,
     priceRange: null,
   });
+  const skipAutoFitRef = useRef(false);
 
   // Request location permission and get user location
   useEffect(() => {
@@ -149,8 +151,13 @@ export default function MapScreen() {
         })
         .filter(Boolean) as Business[];
 
-      setBusinesses(mappedBusinesses);
-      setFilteredBusinesses(mappedBusinesses);
+      // Deduplicate businesses by ID to prevent duplicate markers
+      const uniqueBusinesses = Array.from(
+        new Map(mappedBusinesses.map((b) => [b.id, b])).values()
+      );
+
+      setBusinesses(uniqueBusinesses);
+      setFilteredBusinesses(uniqueBusinesses);
     } catch (err) {
       console.error('Failed to load businesses for map', err);
       setError('Unable to load map data. Please try again.');
@@ -162,6 +169,15 @@ export default function MapScreen() {
   useEffect(() => {
     fetchBusinesses();
   }, [fetchBusinesses]);
+
+  // Debounce search query - only trigger auto-fit after 5 seconds of no typing
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 5000); // 5 second delay
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Apply filters whenever businesses, filters, searchQuery, or userLocation changes
   useEffect(() => {
@@ -186,7 +202,7 @@ export default function MapScreen() {
       );
     }
 
-    // Apply price range filter
+    // Apply price range filter - only show businesses that match the selected price range exactly
     if (filters.priceRange) {
       filtered = filtered.filter(
         (b) => b.businessInfo?.priceRange === filters.priceRange,
@@ -209,11 +225,28 @@ export default function MapScreen() {
       });
     }
 
-    setFilteredBusinesses(filtered);
+    // Deduplicate filtered results by ID to prevent duplicate markers
+    const uniqueFiltered = Array.from(
+      new Map(filtered.map((b) => [b.id, b])).values()
+    );
+
+    setFilteredBusinesses(uniqueFiltered);
   }, [businesses, filters, searchQuery, userLocation]);
 
   // Fit map to show all filtered businesses
+  // Only trigger when debounced search query changes (after 5 secs of no typing) or when filters change
+  // Don't trigger while user is actively typing
   useEffect(() => {
+    // Skip auto-fit if user manually located themselves
+    if (skipAutoFitRef.current) {
+      return; // Don't reset here - let handleLocateUser reset it after animation
+    }
+
+    // Don't auto-fit if user is actively typing (searchQuery !== debouncedSearchQuery)
+    if (searchQuery !== debouncedSearchQuery && searchQuery.trim().length > 0) {
+      return; // User is still typing, don't zoom
+    }
+
     if (filteredBusinesses.length === 0 || !mapRef.current) return;
 
     const coordinates = filteredBusinesses
@@ -240,7 +273,9 @@ export default function MapScreen() {
         animated: true,
       });
     }
-  }, [filteredBusinesses]);
+    // Only trigger when debouncedSearchQuery or filters change, not on every filteredBusinesses change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearchQuery, filters.city, filters.maxDistance, filters.priceRange, filteredBusinesses.length]);
 
   const handleApplyFilters = useCallback(() => {
     setShowFilters(false);
@@ -280,6 +315,58 @@ export default function MapScreen() {
     });
   }, [router, selectedBusiness]);
 
+  const handleLocateUser = useCallback(async () => {
+    try {
+      // Set flag FIRST to prevent any auto-fit from running
+      skipAutoFitRef.current = true;
+      
+      // Request permission if not already granted
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        console.log('Location permission denied');
+        skipAutoFitRef.current = false; // Reset if we can't get location
+        return;
+      }
+
+      // Get current location
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const userCoords = {
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      };
+
+      // Center map on user location with closer zoom
+      if (mapRef.current) {
+        // Animate to user location
+        mapRef.current.animateToRegion(
+          {
+            ...userCoords,
+            latitudeDelta: 0.05,
+            longitudeDelta: 0.05,
+          },
+          1000 // Animation duration
+        );
+      }
+
+      // Update user location state AFTER animating (to prevent filter recalculation from triggering auto-fit)
+      setUserLocation({
+        lat: location.coords.latitude,
+        lng: location.coords.longitude,
+      });
+      
+      // Reset the flag after animation completes (plus a small buffer)
+      setTimeout(() => {
+        skipAutoFitRef.current = false;
+      }, 1100);
+    } catch (err) {
+      console.error('Error getting user location:', err);
+      skipAutoFitRef.current = false; // Reset on error
+    }
+  }, []);
+
   return (
     <View style={themeStyles.container}>
       <MapView
@@ -289,6 +376,19 @@ export default function MapScreen() {
         onPress={handleMapPress}
       >
         
+        {/* User Location Marker (Blue Dot like Google Maps) */}
+        {userLocation && (
+          <Marker
+            coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }}
+            identifier="user-location"
+            anchor={{ x: 0.5, y: 0.5 }}
+          >
+            <View style={styles.userLocationDot}>
+              <View style={styles.userLocationPulse} />
+            </View>
+          </Marker>
+        )}
+
         {filteredBusinesses.map((business) => {
           const coords = business.location?.coordinates;
           if (!coords) return null;
@@ -354,6 +454,18 @@ export default function MapScreen() {
           <Text style={[styles.filterButtonText, { color: themeStyles.buttonText.color }]}>Filters</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Locate User Button */}
+      <TouchableOpacity
+        style={[styles.locateButton, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}
+        onPress={handleLocateUser}
+      >
+        <Ionicons 
+          name="locate" 
+          size={20} 
+          color={themeStyles.buttonText.color} 
+        />
+      </TouchableOpacity>
 
       {/* Filter Modal */}
       <Modal
@@ -556,6 +668,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  locateButton: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 68 : 68,
+    right: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 5,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -754,6 +882,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     // color will be set dynamically
+  },
+  userLocationDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#007AFF',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  userLocationPulse: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#007AFF',
+    opacity: 0.3,
   },
 });
 

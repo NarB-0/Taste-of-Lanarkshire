@@ -15,7 +15,9 @@ export default {
         googleMapsApiKey: process.env.GOOGLE_MAPS_IOS_API_KEY
       },
       infoPlist: {
-        ITSAppUsesNonExemptEncryption: false
+        ITSAppUsesNonExemptEncryption: false,
+        NSLocationWhenInUseUsageDescription: "This app needs your location to show nearby restaurants and calculate distances.",
+        NSLocationAlwaysAndWhenInUseUsageDescription: "This app needs your location to show nearby restaurants and calculate distances."
       }
     },
     android: {
@@ -25,6 +27,10 @@ export default {
           apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY
         }
       },
+      permissions: [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
       adaptiveIcon: {
         backgroundColor: "#E6F4FE",
         foregroundImage: "./assets/images/android-icon-foreground.png",
