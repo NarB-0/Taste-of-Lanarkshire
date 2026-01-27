@@ -165,7 +165,6 @@ function styleCreator(colors: any) {
         },
         headerStyle: {
             backgroundColor: colors.background_tab_bar,
-            color: colors.foreground_tab_bar,
         },
         error:{
             color: "red",
@@ -229,3 +228,7 @@ const style_dark = styleCreator(dark_colors);
 export function getStyle(colorScheme: string) {
     return colorScheme === "dark" ? style_dark : style_light;
 };
+
+export function getHeaderTintColor(colorScheme: string) {
+    return colorScheme === "dark" ? dark_colors.foreground_tab_bar : light_colors.foreground_tab_bar;
+}

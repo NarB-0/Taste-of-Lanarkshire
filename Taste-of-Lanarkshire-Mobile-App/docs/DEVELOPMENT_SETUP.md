@@ -91,21 +91,21 @@ node scripts/seedFirestore.js
 
 Expected output:
 ```
-🌱 Starting Firestore seeding...
+Starting Firestore seeding...
 
-👤 Seeding users...
+Seeding users...
   ✓ Created user: Jane Tourist (abc123)
   ✓ Created user: John Local (def456)
   ✓ Created user: Admin User (ghi789)
 
-🏪 Seeding businesses...
+Seeding businesses...
   ✓ Created business: The Highland Haggis (jkl012)
   ... (10 total)
 
-⭐ Seeding reviews...
+Seeding reviews...
   ✓ Created review for business jkl012
 
-✅ Seeding complete!
+Seeding complete!
 ```
 
 ### Step 3: View Seeded Data
@@ -147,7 +147,7 @@ npx expo run:ios
 - [ ] Emulator UI accessible at http://localhost:4000
 - [ ] Mock data visible in Firestore collection
 - [ ] App starts without errors
-- [ ] Console shows: "🔧 Connected to Firebase emulators"
+- [ ] Console shows: "Connected to Firebase emulators"
 - [ ] No "auth/api-key-expired" errors
 - [ ] No AsyncStorage warnings
 

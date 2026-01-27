@@ -21,12 +21,12 @@ const db = admin.firestore();
 
 async function listAllBusinesses() {
   try {
-    console.log('🔍 Fetching all businesses from Firestore...\n');
+    console.log('Fetching all businesses from Firestore...\n');
 
     // Get ALL businesses (no filter)
     const allSnapshot = await db.collection('businesses').get();
     
-    console.log(`📊 Total businesses in database: ${allSnapshot.docs.length}\n`);
+    console.log(`Total businesses in database: ${allSnapshot.docs.length}\n`);
     console.log('='.repeat(80));
     
     // Group by status
@@ -59,9 +59,9 @@ async function listAllBusinesses() {
     });
 
     // Display by status
-    console.log('\n📋 BUSINESSES BY STATUS:\n');
+    console.log('\nBUSINESSES BY STATUS:\n');
     
-    console.log(`✅ APPROVED (${byStatus.approved.length}):`);
+    console.log(`APPROVED (${byStatus.approved.length}):`);
     byStatus.approved.forEach((b, i) => {
       const coords = b.location?.coordinates;
       const coordStatus = coords ? `✓ Has coords (${coords.lat}, ${coords.lng})` : '✗ Missing coords';
@@ -69,21 +69,21 @@ async function listAllBusinesses() {
     });
 
     if (byStatus.pending.length > 0) {
-      console.log(`\n⏳ PENDING (${byStatus.pending.length}):`);
+      console.log(`\nPENDING (${byStatus.pending.length}):`);
       byStatus.pending.forEach((b, i) => {
         console.log(`   ${i + 1}. ${b.name} (${b.id})`);
       });
     }
 
     if (byStatus.rejected.length > 0) {
-      console.log(`\n❌ REJECTED (${byStatus.rejected.length}):`);
+      console.log(`\nREJECTED (${byStatus.rejected.length}):`);
       byStatus.rejected.forEach((b, i) => {
         console.log(`   ${i + 1}. ${b.name} (${b.id})`);
       });
     }
 
     if (byStatus.noStatus.length > 0) {
-      console.log(`\n⚠️  NO STATUS (${byStatus.noStatus.length}):`);
+      console.log(`\nNO STATUS (${byStatus.noStatus.length}):`);
       byStatus.noStatus.forEach((b, i) => {
         console.log(`   ${i + 1}. ${b.name} (${b.id})`);
       });
@@ -91,7 +91,7 @@ async function listAllBusinesses() {
 
     // Display coordinate summary
     console.log('\n' + '='.repeat(80));
-    console.log('\n📍 COORDINATE STATUS:\n');
+    console.log('\nCOORDINATE STATUS:\n');
     console.log(`   ✓ Businesses WITH valid coordinates: ${withCoords.length}`);
     if (withCoords.length > 0) {
       withCoords.forEach((b) => console.log(`      - ${b.name}`));
@@ -109,7 +109,7 @@ async function listAllBusinesses() {
 
     // Summary for map view
     console.log('\n' + '='.repeat(80));
-    console.log('\n🗺️  MAP VIEW SUMMARY:\n');
+    console.log('\nMAP VIEW SUMMARY:\n');
     const mapReady = byStatus.approved.filter(b => {
       const coords = b.location?.coordinates;
       return coords && typeof coords.lat === 'number' && typeof coords.lng === 'number';
@@ -128,11 +128,11 @@ async function listAllBusinesses() {
     }
 
     console.log('\n' + '='.repeat(80));
-    console.log('\n✅ Query complete!\n');
+    console.log('\nQuery complete!\n');
 
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error listing businesses:', error);
+    console.error('Error listing businesses:', error);
     process.exit(1);
   }
 }

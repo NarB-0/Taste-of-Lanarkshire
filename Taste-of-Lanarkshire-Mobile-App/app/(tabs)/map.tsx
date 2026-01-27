@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   Modal,
   Platform,
   StyleSheet,
@@ -10,7 +11,7 @@ import {
   View,
   useColorScheme,
 } from 'react-native';
-import MapView, { MapPressEvent, Marker, UrlTile } from 'react-native-maps';
+import MapView, { MapPressEvent, Marker } from 'react-native-maps';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
@@ -223,6 +224,7 @@ export default function MapScreen() {
   }, []);
 
   const handleMarkerPress = useCallback((business: Business) => {
+    Keyboard.dismiss();
     setSelectedBusiness(business);
   }, []);
 
@@ -230,6 +232,7 @@ export default function MapScreen() {
     if ('action' in event.nativeEvent && event.nativeEvent.action === 'marker-press') {
       return;
     }
+    Keyboard.dismiss();
     setSelectedBusiness(null);
   }, []);
 
@@ -238,49 +241,20 @@ export default function MapScreen() {
 
     router.push({
       pathname: '/(tabs)/business/[businessId]',
-      params: { businessId: selectedBusiness.id },
+      params: { 
+        businessId: selectedBusiness.id,
+        returnTo: '/(tabs)/map', // Explicitly tell the detail screen to return to map
+      },
     });
   }, [router, selectedBusiness]);
 
-  // OpenStreetMap tile URL template
-  // Using CartoDB Positron style for a clean, modern look (using 'a' subdomain)
-  // Alternative tile styles available:
-  // - Standard OSM: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-  // - Dark style: 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-  const tileUrlTemplate = 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-
   return (
     <View style={themeStyles.container}>
-      {/* Search Bar */}
-      <View style={[styles.searchContainer, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
-        <TextInput
-          style={[styles.searchInput, { color: themeStyles.text.color, backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5' }]}
-          placeholder="Search restaurants..."
-          placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
-        <TouchableOpacity
-          style={styles.filterButton}
-          onPress={() => setShowFilters(true)}
-        >
-          <Text style={styles.filterButtonText}>Filters</Text>
-        </TouchableOpacity>
-      </View>
-
       <MapView
         style={styles.map}
         initialRegion={INITIAL_REGION}
         onPress={handleMapPress}
-        // Disable default map tiles
-        provider={undefined}
       >
-        {/* Custom OpenStreetMap tiles for consistent look on iOS and Android */}
-        <UrlTile
-          urlTemplate={tileUrlTemplate}
-          maximumZ={19}
-          flipY={false}
-        />
         
         {filteredBusinesses.map((business) => {
           const coords = business.location?.coordinates;
@@ -296,6 +270,32 @@ export default function MapScreen() {
           );
         })}
       </MapView>
+
+      {/* Floating Search Bar */}
+      <View style={styles.searchContainer}>
+        <TextInput
+          style={[styles.searchInput, { 
+            color: themeStyles.text.color, 
+            backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF' 
+          }]}
+          placeholder="Search restaurants..."
+          placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
+          blurOnSubmit={true}
+          onSubmitEditing={() => Keyboard.dismiss()}
+        />
+        <TouchableOpacity
+          style={[styles.filterButton, { backgroundColor: themeStyles.button.backgroundColor }]}
+          onPress={() => {
+            Keyboard.dismiss();
+            setShowFilters(true);
+          }}
+        >
+          <Text style={[styles.filterButtonText, { color: themeStyles.buttonText.color }]}>Filters</Text>
+        </TouchableOpacity>
+      </View>
 
       {/* Filter Modal */}
       <Modal
@@ -420,15 +420,6 @@ export default function MapScreen() {
           </TouchableOpacity>
         </View>
       )}
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={styles.refreshFab}
-        onPress={fetchBusinesses}
-        disabled={isLoading}
-      >
-        <Text style={styles.refreshFabText}>{isLoading ? '…' : '↻'}</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -438,31 +429,38 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   searchContainer: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 8 : 8,
+    left: 12,
+    right: 12,
     flexDirection: 'row',
-    padding: 12,
-    paddingTop: Platform.OS === 'ios' ? 60 : 12,
     gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    zIndex: 1,
   },
   searchInput: {
     flex: 1,
     borderRadius: 12,
     padding: 12,
     fontSize: 16,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   filterButton: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: '#007AFF',
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   filterButtonText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -666,26 +664,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     fontWeight: '600',
-  },
-  refreshFab: {
-    position: 'absolute',
-    right: 20,
-    top: 20,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 6,
-  },
-  refreshFabText: {
-    fontSize: 18,
-    fontWeight: '700',
   },
 });
 

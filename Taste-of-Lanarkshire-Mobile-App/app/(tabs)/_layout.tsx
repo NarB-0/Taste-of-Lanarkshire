@@ -6,7 +6,7 @@ import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
 import { ActivityIndicator, useColorScheme, View, Image } from 'react-native';
-import { getStyle } from '@/constants/styles';
+import { getStyle, getHeaderTintColor } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function TabLayout() {
@@ -34,6 +34,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerStyle: styles.headerStyle,
+        headerTintColor: getHeaderTintColor(scheme),
         tabBarStyle: styles.tabBarStyle,
         headerTitle: () => (
             <Image

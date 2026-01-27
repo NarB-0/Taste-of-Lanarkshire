@@ -9,7 +9,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { doc, getDoc } from 'firebase/firestore';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
@@ -39,7 +39,10 @@ type BusinessDoc = {
 };
 
 export default function BusinessDetailScreen() {
-  const { businessId } = useLocalSearchParams<{ businessId?: string | string[] }>();
+  const { businessId, returnTo } = useLocalSearchParams<{ 
+    businessId?: string | string[];
+    returnTo?: string;
+  }>();
   const resolvedBusinessId = useMemo(
     () => (Array.isArray(businessId) ? businessId[0] : businessId),
     [businessId],
@@ -48,6 +51,27 @@ export default function BusinessDetailScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
+  const segments = useSegments();
+
+  const handleBack = () => {
+    // If returnTo parameter is provided, navigate there (use replace to avoid adding to stack)
+    if (returnTo) {
+      router.replace(returnTo as any);
+      return;
+    }
+    
+    // Check if we can go back in navigation history
+    // If we came from map (which is in tabs), navigate explicitly to map
+    const isFromMap = segments.includes('map') || segments.length === 2; // tabs/business/[id] means we're in tabs
+    
+    if (isFromMap || segments.length <= 2) {
+      // Navigate explicitly to map screen (use replace to avoid adding to navigation stack)
+      router.replace('/(tabs)/map');
+    } else {
+      // Otherwise use default back behavior
+      router.back();
+    }
+  };
 
   const [business, setBusiness] = useState<BusinessDoc | null>(null);
   const [loading, setLoading] = useState(true);
@@ -100,7 +124,7 @@ export default function BusinessDetailScreen() {
 
   return (
     <ScrollView style={themeStyles.container} contentContainerStyle={detailStyles.content}>
-      <TouchableOpacity style={detailStyles.closeButton} onPress={() => router.back()}>
+      <TouchableOpacity style={detailStyles.closeButton} onPress={handleBack}>
         <Text style={detailStyles.closeButtonText}>Back</Text>
       </TouchableOpacity>
 

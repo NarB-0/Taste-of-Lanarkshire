@@ -10,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getStyle } from '@/constants/styles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-export default function ProfileScreen() {
+export default function MyProfileScreen() {
   const { user, logOut } = useAuth();
   const styles = getStyle(useColorScheme());
 

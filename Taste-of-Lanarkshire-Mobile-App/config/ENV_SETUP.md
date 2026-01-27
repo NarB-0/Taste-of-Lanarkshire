@@ -17,7 +17,7 @@
 
 1. Go to [Firebase Console](https://console.firebase.google.com/).
 2. Select your project (or create a new one).
-3. Click the gear icon ⚙️ → Project Settings.
+3. Click the gear icon → Project Settings.
 4. Scroll to “Your apps”.
 5. Click the Web app icon `</>` or add a new web app.
 6. Copy the values from the `firebaseConfig` object into your local `firebase.config.ts`.

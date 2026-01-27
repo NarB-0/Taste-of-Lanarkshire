@@ -479,10 +479,10 @@ const mockReviews = [
 // ===== SEEDING FUNCTION =====
 async function seedData() {
   try {
-    console.log('🌱 Starting Firestore seeding...\n');
+    console.log('Starting Firestore seeding...\n');
 
     // Seed users
-    console.log('👤 Seeding users...');
+    console.log('Seeding users...');
     const userIds = [];
     for (const user of mockUsers) {
       const docRef = await db.collection('users').add(user);
@@ -491,7 +491,7 @@ async function seedData() {
     }
 
     // Seed businesses
-    console.log('\n🏪 Seeding businesses...');
+    console.log('\nSeeding businesses...');
     const businessIds = [];
     for (const business of mockBusinesses) {
       const docRef = await db.collection('businesses').add(business);
@@ -500,7 +500,7 @@ async function seedData() {
     }
 
     // Seed reviews (link to actual IDs)
-    console.log('\n⭐ Seeding reviews...');
+    console.log('\nSeeding reviews...');
     mockReviews[0].businessId = businessIds[0]; // Highland Haggis
     mockReviews[0].userId = userIds[0]; // Jane Tourist
     mockReviews[1].businessId = businessIds[1]; // Bella Italia
@@ -519,16 +519,16 @@ async function seedData() {
       reviewCount: 1
     });
 
-    console.log('\n✅ Seeding complete!');
-    console.log(`\n📊 Summary:`);
+    console.log('\nSeeding complete!');
+    console.log(`\nSummary:`);
     console.log(`   - ${userIds.length} users created`);
     console.log(`   - ${businessIds.length} businesses created`);
     console.log(`   - ${mockReviews.length} reviews created`);
-    console.log(`\n🔗 View data: http://localhost:4000/firestore\n`);
+    console.log(`\nView data: http://localhost:4000/firestore\n`);
 
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error seeding data:', error);
+    console.error('Error seeding data:', error);
     process.exit(1);
   }
 }

@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { Image, useColorScheme } from 'react-native';
-import { getStyle } from '@/constants/styles';
+import { getStyle, getHeaderTintColor } from '@/constants/styles';
 
 export default function RootLayout() {
   const scheme = useColorScheme() ?? 'light';
@@ -15,7 +15,10 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <Stack screenOptions={{headerStyle: styles.headerStyle}}>
+      <Stack screenOptions={{
+        headerStyle: styles.headerStyle,
+        headerTintColor: getHeaderTintColor(scheme),
+      }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)"
           options={{
