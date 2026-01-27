@@ -8,7 +8,7 @@ import Octicons from '@expo/vector-icons/Octicons';
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
-import { getStyle } from '@/constants/styles';
+import { getStyle, getHeaderTintColor } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
 import {
@@ -21,7 +21,8 @@ import { db } from '../../config/firebase.ts';
 
 
 export default function TabLayout() {
-  const styles = getStyle(useColorScheme());
+  const colorScheme = useColorScheme() ?? 'light';
+  const styles = getStyle(colorScheme);
   const { user, role, loading } = useAuth();
   
   const getOwnerData = async () => {
@@ -60,6 +61,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerStyle: styles.headerStyle,
+        headerTintColor: getHeaderTintColor(colorScheme),
         tabBarStyle: styles.tabBarStyle,
         headerShown: false,
       }}

@@ -1,14 +1,17 @@
 import { Stack, useSegments } from "expo-router";
 import ProgressDots from "@/components/ProgressDots";
 import { useColorScheme } from 'react-native';
-import { getStyle } from '@/constants/styles';
+import { getStyle, getHeaderTintColor } from '@/constants/styles';
 
 export default function SetupLayout() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
 
   return (
-    <Stack screenOptions={{ headerStyle: styles.headerStyle }}>
+    <Stack screenOptions={{
+      headerStyle: styles.headerStyle,
+      headerTintColor: getHeaderTintColor(scheme),
+    }}>
 
       <Stack.Screen name="step1"
         options={{

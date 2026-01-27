@@ -54,7 +54,7 @@ export default function ProfileScreen() {
       
       <View style={[profileStyles.bubble, styles.alternate]}>
 
-        <HighlightButtonIcon press={() => router.push("/profile/profile")} icon={<Feather name="user" size={24} style={[styles.contrast]} />} text="My Profile"/>
+        <HighlightButtonIcon press={() => router.push("/profile/my-profile")} icon={<Feather name="user" size={24} style={[styles.contrast]} />} text="My Profile"/>
         <HighlightButtonIcon press={() => router.push("/profile/favourites")} icon={<Feather name="star" size={24} style={[styles.contrast]} />} text="Favourites"/>
         <HighlightButtonIcon press={handleLogout} icon={<Feather name="log-out" size={24} style={[styles.contrast]} />} text="Log Out"/>
 
