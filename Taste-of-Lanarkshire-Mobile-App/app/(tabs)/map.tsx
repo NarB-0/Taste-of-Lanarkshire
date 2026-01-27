@@ -50,7 +50,7 @@ type FilterState = {
 };
 
 // Helper function to calculate distance between two coordinates (Haversine formula)
-function calculateDistance(
+export function calculateDistance(
   lat1: number,
   lon1: number,
   lat2: number,
