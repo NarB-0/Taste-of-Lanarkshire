@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -15,6 +15,7 @@ import MapView, { MapPressEvent, Marker } from 'react-native-maps';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
@@ -79,6 +80,7 @@ export default function MapScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
+  const mapRef = useRef<MapView>(null);
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [filteredBusinesses, setFilteredBusinesses] = useState<Business[]>([]);
@@ -210,6 +212,36 @@ export default function MapScreen() {
     setFilteredBusinesses(filtered);
   }, [businesses, filters, searchQuery, userLocation]);
 
+  // Fit map to show all filtered businesses
+  useEffect(() => {
+    if (filteredBusinesses.length === 0 || !mapRef.current) return;
+
+    const coordinates = filteredBusinesses
+      .map((business) => business.location?.coordinates)
+      .filter((coords): coords is Coordinates => 
+        coords !== undefined && 
+        typeof coords.lat === 'number' && 
+        typeof coords.lng === 'number'
+      )
+      .map((coords) => ({
+        latitude: coords.lat,
+        longitude: coords.lng,
+      }));
+
+    if (coordinates.length > 0) {
+      // Use fitToCoordinates with padding to ensure all markers are visible
+      mapRef.current.fitToCoordinates(coordinates, {
+        edgePadding: {
+          top: 100,
+          right: 50,
+          bottom: 200, // Extra space at bottom for the preview card
+          left: 50,
+        },
+        animated: true,
+      });
+    }
+  }, [filteredBusinesses]);
+
   const handleApplyFilters = useCallback(() => {
     setShowFilters(false);
   }, []);
@@ -251,6 +283,7 @@ export default function MapScreen() {
   return (
     <View style={themeStyles.container}>
       <MapView
+        ref={mapRef}
         style={styles.map}
         initialRegion={INITIAL_REGION}
         onPress={handleMapPress}
@@ -260,11 +293,17 @@ export default function MapScreen() {
           const coords = business.location?.coordinates;
           if (!coords) return null;
 
+          // Use theme color for non-featured markers
+          // For non-featured, use a neutral color that works with the theme
+          const markerColor = business.featured 
+            ? '#E67E22' 
+            : (colorScheme === 'dark' ? '#888' : '#666');
+
           return (
             <Marker
               key={business.id}
               coordinate={{ latitude: coords.lat, longitude: coords.lng }}
-              pinColor={business.featured ? '#E67E22' : '#007AFF'}
+              pinColor={markerColor}
               onPress={() => handleMarkerPress(business)}
             />
           );
@@ -273,19 +312,38 @@ export default function MapScreen() {
 
       {/* Floating Search Bar */}
       <View style={styles.searchContainer}>
-        <TextInput
-          style={[styles.searchInput, { 
-            color: themeStyles.text.color, 
-            backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF' 
-          }]}
-          placeholder="Search restaurants..."
-          placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          returnKeyType="search"
-          blurOnSubmit={true}
-          onSubmitEditing={() => Keyboard.dismiss()}
-        />
+        <View style={styles.searchInputWrapper}>
+          <TextInput
+            style={[styles.searchInput, { 
+              color: themeStyles.text.color, 
+              backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF',
+              paddingRight: searchQuery ? 40 : 12,
+            }]}
+            placeholder="Search restaurants..."
+            placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+            blurOnSubmit={true}
+            onSubmitEditing={() => Keyboard.dismiss()}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity
+              style={styles.clearButton}
+              onPress={() => {
+                setSearchQuery('');
+                Keyboard.dismiss();
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons 
+                name="close-circle" 
+                size={20} 
+                color={colorScheme === 'dark' ? '#888' : '#999'} 
+              />
+            </TouchableOpacity>
+          )}
+        </View>
         <TouchableOpacity
           style={[styles.filterButton, { backgroundColor: themeStyles.button.backgroundColor }]}
           onPress={() => {
@@ -328,13 +386,19 @@ export default function MapScreen() {
               <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Max. Distance:</Text>
               {['5', '10', '20', '30', '> 30'].map((option) => {
                 const isSelected = filters.maxDistance === option;
+                const borderColor = themeStyles.input.borderColor;
+                const selectedBg = themeStyles.button.backgroundColor;
                 return (
                   <TouchableOpacity
                     key={option}
                     style={[styles.radioOption, isSelected && styles.radioSelected]}
                     onPress={() => setFilters({ ...filters, maxDistance: isSelected ? null : option })}
                   >
-                    <View style={[styles.radioCircle, isSelected && styles.radioCircleSelected]} />
+                    <View style={[
+                      styles.radioCircle, 
+                      { borderColor: borderColor },
+                      isSelected && { ...styles.radioCircleSelected, backgroundColor: selectedBg }
+                    ]} />
                     <Text style={[styles.radioText, { color: themeStyles.text.color }]}>{option} minutes</Text>
                   </TouchableOpacity>
                 );
@@ -346,13 +410,24 @@ export default function MapScreen() {
               <View style={styles.priceRangeContainer}>
                 {['£', '££', '£££'].map((price) => {
                   const isSelected = filters.priceRange === price;
+                  const borderColor = themeStyles.input.borderColor;
+                  const selectedBg = themeStyles.button.backgroundColor;
+                  const selectedTextColor = themeStyles.buttonText.color;
                   return (
                     <TouchableOpacity
                       key={price}
-                      style={[styles.priceButton, isSelected && styles.priceButtonSelected]}
+                      style={[
+                        styles.priceButton, 
+                        { borderColor: borderColor },
+                        isSelected && { ...styles.priceButtonSelected, backgroundColor: selectedBg }
+                      ]}
                       onPress={() => setFilters({ ...filters, priceRange: isSelected ? null : price })}
                     >
-                      <Text style={[styles.priceButtonText, isSelected && styles.priceButtonTextSelected]}>
+                      <Text style={[
+                        styles.priceButtonText, 
+                        { color: borderColor },
+                        isSelected && { ...styles.priceButtonTextSelected, color: selectedTextColor }
+                      ]}>
                         {price}
                       </Text>
                     </TouchableOpacity>
@@ -369,10 +444,10 @@ export default function MapScreen() {
                 <Text style={[styles.resetButtonText, { color: themeStyles.text.color }]}>Reset</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.applyButton}
+                style={[styles.applyButton, { backgroundColor: themeStyles.button.backgroundColor }]}
                 onPress={handleApplyFilters}
               >
-                <Text style={styles.applyButtonText}>Apply</Text>
+                <Text style={[styles.applyButtonText, { color: themeStyles.buttonText.color }]}>Apply</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -403,20 +478,23 @@ export default function MapScreen() {
             <Text style={[styles.previewTitle, { color: themeStyles.text.color }]} numberOfLines={1}>
               {selectedBusiness.name}
             </Text>
-            <Text style={styles.previewMeta} numberOfLines={1}>
+            <Text style={[styles.previewMeta, { color: themeStyles.subtitle.color }]} numberOfLines={1}>
               {selectedBusiness.type ?? 'Restaurant'}
               {selectedBusiness.businessInfo?.cuisine?.length
                 ? ` • ${selectedBusiness.businessInfo.cuisine.slice(0, 2).join(', ')}`
                 : ''}
             </Text>
-            <Text style={styles.previewMeta} numberOfLines={1}>
+            <Text style={[styles.previewMeta, { color: themeStyles.subtitle.color }]} numberOfLines={1}>
               {selectedBusiness.location?.town ?? 'Lanarkshire'}
               {selectedBusiness.businessInfo?.priceRange ? ` • ${selectedBusiness.businessInfo.priceRange}` : ''}
             </Text>
           </View>
 
-          <TouchableOpacity style={styles.detailsButton} onPress={handleOpenDetails}>
-            <Text style={styles.detailsButtonText}>View</Text>
+          <TouchableOpacity 
+            style={[styles.detailsButton, { backgroundColor: themeStyles.button.backgroundColor }]} 
+            onPress={handleOpenDetails}
+          >
+            <Text style={[styles.detailsButtonText, { color: themeStyles.buttonText.color }]}>View</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -437,6 +515,11 @@ const styles = StyleSheet.create({
     gap: 8,
     zIndex: 1,
   },
+  searchInputWrapper: {
+    flex: 1,
+    position: 'relative',
+    justifyContent: 'center',
+  },
   searchInput: {
     flex: 1,
     borderRadius: 12,
@@ -448,6 +531,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  clearButton: {
+    position: 'absolute',
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 4,
   },
   filterButton: {
     paddingHorizontal: 16,
@@ -517,13 +609,12 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#007AFF',
     marginRight: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   radioCircleSelected: {
-    backgroundColor: '#007AFF',
+    // backgroundColor will be set dynamically
   },
   radioText: {
     fontSize: 16,
@@ -537,16 +628,15 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#007AFF',
     alignItems: 'center',
   },
   priceButtonSelected: {
-    backgroundColor: '#007AFF',
+    // backgroundColor will be set dynamically
   },
   priceButtonText: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#007AFF',
+    // color will be set dynamically
   },
   priceButtonTextSelected: {
     color: '#FFFFFF',
@@ -570,13 +660,13 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#007AFF',
     alignItems: 'center',
+    // backgroundColor will be set dynamically
   },
   applyButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
+    // color will be set dynamically
   },
   loadingOverlay: {
     position: 'absolute',
@@ -651,19 +741,19 @@ const styles = StyleSheet.create({
   },
   previewMeta: {
     fontSize: 13,
-    color: '#888',
     marginTop: 2,
+    // color will be set dynamically
   },
   detailsButton: {
-    backgroundColor: '#007AFF',
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 12,
+    // backgroundColor will be set dynamically
   },
   detailsButtonText: {
-    color: '#fff',
     fontSize: 14,
     fontWeight: '600',
+    // color will be set dynamically
   },
 });
 
