@@ -44,7 +44,6 @@ function styleCreator(colors: any) {
             backgroundColor: colors.background_default,
         },
         alternate: {
-            flex: 1,
             backgroundColor: colors.background_alternate,
         },
         card: {
@@ -69,18 +68,6 @@ function styleCreator(colors: any) {
             color: colors.foreground_default,
             fontWeight: 'bold',
             fontSize: 14,
-        },
-        button: {
-            backgroundColor: colors.background_button,
-            fontSize: 20,
-            textDecorationLine: 'underline',
-            color: colors.foreground_button,
-        },
-        contrast: {
-            color: colors.foreground_default,
-        },
-        background: {
-            backgroundColor: colors.background_default,
         },
         danger: {
             backgroundColor: colors.background_danger,
