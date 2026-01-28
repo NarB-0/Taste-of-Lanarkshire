@@ -46,6 +46,14 @@ function styleCreator(colors: any) {
         alternate: {
             backgroundColor: colors.background_alternate,
         },
+        card: {
+            backgroundColor: colors.background_alternate,
+            paddingTop: 20,
+            paddingBottom: 20,
+            paddingLeft: 20,
+            paddingRight: 20,
+            borderRadius: 20,
+        },
         text: {
             color: colors.foreground_default,
             fontSize: 14,
@@ -55,6 +63,11 @@ function styleCreator(colors: any) {
         },
         background: {
             backgroundColor: colors.background_default,
+        },
+        boldText: {
+            color: colors.foreground_default,
+            fontWeight: 'bold',
+            fontSize: 14,
         },
         danger: {
             backgroundColor: colors.background_danger,
@@ -76,10 +89,17 @@ function styleCreator(colors: any) {
             textAlign: 'center',
         },
         subtitle: {
-            fontSize: 16,
+            fontSize: 20,
             color: colors.subtitle,
             marginBottom: 40,
             textAlign: 'center',
+        },
+        sectionTitle: {
+            fontSize: 20,
+            color: colors.subtitle,
+            marginTop: -4, /* This is because the font size makes it appear lower, so it needs to be lifted slightly */
+            marginBottom: 8,
+            textAlign: 'left',
         },
         form: {
             width: '100%',
