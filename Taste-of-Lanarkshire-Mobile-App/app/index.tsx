@@ -10,17 +10,17 @@ import { useEffect, useRef } from 'react';
 import { View, Text, ActivityIndicator, useColorScheme, Image, Dimensions } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-
-import { getStyle } from '@/constants/styles';
+import { getStyle, getColors } from '@/constants/styles';
 import { LoadingScreen } from '@/components/loading_screen';
-
+import { Ionicons } from '@expo/vector-icons';
+import { LogoImage } from '@/components/logo_image';
 
 export default function IndexScreen() {
   const { user, role, loading,isSetupComplete } = useAuth();
   const hasRedirected = useRef(false);
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);  
-  const logoImage = scheme === 'dark'? require('../assets/images/logo_white.png'): require('../assets/images/logo_black.png');
+  const styles_colors = getColors(scheme)
   const screenWidth = Dimensions.get('window').width;
 
 
@@ -58,9 +58,21 @@ export default function IndexScreen() {
   // If not authenticated, show login/signup options
   return (
     <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-      <Image style={{ width: screenWidth * 0.8, height :(screenWidth * 0.9)/2.9 ,marginBottom : 30 }} source={logoImage}/>
-      <Link href="/(auth)/customer/login" style={styles.button}><Text style={styles.buttonText}>Continue as User</Text></Link>
-      <Link href="/(auth)/business/business_login" style={styles.button}><Text style={styles.buttonText}>Continue as Business</Text></Link>
+
+      <LogoImage style={{ width: screenWidth * 0.8, height :(screenWidth * 0.9)/2.9 ,marginBottom : 30 , alignSelf: 'center' }}/>
+
+      <Link href="/(auth)/customer/login" style={[styles.button, { width: '60%',  borderRadius: 18 }]}>
+        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center'}}>
+          <Ionicons name="person-outline" size={20} color = {styles_colors.foreground_button} style={{ marginRight: 8 }} />
+          <Text style={styles.buttonText}>Continue as User</Text>
+        </View>
+      </Link>
+      <Link href="/(auth)/business/business_register" style={[styles.button, { width: '60%',  borderRadius: 18 }]}>
+        <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center'}}>
+          <Ionicons name="briefcase-outline" size={20} color = {styles_colors.foreground_button} style={{ marginRight: 8 }} />
+          <Text style={styles.buttonText}>Continue as Business</Text>
+        </View>
+      </Link>    
     </View>
   );
 }
