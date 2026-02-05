@@ -10,12 +10,13 @@ import {
 } from 'react-native';
 
 import { router } from 'expo-router';
-import { getStyle } from '@/constants/styles';
+import { getStyle, getColors } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function SetupStep4() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme)
   const { logOut } = useAuth();
 
   const handleLogout = async () => {
@@ -57,12 +58,12 @@ export default function SetupStep4() {
               A business subscription is required to access the platform.
             </Text>
 
-            <View style={{padding: 24, borderRadius: 16, backgroundColor: scheme === 'dark' ? '#1e1e1e' : '#f4f4f5'}}>
+            <View style={{padding: 24, borderRadius: 16, backgroundColor: styles_colors.background_alternate}}>
               
               <Text style={[styles.label, {fontSize: 36, fontWeight: '700', textAlign: 'center'}]}> £50 / year </Text>
               <Text style={[styles.label, {textAlign: 'center', opacity: 0.7, marginTop: 4,}]}> Billed annually — less than £5 per month </Text>
 
-              <View style={{height: 1, backgroundColor: scheme === 'dark' ? '#333' : '#ddd', marginVertical: 24 }}/>
+              <View style={{height: 1, backgroundColor: styles_colors.subtitle, marginVertical: 24 }}/>
 
               <Text style={[styles.label, { marginBottom: 12 }]}> What's included: </Text>
 
@@ -71,7 +72,7 @@ export default function SetupStep4() {
               <Text style={styles.text}> + Customer favourites</Text>
               <Text style={styles.text}> + Analytics insights</Text>
 
-              <View style={{height: 1, backgroundColor: scheme === 'dark' ? '#333' : '#ddd', marginVertical: 24 }}/>
+              <View style={{height: 1, backgroundColor: styles_colors.subtitle, marginVertical: 24 }}/>
 
               <Text style={[styles.label, { marginBottom: 8 }]}> Payment summary </Text>
 
