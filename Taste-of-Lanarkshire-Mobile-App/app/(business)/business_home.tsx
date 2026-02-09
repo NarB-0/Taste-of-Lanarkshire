@@ -1,13 +1,74 @@
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import React, {
+  useState,
+  useEffect
+} from 'react'
+
+import { useRouter } from 'expo-router';
+
+import {
+  Text,
+  TouchableOpacity,
+  View,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  useColorScheme
+} from 'react-native';
 
 import { getStyle } from '@/constants/styles';
 
+import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
+import BusinessDetailCard from '@/components/BusinessDetailCard';
+
+import getCurrentBusiness from '@/helpers/business-home-helper'
+
 export default function TabTwoScreen() {
-  const colorScheme = useColorScheme() ?? 'light';
-  const styles = getStyle(colorScheme);
+  const styles = getStyle(useColorScheme() ?? 'light');
+  const router = useRouter();
+  
+  const [ businessData, updateBusinessData ] = useState([]);
+  const [ showDetails, updateShowDetails ] = useState(false);
+  const toggleShowDetails = () => updateShowDetails(p => !p);
+  
+  useEffect(() => {
+    getCurrentBusiness()
+    .then(data => updateBusinessData(data))
+    .catch(error => {
+      console.error(error);
+    });
+  }, [])
+  
   return (
-    <View style={styles.container}>
-    <Text style={styles.text}>Home</Text>
-    </View>
+    <KeyboardAvoidingView
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    style={styles.container}
+    >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <View style={styles.content}>
+          <View style={styles.card} width='100%' marginBottom='5%'>
+            <Text style={styles.text} paddingBottom='20%'>placholder for analytics...</Text>
+          </View>
+          <View style={styles.card} width='100%'>
+            <Text style={styles.sectionTitle}>What Customers See</Text>
+            <RestaurantCard
+            restaurant={{
+              id: 'this-shouldnt-be-needed-??',
+              name: businessData.name || businessData.businessInfo?.name || 'Unnamed',
+              cuisine: businessData.businessInfo?.cuisine || undefined,
+              image: businessData.media?.photos?.[0] || businessData.media?.logo || businessData.image || undefined,
+              location: businessData.location || undefined,
+            }}
+              onTagPress={(tag) => {/* Pressing a tag should do nothing in the preview */}}
+            />
+            <TouchableOpacity style={styles.button} onPress={() => {
+              toggleShowDetails();
+            }}>
+              <Text style={styles.text}>View more info</Text>
+            </TouchableOpacity>
+            <BusinessDetailCard business={businessData} visible={showDetails} toggleVisible={toggleShowDetails}/>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
