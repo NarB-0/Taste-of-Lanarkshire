@@ -22,6 +22,9 @@ npx expo start
 # In the terminal/devtools you can press the key shown to open devices; press `s` to
 # switch to the Expo Go flow, then open the localhost devtools link and select which app to view.
 
+# Alternatively, include --go as an arg to go straight to Expo Go and avoid switching with `s`
+npx expo start --go
+
 # 2) Run with EAS (development builds / dev client)
 # Install EAS CLI if you don't have it:
 npm install -g eas-cli

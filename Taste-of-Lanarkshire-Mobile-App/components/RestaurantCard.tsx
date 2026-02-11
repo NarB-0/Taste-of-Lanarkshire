@@ -105,10 +105,7 @@ export default function RestaurantCard({
             {cuisines.map((c, i) => (
               <TouchableOpacity
                 key={`${restaurant.id}-c-${i}`}
-                onPress={(event) => {
-                  event.stopPropagation?.();
-                  onTagPress?.(c);
-                }}
+                onPress={() => onTagPress?.(c)}
                 activeOpacity={0.8}
                 style={[styles.tag, { backgroundColor: colors.tagBg }]}
               >
