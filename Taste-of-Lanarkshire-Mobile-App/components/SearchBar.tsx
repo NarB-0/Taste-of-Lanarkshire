@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet, useColorScheme, Animated } from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet, useColorScheme, Animated, ViewStyle, TextStyle } from 'react-native';
 import { getStyle } from '@/constants/styles';
 
 type Props = {
@@ -11,11 +11,24 @@ type Props = {
   // whether any tags exist (affects the main icon state)
   hasTags?: boolean;
   onClearAll?: () => void;
+  containerStyle?: ViewStyle;
+  inputWrapStyle?: ViewStyle;
+  inputStyle?: TextStyle;
 };
 
 // use PNG asset for the icon instead of inline SVG
 
-export default function SearchBar({ value, onChange, onSubmit, placeholder = 'Search...', hasTags = false, onClearAll }: Props) {
+export default function SearchBar({
+  value,
+  onChange,
+  onSubmit,
+  placeholder = 'Search...',
+  hasTags = false,
+  onClearAll,
+  containerStyle,
+  inputWrapStyle,
+  inputStyle,
+}: Props) {
   const scheme = useColorScheme() ?? 'light';
   const s = getStyle(scheme);
   const dark = scheme === 'dark';
@@ -23,7 +36,9 @@ export default function SearchBar({ value, onChange, onSubmit, placeholder = 'Se
   const inputBg = (s.input as any)?.backgroundColor ?? '#eee';
   const inputBorder = (s.input as any)?.borderColor ?? '#ccc';
   const placeholderColor = (s.subtitle as any)?.color ?? '#6b6b6b';
-  const buttonBg = (s.headerStyle as any)?.backgroundColor ?? '#e1e1e1';
+  const buttonBg = (s.alternate as any)?.backgroundColor
+    ?? (s.container as any)?.backgroundColor
+    ?? '#e1e1e1';
   const tintColor = dark ? '#ffffff' : ((s.buttonText as any)?.color ?? '#000000');
   const inputColor = dark ? '#ffffff' : (placeholderColor ?? '#6b6b6b');
   const styles = StyleSheet.create({
@@ -110,15 +125,15 @@ export default function SearchBar({ value, onChange, onSubmit, placeholder = 'Se
   // tag/chip text color (parent renders chips below the bar)
 
   return (
-    <View style={styles.container}>
-      <View style={styles.inputWrap}>
+    <View style={[styles.container, containerStyle]}>
+      <View style={[styles.inputWrap, inputWrapStyle]}>
         <TextInput
           value={value}
           onChangeText={onChange}
           onSubmitEditing={onSubmit}
           placeholder={placeholder}
           placeholderTextColor={placeholderColor}
-          style={styles.input}
+          style={[styles.input, inputStyle]}
           editable={true}
           returnKeyType="search"
           underlineColorAndroid="transparent"

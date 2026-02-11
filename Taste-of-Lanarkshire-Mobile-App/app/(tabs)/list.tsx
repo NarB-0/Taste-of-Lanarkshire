@@ -1,8 +1,12 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { View, FlatList, useColorScheme, ActivityIndicator, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, FlatList, useColorScheme, ActivityIndicator, Text, ScrollView, TouchableOpacity, Image, Modal, StyleSheet } from 'react-native';
 import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
+import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Slider from '@react-native-community/slider';
 
 // Firestore imports
 import { collection, query, where, getDocs } from 'firebase/firestore';
@@ -11,11 +15,54 @@ import { db } from '@/config/firebase';
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
+  const localStyles = getLocalStyles(scheme);
 
   const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
   const [loadingVisible, setLoadingVisible] = useState(false);
   const [queryText, setQueryText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const router = useRouter();
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    priceRange: [] as string[],
+    maxDistanceMiles: 0,
+    minRating: 0,
+    openToday: false,
+  });
+  const [draftFilters, setDraftFilters] = useState(filters);
+  const [draftTags, setDraftTags] = useState<string[]>([]);
+
+  const calculateDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({});
+          setUserLocation({
+            lat: location.coords.latitude,
+            lng: location.coords.longitude,
+          });
+        }
+      } catch (err) {
+        console.log('Location permission denied or unavailable');
+      }
+    })();
+  }, []);
 
   // Local mock fallback (used if Firestore read fails)
   useEffect(() => {
@@ -52,9 +99,14 @@ export default function TabTwoScreen() {
           return {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
+            type: data.type || undefined,
             cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
+            priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
+            avgRating: typeof data.avgRating === 'number' ? data.avgRating : undefined,
+            reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : undefined,
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
+            openingHours: data.businessInfo?.openingHours || undefined,
           };
         });
 
@@ -77,6 +129,27 @@ export default function TabTwoScreen() {
     return () => { mounted = false; };
   }, []);
 
+  const availableCuisines = useMemo(() => {
+    if (!restaurants) return [] as string[];
+    const set = new Set<string>();
+    restaurants.forEach((r) => {
+      const values = Array.isArray(r.cuisine)
+        ? r.cuisine
+        : (typeof r.cuisine === 'string' ? r.cuisine.split(',') : []);
+      values.map((v) => v.trim()).filter(Boolean).forEach((v) => set.add(v));
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [restaurants]);
+
+  const isOpenToday = (openingHours?: Record<string, { open: string; close: string; closed: boolean }>) => {
+    if (!openingHours) return false;
+    const dayKeys = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const todayKey = dayKeys[new Date().getDay()];
+    const today = openingHours[todayKey];
+    if (!today) return false;
+    return !today.closed;
+  };
+
   const filtered = useMemo(() => {
     if (!restaurants) return [];
     // Start with all restaurants
@@ -93,14 +166,75 @@ export default function TabTwoScreen() {
 
     // If there is a text query, further filter the (possibly tag-filtered) results
     const q = queryText.trim().toLowerCase();
-    if (!q) return results;
-    return results.filter(r => {
+    const finalResults = q ? results.filter(r => {
       const nameMatch = r.name?.toLowerCase().includes(q);
       const cuisineField = Array.isArray(r.cuisine) ? r.cuisine.join(' ') : (r.cuisine ?? '');
       const cuisineMatch = cuisineField.toString().toLowerCase().includes(q);
       return nameMatch || cuisineMatch;
+    }) : results;
+
+    let filteredResults = finalResults;
+
+    if (filters.priceRange.length > 0) {
+      filteredResults = filteredResults.filter((r) =>
+        r.priceRange ? filters.priceRange.includes(r.priceRange) : false
+      );
+    }
+
+    if (filters.minRating > 0) {
+      filteredResults = filteredResults.filter((r) => (r.avgRating ?? 0) >= filters.minRating);
+    }
+
+    if (filters.openToday) {
+      filteredResults = filteredResults.filter((r) => isOpenToday(r.openingHours));
+    }
+
+    const withDistance = filteredResults.map(r => {
+      const coords = r.location?.coordinates;
+      if (userLocation && coords && typeof coords.lat === 'number' && typeof coords.lng === 'number') {
+        return {
+          ...r,
+          distanceKm: calculateDistanceKm(userLocation.lat, userLocation.lng, coords.lat, coords.lng),
+        };
+      }
+      return { ...r, distanceKm: null };
     });
-  }, [restaurants, queryText, tags]);
+
+    if (filters.maxDistanceMiles > 0) {
+      if (!userLocation) return [];
+      return withDistance.filter((r) =>
+        typeof r.distanceKm === 'number' && r.distanceKm * 0.621371 <= filters.maxDistanceMiles
+      );
+    }
+
+    return withDistance;
+  }, [restaurants, queryText, tags, userLocation, filters]);
+
+  const filtersCount = [
+    tags.length > 0,
+    filters.priceRange.length > 0,
+    filters.maxDistanceMiles > 0,
+    filters.minRating > 0,
+    filters.openToday,
+  ].filter(Boolean).length;
+
+  const handleOpenFilters = () => {
+    setDraftFilters(filters);
+    setDraftTags(tags);
+    setShowFilters(true);
+  };
+
+  const handleApplyFilters = () => {
+    setFilters(draftFilters);
+    setTags(draftTags);
+    setShowFilters(false);
+  };
+
+  const handleResetFilters = () => {
+    const reset = { priceRange: [], maxDistanceMiles: 0, minRating: 0, openToday: false };
+    setDraftFilters(reset);
+    setDraftTags([]);
+  };
 
   if (loadingVisible) {
     return (
@@ -121,18 +255,20 @@ export default function TabTwoScreen() {
   return (
     <View style={styles.container}>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
-        <Text
-          style={{
-            fontSize: 34,
-            fontWeight: '700',
-            color: scheme === 'dark' ? '#fff' : '#000',
-          }}
+      <View style={localStyles.titleRow}>
+        <Text style={localStyles.titleText}>Explore Businesses</Text>
+        <TouchableOpacity
+          testID="filters-button"
+          style={localStyles.filtersButton}
+          onPress={handleOpenFilters}
+          accessibilityLabel="Open filters"
         >
-          Search
-        </Text>
+          <Ionicons name="filter" size={16} color={scheme === 'dark' ? '#fff' : '#111'} />
+          <Text style={localStyles.filtersButtonText}>
+            {`Filters${filtersCount > 0 ? ` (${filtersCount})` : ''}`}
+          </Text>
+        </TouchableOpacity>
       </View>
-
 
       <SearchBar
         value={queryText}
@@ -141,6 +277,9 @@ export default function TabTwoScreen() {
         placeholder="Search..."
         hasTags={tags.length > 0}
         onClearAll={() => { setTags([]); setQueryText(''); }}
+        containerStyle={localStyles.searchBarContainer}
+        inputWrapStyle={localStyles.searchBarWrap}
+        inputStyle={localStyles.searchBarInput}
       />
 
       {/* Selected chips shown below the search bar, horizontally scrollable */}
@@ -178,6 +317,15 @@ export default function TabTwoScreen() {
         renderItem={({ item }) => (
           <RestaurantCard
             restaurant={item}
+            onPress={() => {
+              router.push({
+                pathname: '/(tabs)/business/[businessId]',
+                params: {
+                  businessId: item.id,
+                  returnTo: '/(tabs)/list',
+                },
+              });
+            }}
             onTagPress={(tag) => {
               // add tag to selected tags (avoid duplicates); keep the typed query so
               // users can search within the tag-filtered results
@@ -187,6 +335,342 @@ export default function TabTwoScreen() {
         )}
         contentContainerStyle={{ paddingVertical: 8, paddingBottom: tags.length > 0 ? 48 : 8 }}
       />
+
+      <Modal
+        visible={showFilters}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowFilters(false)}
+      >
+        <View style={localStyles.modalOverlay}>
+          <View style={localStyles.modalContent}>
+            <View style={localStyles.modalHeader}>
+              <Text style={localStyles.modalTitle}>Filters</Text>
+              <TouchableOpacity onPress={() => setShowFilters(false)}>
+                <Text style={localStyles.modalClose}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <Text style={localStyles.filterLabel}>Cost</Text>
+              <View style={localStyles.priceRangeContainer}>
+                {['£', '££', '£££'].map((price) => {
+                  const isSelected = draftFilters.priceRange.includes(price);
+                  return (
+                    <TouchableOpacity
+                      key={price}
+                      testID={`price-range-${price}`}
+                      style={[
+                        localStyles.priceButton,
+                        isSelected && localStyles.priceButtonSelected,
+                      ]}
+                      onPress={() =>
+                        setDraftFilters((prev) => ({
+                          ...prev,
+                          priceRange: isSelected
+                            ? prev.priceRange.filter((value) => value !== price)
+                            : [...prev.priceRange, price],
+                        }))
+                      }
+                    >
+                      <Text style={[
+                        localStyles.priceButtonText,
+                        isSelected && localStyles.priceButtonTextSelected,
+                      ]}>
+                        {price}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <Text style={localStyles.filterLabel}>Max distance</Text>
+              <Text style={localStyles.filterValue}>
+                {draftFilters.maxDistanceMiles > 0 ? `${draftFilters.maxDistanceMiles} miles` : 'Any distance'}
+              </Text>
+              <Slider
+                testID="max-distance-slider"
+                minimumValue={0}
+                maximumValue={50}
+                step={1}
+                value={draftFilters.maxDistanceMiles}
+                onValueChange={(value) =>
+                  setDraftFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
+                }
+                minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
+                thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+              />
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <Text style={localStyles.filterLabel}>Cuisine Type</Text>
+              <View style={localStyles.tagsWrap}>
+                {availableCuisines.length === 0 && (
+                  <Text style={localStyles.filterValue}>No cuisines available</Text>
+                )}
+                {availableCuisines.map((c) => {
+                  const selected = draftTags.includes(c);
+                  return (
+                    <TouchableOpacity
+                      key={c}
+                      testID={`cuisine-chip-${c}`}
+                      style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
+                      onPress={() =>
+                        setDraftTags((prev) =>
+                          prev.includes(c)
+                            ? prev.filter((t) => t !== c)
+                            : [...prev, c]
+                        )
+                      }
+                    >
+                      <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
+                        {c}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <Text style={localStyles.filterLabel}>Minimum rating</Text>
+              <Text style={localStyles.filterValue}>
+                {draftFilters.minRating > 0
+                  ? `At least ${draftFilters.minRating.toFixed(1)} ★`
+                  : 'Any rating'}
+              </Text>
+              <Slider
+                testID="min-rating-slider"
+                minimumValue={0}
+                maximumValue={5}
+                step={0.5}
+                value={draftFilters.minRating}
+                onValueChange={(value) =>
+                  setDraftFilters((prev) => ({ ...prev, minRating: value }))
+                }
+                minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
+                thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+              />
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <TouchableOpacity
+                testID="filters-open-today"
+                style={localStyles.checkboxRow}
+                onPress={() =>
+                  setDraftFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
+                }
+              >
+                <Ionicons
+                  name={draftFilters.openToday ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={scheme === 'dark' ? '#fff' : '#111'}
+                />
+                <Text style={localStyles.checkboxLabel}>Open today</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={localStyles.modalActions}>
+              <TouchableOpacity
+                testID="filters-reset"
+                style={localStyles.resetButton}
+                onPress={handleResetFilters}
+              >
+                <Text style={localStyles.resetButtonText}>Reset</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="filters-apply"
+                style={localStyles.applyButton}
+                onPress={handleApplyFilters}
+              >
+                <Text style={localStyles.applyButtonText}>Apply</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
+}
+
+function getLocalStyles(scheme: string) {
+  const dark = scheme === 'dark';
+  return StyleSheet.create({
+    titleRow: {
+      paddingHorizontal: 16,
+      paddingTop: 22,
+      paddingBottom: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    titleText: {
+      fontSize: 26,
+      fontWeight: '700',
+      color: dark ? '#fff' : '#000',
+    },
+    searchBarContainer: {
+      paddingHorizontal: 16,
+      paddingTop: 0,
+      paddingBottom: 14,
+    },
+    searchBarWrap: {
+      height: 48,
+      borderRadius: 12,
+    },
+    searchBarInput: {
+      fontSize: 15,
+    },
+    filtersButton: {
+      height: 44,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: dark ? '#3A3A3A' : '#DDD',
+      backgroundColor: dark ? '#1E1E1E' : '#F7F7F7',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    filtersButtonText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: dark ? '#fff' : '#111',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      justifyContent: 'flex-end',
+    },
+    modalContent: {
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      padding: 20,
+      paddingBottom: 32,
+      maxHeight: '85%',
+      backgroundColor: dark ? '#1E1E1E' : '#FFFFFF',
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    modalTitle: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: dark ? '#fff' : '#111',
+    },
+    modalClose: {
+      fontSize: 24,
+      fontWeight: '300',
+      color: dark ? '#fff' : '#111',
+    },
+    filterSection: {
+      marginBottom: 20,
+    },
+    filterLabel: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: dark ? '#fff' : '#111',
+      marginBottom: 8,
+    },
+    filterValue: {
+      fontSize: 13,
+      color: dark ? '#CCC' : '#666',
+      marginBottom: 8,
+    },
+    priceRangeContainer: {
+      flexDirection: 'row',
+      gap: 12,
+    },
+    priceButton: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: dark ? '#777' : '#222',
+      alignItems: 'center',
+    },
+    priceButtonSelected: {
+      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
+      borderColor: dark ? '#FFFFFF' : '#2F2F2F',
+    },
+    priceButtonText: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: dark ? '#FFFFFF' : '#111',
+    },
+    priceButtonTextSelected: {
+      color: dark ? '#111' : '#FFFFFF',
+    },
+    tagsWrap: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    tagChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: dark ? '#777' : '#222',
+      backgroundColor: dark ? '#1E1E1E' : '#FFFFFF',
+    },
+    tagChipSelected: {
+      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
+      borderColor: dark ? '#FFFFFF' : '#2F2F2F',
+    },
+    tagChipText: {
+      fontSize: 12,
+      color: dark ? '#FFFFFF' : '#111',
+    },
+    tagChipTextSelected: {
+      color: dark ? '#111' : '#FFFFFF',
+    },
+    checkboxRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    checkboxLabel: {
+      fontSize: 14,
+      color: dark ? '#fff' : '#111',
+      fontWeight: '500',
+    },
+    modalActions: {
+      flexDirection: 'row',
+      gap: 12,
+      marginTop: 4,
+    },
+    resetButton: {
+      flex: 1,
+      paddingVertical: 14,
+      borderRadius: 12,
+      backgroundColor: dark ? '#333' : '#F2F2F2',
+      alignItems: 'center',
+    },
+    resetButtonText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: dark ? '#fff' : '#111',
+    },
+    applyButton: {
+      flex: 1,
+      paddingVertical: 14,
+      borderRadius: 12,
+      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
+      alignItems: 'center',
+    },
+    applyButtonText: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: dark ? '#111' : '#fff',
+    },
+  });
 }

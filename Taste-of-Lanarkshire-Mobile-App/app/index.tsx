@@ -12,6 +12,7 @@ import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 
 import { getStyle } from '@/constants/styles';
+import { LoadingScreen } from '@/components/loading_screen';
 
 
 export default function IndexScreen() {
@@ -21,6 +22,7 @@ export default function IndexScreen() {
   const styles = getStyle(scheme);  
   const logoImage = scheme === 'dark'? require('../assets/images/logo_white.png'): require('../assets/images/logo_black.png');
   const screenWidth = Dimensions.get('window').width;
+
 
   useEffect(() => {
     if (!loading && user && role && !hasRedirected.current) {
@@ -42,20 +44,14 @@ export default function IndexScreen() {
   // Show loading spinner while checking auth state
   if (loading || (user && !role)) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#FFFFFF" />
-        <Text style={[styles.text, { marginTop: 20 }]}>Loading...</Text>
-      </View>
+      <LoadingScreen text="Loading..."/>
     );
   }
 
   // If user is authenticated, show app selection
   if (user && role) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#FFFFFF" />
-        <Text style={[styles.text, { marginTop: 20 }]}>Redirecting...</Text>
-      </View>
+      <LoadingScreen text="Redirecting..."/>
     );
   }
 
