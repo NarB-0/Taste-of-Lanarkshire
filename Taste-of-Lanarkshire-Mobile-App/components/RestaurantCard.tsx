@@ -10,7 +10,15 @@ export type Restaurant = {
   location?: any;
 };
 
-export default function RestaurantCard({ restaurant, onTagPress }: { restaurant: Restaurant; onTagPress?: (tag: string) => void }) {
+export default function RestaurantCard({
+  restaurant,
+  onTagPress,
+  onPress,
+}: {
+  restaurant: Restaurant;
+  onTagPress?: (tag: string) => void;
+  onPress?: () => void;
+}) {
   const scheme = useColorScheme() ?? 'light';
   const appStyles = getStyle(scheme);
 
@@ -84,7 +92,7 @@ export default function RestaurantCard({ restaurant, onTagPress }: { restaurant:
       : [];
 
   return (
-  <TouchableOpacity activeOpacity={0.85} style={styles.wrapper}>
+    <TouchableOpacity activeOpacity={0.85} style={styles.wrapper} onPress={onPress}>
       <Image
         source={restaurant.image ? { uri: restaurant.image } : require('../assets/images/icon.png')}
         style={styles.image}
@@ -97,7 +105,10 @@ export default function RestaurantCard({ restaurant, onTagPress }: { restaurant:
             {cuisines.map((c, i) => (
               <TouchableOpacity
                 key={`${restaurant.id}-c-${i}`}
-                onPress={() => onTagPress && onTagPress(c)}
+                onPress={(event) => {
+                  event.stopPropagation?.();
+                  onTagPress?.(c);
+                }}
                 activeOpacity={0.8}
                 style={[styles.tag, { backgroundColor: colors.tagBg }]}
               >
