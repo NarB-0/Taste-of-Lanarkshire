@@ -12,6 +12,7 @@ export type Restaurant = {
   reviewCount?: number;
   priceRange?: string;
   distanceKm?: number | null;
+  openingHours?: Record<string, { open: string; close: string; closed: boolean }>;
   image?: string;
   location?: any;
 };
@@ -76,7 +77,7 @@ export default function RestaurantCard({
     },
     headerRow: {
       flexDirection: 'row',
-      alignItems: 'baseline',
+      alignItems: 'center',
       flexWrap: 'wrap',
     },
     typeText: {
@@ -163,6 +164,7 @@ export default function RestaurantCard({
             {cuisines.map((c, i) => (
               <TouchableOpacity
                 key={`${restaurant.id}-c-${i}`}
+                testID={`restaurant-tag-${restaurant.id}-${c}`}
                 onPress={() => onTagPress?.(c)}
                 activeOpacity={0.8}
                 style={[styles.tag, { backgroundColor: colors.tagBg }]}
