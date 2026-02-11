@@ -26,8 +26,9 @@ export default function BusinessDetailCard({business, visible, toggleVisible}) {
     animationType="slide"
     transparent={true}
     visible={visible}
+    style={{margin: 0}}
     >
-      <ScrollView style={styles.container} height='100%' marginBottom='0%' contentContainerStyle={detailStyles.content}>
+      <ScrollView style={[{borderRadius: 20}, styles.container]} height='100%' marginBottom='0%' contentContainerStyle={detailStyles.content}>
       
         {!business && (
           <>
