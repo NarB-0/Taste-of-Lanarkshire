@@ -1,11 +1,17 @@
 import React from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getStyle } from '@/constants/styles';
 
 export type Restaurant = {
   id: string;
   name: string;
   cuisine?: string | string[];
+  type?: string;
+  avgRating?: number;
+  reviewCount?: number;
+  priceRange?: string;
+  distanceKm?: number | null;
   image?: string;
   location?: any;
 };
@@ -29,6 +35,7 @@ export default function RestaurantCard({
   const cardBorder = (appStyles.input as any)?.borderColor ?? (dark ? '#444' : '#ddd');
   const tagBg = (appStyles.input as any)?.backgroundColor ?? (dark ? '#333' : '#eee');
   const tagText = dark ? ((appStyles.text as any)?.color ?? '#fff') : ((appStyles.subtitle as any)?.color ?? '#666');
+  const metaText = dark ? '#DADADA' : '#4B5563';
 
   const colors = {
     cardBg,
@@ -67,6 +74,17 @@ export default function RestaurantCard({
       fontWeight: '700',
       color: colors.titleColor,
     },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      flexWrap: 'wrap',
+    },
+    typeText: {
+      fontSize: 14,
+      fontWeight: '400',
+      color: metaText,
+      marginLeft: 12,
+    },
     tagsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -83,6 +101,26 @@ export default function RestaurantCard({
       fontSize: 12,
       color: colors.tagText,
     },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 8,
+      flexWrap: 'wrap',
+    },
+    metaItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    metaText: {
+      fontSize: 13,
+      color: metaText,
+      fontWeight: '600',
+    },
+    bulletText: {
+      marginHorizontal: 8,
+      fontSize: 12,
+      color: metaText,
+    },
   });
 
   const cuisines: string[] = Array.isArray(restaurant.cuisine)
@@ -91,6 +129,21 @@ export default function RestaurantCard({
       ? restaurant.cuisine.split(',').map(s => s.trim()).filter(Boolean)
       : [];
 
+  const distanceMiles = typeof restaurant.distanceKm === 'number'
+    ? restaurant.distanceKm * 0.621371
+    : null;
+
+  const ratingLabel = typeof restaurant.avgRating === 'number'
+    ? restaurant.avgRating.toFixed(1)
+    : null;
+
+  const reviewsLabel = restaurant.reviewCount ? `(${restaurant.reviewCount})` : null;
+  const hasReviews = ratingLabel !== null;
+
+  const typeLabel = typeof restaurant.type === 'string' && restaurant.type.trim().length > 0
+    ? restaurant.type.trim().charAt(0).toUpperCase() + restaurant.type.trim().slice(1)
+    : null;
+
   return (
     <TouchableOpacity activeOpacity={0.85} style={styles.wrapper} onPress={onPress}>
       <Image
@@ -98,7 +151,12 @@ export default function RestaurantCard({
         style={styles.image}
       />
       <View style={styles.content}>
-        <Text numberOfLines={1} style={styles.name}>{restaurant.name}</Text>
+        <View style={styles.headerRow}>
+          <Text numberOfLines={1} style={styles.name}>{restaurant.name}</Text>
+          {typeLabel && (
+            <Text numberOfLines={1} style={styles.typeText}>{typeLabel}</Text>
+          )}
+        </View>
 
         {cuisines.length > 0 && (
           <View style={styles.tagsRow}>
@@ -114,6 +172,39 @@ export default function RestaurantCard({
             ))}
           </View>
         )}
+
+        <View style={styles.metaRow}>
+          {hasReviews ? (
+            <View style={styles.metaItem}>
+              <Ionicons name="star" size={14} color={metaText} />
+              <Text style={[styles.metaText, { marginLeft: 4 }]}>
+                {ratingLabel}{reviewsLabel ? ` ${reviewsLabel}` : ''}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.metaItem}>
+              <Ionicons name="star-outline" size={14} color={metaText} />
+              <Text style={[styles.metaText, { marginLeft: 4 }]}>No Reviews Yet</Text>
+            </View>
+          )}
+          {(distanceMiles !== null || restaurant.priceRange) && (
+            <Text style={styles.bulletText}>•</Text>
+          )}
+          {distanceMiles !== null && (
+            <View style={styles.metaItem}>
+              <Ionicons name="location" size={14} color={metaText} />
+              <Text style={[styles.metaText, { marginLeft: 4 }]}>
+                {distanceMiles.toFixed(1)} miles away
+              </Text>
+            </View>
+          )}
+          {distanceMiles !== null && restaurant.priceRange && (
+            <Text style={styles.bulletText}>•</Text>
+          )}
+          {restaurant.priceRange && (
+            <Text style={styles.metaText}>{restaurant.priceRange}</Text>
+          )}
+        </View>
       </View>
     </TouchableOpacity>
   );

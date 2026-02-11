@@ -4,6 +4,7 @@ import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
 
 // Firestore imports
 import { collection, query, where, getDocs } from 'firebase/firestore';
@@ -18,6 +19,38 @@ export default function TabTwoScreen() {
   const [queryText, setQueryText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const router = useRouter();
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  const calculateDistanceKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({});
+          setUserLocation({
+            lat: location.coords.latitude,
+            lng: location.coords.longitude,
+          });
+        }
+      } catch (err) {
+        console.log('Location permission denied or unavailable');
+      }
+    })();
+  }, []);
 
   // Local mock fallback (used if Firestore read fails)
   useEffect(() => {
@@ -54,7 +87,11 @@ export default function TabTwoScreen() {
           return {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
+            type: data.type || undefined,
             cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
+            priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
+            avgRating: typeof data.avgRating === 'number' ? data.avgRating : undefined,
+            reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : undefined,
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
           };
@@ -95,14 +132,24 @@ export default function TabTwoScreen() {
 
     // If there is a text query, further filter the (possibly tag-filtered) results
     const q = queryText.trim().toLowerCase();
-    if (!q) return results;
-    return results.filter(r => {
+    const finalResults = q ? results.filter(r => {
       const nameMatch = r.name?.toLowerCase().includes(q);
       const cuisineField = Array.isArray(r.cuisine) ? r.cuisine.join(' ') : (r.cuisine ?? '');
       const cuisineMatch = cuisineField.toString().toLowerCase().includes(q);
       return nameMatch || cuisineMatch;
+    }) : results;
+
+    return finalResults.map(r => {
+      const coords = r.location?.coordinates;
+      if (userLocation && coords && typeof coords.lat === 'number' && typeof coords.lng === 'number') {
+        return {
+          ...r,
+          distanceKm: calculateDistanceKm(userLocation.lat, userLocation.lng, coords.lat, coords.lng),
+        };
+      }
+      return { ...r, distanceKm: null };
     });
-  }, [restaurants, queryText, tags]);
+  }, [restaurants, queryText, tags, userLocation]);
 
   if (loadingVisible) {
     return (
