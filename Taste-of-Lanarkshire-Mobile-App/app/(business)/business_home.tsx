@@ -17,8 +17,11 @@ import {
 
 import { getStyle } from '@/constants/styles';
 
+import { BusinessRegistrationProvider } from '@/contexts/BusinessRegistrationContext';
+
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import BusinessDetailCard from '@/components/BusinessDetailCard';
+import BusinessDetailCardEditable from '@/components/BusinessDetailCardEditable';
 
 import getCurrentBusiness from '@/helpers/business-home-helper'
 
@@ -28,7 +31,9 @@ export default function TabTwoScreen() {
   
   const [ businessData, updateBusinessData ] = useState([]);
   const [ showDetails, updateShowDetails ] = useState(false);
+  const [ editDetails, updateEditDetails ] = useState(false);
   const toggleShowDetails = () => updateShowDetails(p => !p);
+  const toggleEditDetails = () => updateEditDetails(p => !p);
   
   useEffect(() => {
     getCurrentBusiness()
@@ -65,7 +70,12 @@ export default function TabTwoScreen() {
             }}>
               <Text style={styles.text}>View more info</Text>
             </TouchableOpacity>
-            <BusinessDetailCard business={businessData} visible={showDetails} toggleVisible={toggleShowDetails}/>
+            <TouchableOpacity style={styles.button} onPress={() => {
+              toggleEditDetails();
+            }}>
+            <Text style={styles.text}>Edit details</Text>
+            </TouchableOpacity>
+            <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
           </View>
         </View>
       </ScrollView>
