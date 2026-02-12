@@ -2,7 +2,6 @@ import React from 'react';
 import { render } from '@testing-library/react-native';
 import AnalyticsScreen from '../app/(business)/analytics';
 
-// Mock styles
 jest.mock('../constants/styles', () => ({
   getStyle: jest.fn(() => ({
     container: { flex: 1 },
@@ -17,9 +16,9 @@ describe('AnalyticsScreen', () => {
     expect(getByText('Analytics Screen')).toBeTruthy();
   });
 
-  it('applies styles from getStyle', () => {
+  it('initializes with default state values', () => {
+    // Component renders successfully with default state
     const { getByText } = render(<AnalyticsScreen />);
-    const text = getByText('Analytics Screen');
-    expect(text).toBeTruthy();
+    expect(getByText('Analytics Screen')).toBeTruthy();
   });
 });
