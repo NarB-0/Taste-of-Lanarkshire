@@ -4,6 +4,7 @@ import {
   Keyboard,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -21,7 +22,7 @@ import Slider from '@react-native-community/slider';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
-import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
+import { BUSINESS_TYPE_OPTIONS, useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 
 type Coordinates = {
   lat: number;
@@ -216,6 +217,28 @@ export default function MapScreen() {
       );
     }
 
+    // Apply area filter (location.town / address)
+    if (filters.area.trim()) {
+      const areaLower = filters.area.trim().toLowerCase();
+      filtered = filtered.filter((b) => {
+        const town = b.location?.town?.toLowerCase() ?? '';
+        const address = b.location?.address?.toLowerCase() ?? '';
+        return town.includes(areaLower) || address.includes(areaLower);
+      });
+    }
+
+    // Apply business type filter
+    if (filters.businessTypes.length > 0) {
+      filtered = filtered.filter((b) =>
+        b.type ? filters.businessTypes.includes(b.type) : false,
+      );
+    }
+
+    // Apply has promo filter (currently maps to featured)
+    if (filters.hasPromo) {
+      filtered = filtered.filter((b) => b.featured === true);
+    }
+
     // Apply price range filter (shared with list)
     if (filters.priceRange.length > 0) {
       filtered = filtered.filter((b) =>
@@ -358,6 +381,9 @@ export default function MapScreen() {
       maxDistanceMiles: 0,
       minRating: 0,
       openToday: false,
+      area: '',
+      businessTypes: [],
+      hasPromo: false,
     }));
   }, [setFilters]);
 
@@ -555,6 +581,85 @@ export default function MapScreen() {
                 <Text style={[styles.modalClose, { color: themeStyles.text.color }]}>✕</Text>
               </TouchableOpacity>
             </View>
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+            {/* Area filter - same as list view */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Area</Text>
+              <TextInput
+                style={[
+                  styles.filterInput,
+                  {
+                    color: themeStyles.text.color,
+                    backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5',
+                    borderColor: colorScheme === 'dark' ? '#555' : '#DDD',
+                  },
+                ]}
+                placeholder="e.g. Hamilton, Lanark..."
+                placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
+                value={filters.area}
+                onChangeText={(text) => setFilters((prev) => ({ ...prev, area: text }))}
+              />
+            </View>
+
+            {/* Business type - same as list view */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Business type</Text>
+              <View style={styles.tagsWrap}>
+                {BUSINESS_TYPE_OPTIONS.map((opt) => {
+                  const selected = filters.businessTypes.includes(opt.value);
+                  return (
+                    <TouchableOpacity
+                      key={opt.value}
+                      style={[
+                        styles.tagChip,
+                        selected && styles.tagChipSelected,
+                      ]}
+                      onPress={() =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          businessTypes: selected
+                            ? prev.businessTypes.filter((t) => t !== opt.value)
+                            : [...prev.businessTypes, opt.value],
+                        }))
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.tagChipText,
+                          selected && styles.tagChipTextSelected,
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Has promo - same as list view (uses featured until real promo exists) */}
+            <View style={styles.filterSection}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() =>
+                  setFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
+                }
+              >
+                <Ionicons
+                  name={filters.hasPromo ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={themeStyles.text.color}
+                />
+                <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
+                  Has promo
+                </Text>
+              </TouchableOpacity>
+            </View>
 
             {/* Cost filter - shared visual style with list view */}
             <View style={styles.filterSection}>
@@ -706,6 +811,7 @@ export default function MapScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -852,8 +958,14 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
+    height: '85%',
+    maxHeight: '85%',
+  },
+  modalScroll: {
+    flex: 1,
+  },
+  modalScrollContent: {
     paddingBottom: 40,
-    maxHeight: '80%',
   },
   modalHeader: {
     flexDirection: 'row',

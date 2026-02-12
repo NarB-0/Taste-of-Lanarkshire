@@ -2,11 +2,26 @@ import React, { createContext, useContext, useMemo, useState } from 'react';
 
 type PriceRange = '£' | '££' | '£££';
 
+/** Business type values stored in Firestore (businesses.type) */
+export const BUSINESS_TYPE_OPTIONS = [
+  { label: 'Restaurant', value: 'restaurant' },
+  { label: 'Cafe', value: 'cafe' },
+  { label: 'Pub', value: 'pub' },
+  { label: 'Bar', value: 'bar' },
+  { label: 'Takeaway', value: 'takeaway' },
+] as const;
+
 export type RestaurantFilters = {
   priceRange: PriceRange[];
   maxDistanceMiles: number;
   minRating: number;
   openToday: boolean;
+  /** Area filter: text matched against location.town (and address). Label "Area" in UI. */
+  area: string;
+  /** Filter by business type (restaurant, cafe, pub, bar, takeaway). */
+  businessTypes: string[];
+  /** When true, show only businesses with an active promo. Currently maps to featured flag; replace with real promo field when added. */
+  hasPromo: boolean;
 };
 
 type RestaurantFiltersContextValue = {
@@ -25,6 +40,9 @@ const defaultFilters: RestaurantFilters = {
   maxDistanceMiles: 0,
   minRating: 0,
   openToday: false,
+  area: '',
+  businessTypes: [],
+  hasPromo: false,
 };
 
 const RestaurantFiltersContext = createContext<RestaurantFiltersContextValue | undefined>(
@@ -44,8 +62,20 @@ export const RestaurantFiltersProvider = ({ children }: { children: React.ReactN
         filters.maxDistanceMiles > 0,
         filters.minRating > 0,
         filters.openToday,
+        filters.area.trim().length > 0,
+        filters.businessTypes.length > 0,
+        filters.hasPromo,
       ].filter(Boolean).length,
-    [filters.maxDistanceMiles, filters.minRating, filters.openToday, filters.priceRange.length, tags.length],
+    [
+      filters.area,
+      filters.businessTypes.length,
+      filters.hasPromo,
+      filters.maxDistanceMiles,
+      filters.minRating,
+      filters.openToday,
+      filters.priceRange.length,
+      tags.length,
+    ],
   );
 
   const resetAll = () => {

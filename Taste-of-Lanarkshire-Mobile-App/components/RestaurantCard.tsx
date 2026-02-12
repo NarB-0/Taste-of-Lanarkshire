@@ -15,6 +15,8 @@ export type Restaurant = {
   openingHours?: Record<string, { open: string; close: string; closed: boolean }>;
   image?: string;
   location?: any;
+  /** Promoted/featured business (used for "Has promo" filter until dedicated promo field exists). */
+  featured?: boolean;
 };
 
 export default function RestaurantCard({

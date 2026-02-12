@@ -5,6 +5,7 @@ import {
   useColorScheme,
   ActivityIndicator,
   Text,
+  TextInput,
   ScrollView,
   TouchableOpacity,
   Image,
@@ -22,7 +23,7 @@ import Slider from '@react-native-community/slider';
 // Firestore imports
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
+import { BUSINESS_TYPE_OPTIONS, useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
@@ -120,6 +121,7 @@ export default function TabTwoScreen() {
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
             openingHours: data.businessInfo?.openingHours || undefined,
+            featured: data.featured === true,
           };
         });
 
@@ -188,6 +190,25 @@ export default function TabTwoScreen() {
 
     let filteredResults = finalResults;
 
+    if (filters.area.trim()) {
+      const areaLower = filters.area.trim().toLowerCase();
+      filteredResults = filteredResults.filter((r) => {
+        const town = r.location?.town?.toLowerCase() ?? '';
+        const address = r.location?.address?.toLowerCase() ?? '';
+        return town.includes(areaLower) || address.includes(areaLower);
+      });
+    }
+
+    if (filters.businessTypes.length > 0) {
+      filteredResults = filteredResults.filter((r) =>
+        r.type ? filters.businessTypes.includes(r.type) : false
+      );
+    }
+
+    if (filters.hasPromo) {
+      filteredResults = filteredResults.filter((r) => r.featured === true);
+    }
+
     if (filters.priceRange.length > 0) {
       filteredResults = filteredResults.filter((r) =>
         r.priceRange ? filters.priceRange.includes(r.priceRange) : false
@@ -236,7 +257,15 @@ export default function TabTwoScreen() {
   };
 
   const handleResetFilters = () => {
-    const reset = { priceRange: [], maxDistanceMiles: 0, minRating: 0, openToday: false };
+    const reset = {
+      priceRange: [],
+      maxDistanceMiles: 0,
+      minRating: 0,
+      openToday: false,
+      area: '',
+      businessTypes: [],
+      hasPromo: false,
+    };
     setDraftFilters(reset);
     setDraftTags([]);
   };
@@ -353,6 +382,67 @@ export default function TabTwoScreen() {
               <Text style={localStyles.modalTitle}>Filters</Text>
               <TouchableOpacity onPress={() => setShowFilters(false)}>
                 <Text style={localStyles.modalClose}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView
+              style={localStyles.modalScroll}
+              contentContainerStyle={localStyles.modalScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+            <View style={localStyles.filterSection}>
+              <Text style={localStyles.filterLabel}>Area</Text>
+              <TextInput
+                style={localStyles.filterInput}
+                placeholder="e.g. Hamilton, Lanark..."
+                placeholderTextColor={scheme === 'dark' ? '#888' : '#999'}
+                value={draftFilters.area}
+                onChangeText={(text) => setDraftFilters((prev) => ({ ...prev, area: text }))}
+              />
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <Text style={localStyles.filterLabel}>Business type</Text>
+              <View style={localStyles.tagsWrap}>
+                {BUSINESS_TYPE_OPTIONS.map((opt) => {
+                  const selected = draftFilters.businessTypes.includes(opt.value);
+                  return (
+                    <TouchableOpacity
+                      key={opt.value}
+                      testID={`business-type-${opt.value}`}
+                      style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
+                      onPress={() =>
+                        setDraftFilters((prev) => ({
+                          ...prev,
+                          businessTypes: selected
+                            ? prev.businessTypes.filter((t) => t !== opt.value)
+                            : [...prev.businessTypes, opt.value],
+                        }))
+                      }
+                    >
+                      <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
+                        {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={localStyles.filterSection}>
+              <TouchableOpacity
+                testID="filters-has-promo"
+                style={localStyles.checkboxRow}
+                onPress={() =>
+                  setDraftFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
+                }
+              >
+                <Ionicons
+                  name={draftFilters.hasPromo ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={scheme === 'dark' ? '#fff' : '#111'}
+                />
+                <Text style={localStyles.checkboxLabel}>Has promo</Text>
               </TouchableOpacity>
             </View>
 
@@ -478,6 +568,7 @@ export default function TabTwoScreen() {
                 <Text style={localStyles.checkboxLabel}>Open today</Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
 
             <View style={localStyles.modalActions}>
               <TouchableOpacity
@@ -555,9 +646,15 @@ function getLocalStyles(scheme: string) {
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
       padding: 20,
-      paddingBottom: 32,
+      height: '85%',
       maxHeight: '85%',
       backgroundColor: dark ? '#1E1E1E' : '#FFFFFF',
+    },
+    modalScroll: {
+      flex: 1,
+    },
+    modalScrollContent: {
+      paddingBottom: 32,
     },
     modalHeader: {
       flexDirection: 'row',
@@ -583,6 +680,15 @@ function getLocalStyles(scheme: string) {
       fontWeight: '600',
       color: dark ? '#fff' : '#111',
       marginBottom: 8,
+    },
+    filterInput: {
+      borderRadius: 12,
+      padding: 14,
+      fontSize: 16,
+      borderWidth: 1,
+      borderColor: dark ? '#555' : '#DDD',
+      backgroundColor: dark ? '#333' : '#F5F5F5',
+      color: dark ? '#fff' : '#111',
     },
     filterValue: {
       fontSize: 13,
