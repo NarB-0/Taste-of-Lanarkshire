@@ -882,6 +882,113 @@ export default function MapScreen() {
             </View>
             </ScrollView>
 
+            {/* Max distance slider (miles, shared concept with list view) */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
+                Max distance
+              </Text>
+              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
+                {filters.maxDistanceMiles > 0
+                  ? `${filters.maxDistanceMiles} miles`
+                  : 'Any distance'}
+              </Text>
+              <Slider
+                minimumValue={0}
+                maximumValue={50}
+                step={1}
+                value={filters.maxDistanceMiles}
+                onValueChange={(value: number) =>
+                  setFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
+                }
+                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
+                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+              />
+            </View>
+
+            {/* Cuisine filter, matching list view options */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
+                Cuisine Type
+              </Text>
+              <View style={styles.tagsWrap}>
+                {availableCuisines.length === 0 && (
+                  <Text style={{ color: themeStyles.subtitle.color }}>No cuisines available</Text>
+                )}
+                {availableCuisines.map((cuisine) => {
+                  const selected = tags.includes(cuisine);
+                  return (
+                    <TouchableOpacity
+                      key={cuisine}
+                      style={[
+                        styles.tagChip,
+                        selected && styles.tagChipSelected,
+                      ]}
+                      onPress={() =>
+                        setTags((prev: string[]) =>
+                          prev.includes(cuisine)
+                            ? prev.filter((t: string) => t !== cuisine)
+                            : [...prev, cuisine],
+                        )
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.tagChipText,
+                          selected && styles.tagChipTextSelected,
+                        ]}
+                      >
+                        {cuisine}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Minimum rating slider */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
+                Minimum rating
+              </Text>
+              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
+                {filters.minRating > 0
+                  ? `At least ${filters.minRating.toFixed(1)} ★`
+                  : 'Any rating'}
+              </Text>
+              <Slider
+                minimumValue={0}
+                maximumValue={5}
+                step={0.5}
+                value={filters.minRating}
+                onValueChange={(value: number) =>
+                  setFilters((prev) => ({ ...prev, minRating: value }))
+                }
+                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
+                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+              />
+            </View>
+
+            {/* Open today toggle */}
+            <View style={styles.filterSection}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() =>
+                  setFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
+                }
+              >
+                <Ionicons
+                  name={filters.openToday ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={themeStyles.text.color}
+                />
+                <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
+                  Open today
+                </Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.modalActions}>
               <TouchableOpacity
                 style={[styles.resetButton, { backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5' }]}
