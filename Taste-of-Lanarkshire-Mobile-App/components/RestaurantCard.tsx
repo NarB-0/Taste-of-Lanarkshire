@@ -144,7 +144,7 @@ export default function RestaurantCard({
   const hasReviews = ratingLabel !== null;
 
   const typeLabel = typeof restaurant.type === 'string' && restaurant.type.trim().length > 0
-    ? restaurant.type.trim().charAt(0).toUpperCase() + restaurant.type.trim().slice(1)
+    ? restaurant.type.trim().replace(/_/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase())
     : null;
 
   return (

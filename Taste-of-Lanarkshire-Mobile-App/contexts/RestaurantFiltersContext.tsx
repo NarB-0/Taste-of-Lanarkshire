@@ -6,6 +6,7 @@ type PriceRange = '£' | '££' | '£££';
 export const BUSINESS_TYPE_OPTIONS = [
   { label: 'Restaurant', value: 'restaurant' },
   { label: 'Cafe', value: 'cafe' },
+  { label: 'Coffee shop', value: 'coffee_shop' },
   { label: 'Pub', value: 'pub' },
   { label: 'Bar', value: 'bar' },
   { label: 'Takeaway', value: 'takeaway' },
@@ -18,7 +19,7 @@ export type RestaurantFilters = {
   openToday: boolean;
   /** Area filter: text matched against location.town (and address). Label "Area" in UI. */
   area: string;
-  /** Filter by business type (restaurant, cafe, pub, bar, takeaway). */
+  /** Filter by business type (restaurant, cafe, coffee_shop, pub, bar, takeaway). */
   businessTypes: string[];
   /** When true, show only businesses with an active promo. Currently maps to featured flag; replace with real promo field when added. */
   hasPromo: boolean;

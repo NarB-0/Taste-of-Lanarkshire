@@ -86,6 +86,14 @@ export default function MapScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [expandedSections, setExpandedSections] = useState({
+    location: true,
+    venue: true,
+    price: true,
+    availability: true,
+  });
+  const toggleSection = (key: keyof typeof expandedSections) =>
+    setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
   const { queryText, setQueryText, tags, setTags, filters, setFilters, filtersCount } =
     useRestaurantFilters();
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
@@ -587,229 +595,287 @@ export default function MapScreen() {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-            {/* Area filter - same as list view */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Area</Text>
-              <TextInput
-                style={[
-                  styles.filterInput,
-                  {
-                    color: themeStyles.text.color,
-                    backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5',
-                    borderColor: colorScheme === 'dark' ? '#555' : '#DDD',
-                  },
-                ]}
-                placeholder="e.g. Hamilton, Lanark..."
-                placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-                value={filters.area}
-                onChangeText={(text) => setFilters((prev) => ({ ...prev, area: text }))}
-              />
-            </View>
-
-            {/* Business type - same as list view */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Business type</Text>
-              <View style={styles.tagsWrap}>
-                {BUSINESS_TYPE_OPTIONS.map((opt) => {
-                  const selected = filters.businessTypes.includes(opt.value);
-                  return (
-                    <TouchableOpacity
-                      key={opt.value}
-                      style={[
-                        styles.tagChip,
-                        selected && styles.tagChipSelected,
-                      ]}
-                      onPress={() =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          businessTypes: selected
-                            ? prev.businessTypes.filter((t) => t !== opt.value)
-                            : [...prev.businessTypes, opt.value],
-                        }))
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.tagChipText,
-                          selected && styles.tagChipTextSelected,
-                        ]}
-                      >
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Has promo - same as list view (uses featured until real promo exists) */}
-            <View style={styles.filterSection}>
+            {/* Location */}
+            <View style={styles.accordionBlock}>
               <TouchableOpacity
-                style={styles.checkboxRow}
-                onPress={() =>
-                  setFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
-                }
+                style={styles.accordionHeader}
+                onPress={() => toggleSection('location')}
+                activeOpacity={0.7}
               >
+                <Text style={[styles.accordionTitle, { color: themeStyles.text.color }]}>Location</Text>
                 <Ionicons
-                  name={filters.hasPromo ? 'checkbox' : 'square-outline'}
+                  name={expandedSections.location ? 'chevron-down' : 'chevron-forward'}
                   size={20}
-                  color={themeStyles.text.color}
+                  color={themeStyles.subtitle.color}
                 />
-                <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
-                  Has promo
-                </Text>
               </TouchableOpacity>
-            </View>
-
-            {/* Cost filter - shared visual style with list view */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Cost</Text>
-              <View style={styles.priceRangeContainer}>
-                {['£', '££', '£££'].map((price) => {
-                  const isSelected = filters.priceRange.includes(price as any);
-                  const borderColor = themeStyles.input.borderColor;
-                  const selectedBg = themeStyles.button.backgroundColor;
-                  const selectedTextColor = themeStyles.buttonText.color;
-                  return (
-                    <TouchableOpacity
-                      key={price}
+              {expandedSections.location && (
+                <View style={styles.accordionContent}>
+                  <View style={styles.filterSection}>
+                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Area</Text>
+                    <TextInput
                       style={[
-                        styles.priceButton,
-                        { borderColor },
-                        isSelected && { ...styles.priceButtonSelected, backgroundColor: selectedBg },
+                        styles.filterInput,
+                        {
+                          color: themeStyles.text.color,
+                          backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5',
+                          borderColor: colorScheme === 'dark' ? '#555' : '#DDD',
+                        },
                       ]}
-                      onPress={() =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          priceRange: isSelected
-                            ? prev.priceRange.filter((value) => value !== price)
-                            : [...prev.priceRange, price as any],
-                        }))
+                      placeholder="e.g. Hamilton, Lanark..."
+                      placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
+                      value={filters.area}
+                      onChangeText={(text) => setFilters((prev) => ({ ...prev, area: text }))}
+                    />
+                  </View>
+                  <View style={styles.filterSection}>
+                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Max distance</Text>
+                    <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
+                      {filters.maxDistanceMiles > 0
+                        ? `${filters.maxDistanceMiles} miles`
+                        : 'Any distance'}
+                    </Text>
+                    <Slider
+                      minimumValue={0}
+                      maximumValue={50}
+                      step={1}
+                      value={filters.maxDistanceMiles}
+                      onValueChange={(value: number) =>
+                        setFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
                       }
-                    >
-                      <Text
-                        style={[
-                          styles.priceButtonText,
-                          { color: borderColor },
-                          isSelected && {
-                            ...styles.priceButtonTextSelected,
-                            color: selectedTextColor,
-                          },
-                        ]}
-                      >
-                        {price}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                      minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                      maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
+                      thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                    />
+                  </View>
+                </View>
+              )}
             </View>
 
-            {/* Max distance slider (miles, shared concept with list view) */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
-                Max distance
-              </Text>
-              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                {filters.maxDistanceMiles > 0
-                  ? `${filters.maxDistanceMiles} miles`
-                  : 'Any distance'}
-              </Text>
-              <Slider
-                minimumValue={0}
-                maximumValue={50}
-                step={1}
-                value={filters.maxDistanceMiles}
-                onValueChange={(value: number) =>
-                  setFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
-                }
-                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
-                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-              />
-            </View>
-
-            {/* Cuisine filter, matching list view options */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
-                Cuisine Type
-              </Text>
-              <View style={styles.tagsWrap}>
-                {availableCuisines.length === 0 && (
-                  <Text style={{ color: themeStyles.subtitle.color }}>No cuisines available</Text>
-                )}
-                {availableCuisines.map((cuisine) => {
-                  const selected = tags.includes(cuisine);
-                  return (
-                    <TouchableOpacity
-                      key={cuisine}
-                      style={[
-                        styles.tagChip,
-                        selected && styles.tagChipSelected,
-                      ]}
-                      onPress={() =>
-                        setTags((prev: string[]) =>
-                          prev.includes(cuisine)
-                            ? prev.filter((t: string) => t !== cuisine)
-                            : [...prev, cuisine],
-                        )
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.tagChipText,
-                          selected && styles.tagChipTextSelected,
-                        ]}
-                      >
-                        {cuisine}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Minimum rating slider */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
-                Minimum rating
-              </Text>
-              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                {filters.minRating > 0
-                  ? `At least ${filters.minRating.toFixed(1)} ★`
-                  : 'Any rating'}
-              </Text>
-              <Slider
-                minimumValue={0}
-                maximumValue={5}
-                step={0.5}
-                value={filters.minRating}
-                onValueChange={(value: number) =>
-                  setFilters((prev) => ({ ...prev, minRating: value }))
-                }
-                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
-                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-              />
-            </View>
-
-            {/* Open today toggle */}
-            <View style={styles.filterSection}>
+            {/* Venue & cuisine */}
+            <View style={styles.accordionBlock}>
               <TouchableOpacity
-                style={styles.checkboxRow}
-                onPress={() =>
-                  setFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
-                }
+                style={styles.accordionHeader}
+                onPress={() => toggleSection('venue')}
+                activeOpacity={0.7}
               >
+                <Text style={[styles.accordionTitle, { color: themeStyles.text.color }]}>Venue & cuisine</Text>
                 <Ionicons
-                  name={filters.openToday ? 'checkbox' : 'square-outline'}
+                  name={expandedSections.venue ? 'chevron-down' : 'chevron-forward'}
                   size={20}
-                  color={themeStyles.text.color}
+                  color={themeStyles.subtitle.color}
                 />
-                <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
-                  Open today
-                </Text>
               </TouchableOpacity>
+              {expandedSections.venue && (
+                <View style={styles.accordionContent}>
+                  <View style={styles.filterSection}>
+                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Business type</Text>
+                    <View style={styles.tagsWrap}>
+                      {BUSINESS_TYPE_OPTIONS.map((opt) => {
+                        const selected = filters.businessTypes.includes(opt.value);
+                        return (
+                          <TouchableOpacity
+                            key={opt.value}
+                            style={[
+                              styles.tagChip,
+                              selected && styles.tagChipSelected,
+                            ]}
+                            onPress={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                businessTypes: selected
+                                  ? prev.businessTypes.filter((t) => t !== opt.value)
+                                  : [...prev.businessTypes, opt.value],
+                              }))
+                            }
+                          >
+                            <Text
+                              style={[
+                                styles.tagChipText,
+                                selected && styles.tagChipTextSelected,
+                              ]}
+                            >
+                              {opt.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                  <View style={styles.filterSection}>
+                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Cuisine Type</Text>
+                    <View style={styles.tagsWrap}>
+                      {availableCuisines.length === 0 && (
+                        <Text style={{ color: themeStyles.subtitle.color }}>No cuisines available</Text>
+                      )}
+                      {availableCuisines.map((cuisine) => {
+                        const selected = tags.includes(cuisine);
+                        return (
+                          <TouchableOpacity
+                            key={cuisine}
+                            style={[
+                              styles.tagChip,
+                              selected && styles.tagChipSelected,
+                            ]}
+                            onPress={() =>
+                              setTags((prev: string[]) =>
+                                prev.includes(cuisine)
+                                  ? prev.filter((t: string) => t !== cuisine)
+                                  : [...prev, cuisine],
+                              )
+                            }
+                          >
+                            <Text
+                              style={[
+                                styles.tagChipText,
+                                selected && styles.tagChipTextSelected,
+                              ]}
+                            >
+                              {cuisine}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {/* Price & quality */}
+            <View style={styles.accordionBlock}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection('price')}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.accordionTitle, { color: themeStyles.text.color }]}>Price & quality</Text>
+                <Ionicons
+                  name={expandedSections.price ? 'chevron-down' : 'chevron-forward'}
+                  size={20}
+                  color={themeStyles.subtitle.color}
+                />
+              </TouchableOpacity>
+              {expandedSections.price && (
+                <View style={styles.accordionContent}>
+                  <View style={styles.filterSection}>
+                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Cost</Text>
+                    <View style={styles.priceRangeContainer}>
+                      {['£', '££', '£££'].map((price) => {
+                        const isSelected = filters.priceRange.includes(price as any);
+                        const borderColor = themeStyles.input.borderColor;
+                        const selectedBg = themeStyles.button.backgroundColor;
+                        const selectedTextColor = themeStyles.buttonText.color;
+                        return (
+                          <TouchableOpacity
+                            key={price}
+                            style={[
+                              styles.priceButton,
+                              { borderColor },
+                              isSelected && { ...styles.priceButtonSelected, backgroundColor: selectedBg },
+                            ]}
+                            onPress={() =>
+                              setFilters((prev) => ({
+                                ...prev,
+                                priceRange: isSelected
+                                  ? prev.priceRange.filter((value) => value !== price)
+                                  : [...prev.priceRange, price as any],
+                              }))
+                            }
+                          >
+                            <Text
+                              style={[
+                                styles.priceButtonText,
+                                { color: borderColor },
+                                isSelected && {
+                                  ...styles.priceButtonTextSelected,
+                                  color: selectedTextColor,
+                                },
+                              ]}
+                            >
+                              {price}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                  <View style={styles.filterSection}>
+                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Minimum rating</Text>
+                    <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
+                      {filters.minRating > 0
+                        ? `At least ${filters.minRating.toFixed(1)} ★`
+                        : 'Any rating'}
+                    </Text>
+                    <Slider
+                      minimumValue={0}
+                      maximumValue={5}
+                      step={0.5}
+                      value={filters.minRating}
+                      onValueChange={(value: number) =>
+                        setFilters((prev) => ({ ...prev, minRating: value }))
+                      }
+                      minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                      maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
+                      thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                    />
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {/* Availability */}
+            <View style={styles.accordionBlock}>
+              <TouchableOpacity
+                style={styles.accordionHeader}
+                onPress={() => toggleSection('availability')}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.accordionTitle, { color: themeStyles.text.color }]}>Availability</Text>
+                <Ionicons
+                  name={expandedSections.availability ? 'chevron-down' : 'chevron-forward'}
+                  size={20}
+                  color={themeStyles.subtitle.color}
+                />
+              </TouchableOpacity>
+              {expandedSections.availability && (
+                <View style={styles.accordionContent}>
+                  <View style={styles.filterSection}>
+                    <TouchableOpacity
+                      style={styles.checkboxRow}
+                      onPress={() =>
+                        setFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
+                      }
+                    >
+                      <Ionicons
+                        name={filters.openToday ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={themeStyles.text.color}
+                      />
+                      <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
+                        Open today
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                  <View style={styles.filterSection}>
+                    <TouchableOpacity
+                      style={styles.checkboxRow}
+                      onPress={() =>
+                        setFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
+                      }
+                    >
+                      <Ionicons
+                        name={filters.hasPromo ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={themeStyles.text.color}
+                      />
+                      <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
+                        Has promo
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
             </View>
             </ScrollView>
 
@@ -856,7 +922,7 @@ export default function MapScreen() {
               {selectedBusiness.name}
             </Text>
             <Text style={[styles.previewMeta, { color: themeStyles.subtitle.color }]} numberOfLines={1}>
-              {selectedBusiness.type ?? 'Restaurant'}
+              {(selectedBusiness.type ?? 'Restaurant').replace(/_/g, ' ').replace(/(^|\s)\S/g, (c: string) => c.toUpperCase())}
               {selectedBusiness.businessInfo?.cuisine?.length
                 ? ` • ${selectedBusiness.businessInfo.cuisine.slice(0, 2).join(', ')}`
                 : ''}
@@ -966,6 +1032,27 @@ const styles = StyleSheet.create({
   },
   modalScrollContent: {
     paddingBottom: 40,
+  },
+  accordionBlock: {
+    marginBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.08)',
+  },
+  accordionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingRight: 4,
+  },
+  accordionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  accordionContent: {
+    paddingBottom: 8,
   },
   modalHeader: {
     flexDirection: 'row',
