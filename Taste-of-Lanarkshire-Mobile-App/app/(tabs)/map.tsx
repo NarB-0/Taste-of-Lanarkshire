@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -16,9 +16,12 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Ionicons from '@expo/vector-icons/Ionicons';
+// @ts-ignore - slider types are provided via React Native community package
+import Slider from '@react-native-community/slider';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
+import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 
 type Coordinates = {
   lat: number;
@@ -41,12 +44,6 @@ type Business = {
     priceRange?: string;
     description?: string;
   };
-};
-
-type FilterState = {
-  city: string;
-  maxDistance: string | null; // minutes
-  priceRange: string | null; // "£", "££", "£££"
 };
 
 // Helper function to calculate distance between two coordinates (Haversine formula)
@@ -88,15 +85,28 @@ export default function MapScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const { queryText, setQueryText, tags, setTags, filters, setFilters, filtersCount } =
+    useRestaurantFilters();
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
-  const [filters, setFilters] = useState<FilterState>({
-    city: '',
-    maxDistance: null,
-    priceRange: null,
-  });
   const skipAutoFitRef = useRef(false);
+
+  const availableCuisines = useMemo(() => {
+    if (!businesses.length) return [] as string[];
+    const set = new Set<string>();
+    businesses.forEach((b) => {
+      const values = Array.isArray(b.businessInfo?.cuisine)
+        ? b.businessInfo?.cuisine
+        : (typeof b.businessInfo?.cuisine === 'string'
+            ? (b.businessInfo?.cuisine as string).split(',')
+            : []);
+      values
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .forEach((v) => set.add(v));
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [businesses]);
 
   // Request location permission and get user location
   useEffect(() => {
@@ -173,19 +183,31 @@ export default function MapScreen() {
   // Debounce search query - only trigger auto-fit after 5 seconds of no typing
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
+      setDebouncedSearchQuery(queryText);
     }, 5000); // 5 second delay
 
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [queryText]);
 
   // Apply filters whenever businesses, filters, searchQuery, or userLocation changes
   useEffect(() => {
     let filtered = [...businesses];
 
+    // Apply tag filters (cuisine tags, shared with list view)
+    if (tags.length > 0) {
+      filtered = filtered.filter((b) => {
+        const cuisineValues = b.businessInfo?.cuisine ?? [];
+        const cuisineString = Array.isArray(cuisineValues)
+          ? cuisineValues.join(' ')
+          : String(cuisineValues ?? '');
+        const lower = cuisineString.toLowerCase();
+        return tags.every((t) => lower.includes(t.toLowerCase()));
+      });
+    }
+
     // Apply search query filter
-    if (searchQuery.trim()) {
-      const queryLower = searchQuery.toLowerCase();
+    if (queryText.trim()) {
+      const queryLower = queryText.toLowerCase();
       filtered = filtered.filter(
         (b) =>
           b.name.toLowerCase().includes(queryLower) ||
@@ -194,44 +216,86 @@ export default function MapScreen() {
       );
     }
 
-    // Apply city filter
-    if (filters.city.trim()) {
-      const cityLower = filters.city.toLowerCase();
-      filtered = filtered.filter(
-        (b) => b.location?.town?.toLowerCase().includes(cityLower),
+    // Apply price range filter (shared with list)
+    if (filters.priceRange.length > 0) {
+      filtered = filtered.filter((b) =>
+        b.businessInfo?.priceRange
+          ? filters.priceRange.includes(b.businessInfo.priceRange as any)
+          : false,
       );
     }
 
-    // Apply price range filter - only show businesses that match the selected price range exactly
-    if (filters.priceRange) {
-      filtered = filtered.filter(
-        (b) => b.businessInfo?.priceRange === filters.priceRange,
-      );
+    // Apply rating filter
+    if (filters.minRating > 0) {
+      filtered = filtered.filter((b) => (b.avgRating ?? 0) >= filters.minRating);
     }
 
-    // Apply distance filter (requires user location)
-    if (filters.maxDistance && userLocation) {
-      const maxDistanceKm = parseFloat(filters.maxDistance) / 60 * 50; // Convert minutes to km (assuming 50 km/h average)
+    // Apply "open today" filter
+    if (filters.openToday) {
       filtered = filtered.filter((b) => {
+        const openingHours = b.businessInfo as any;
+        const hours = openingHours?.openingHours as
+          | Record<string, { open: string; close: string; closed: boolean }>
+          | undefined;
+        if (!hours) return false;
+        const dayKeys = [
+          'sunday',
+          'monday',
+          'tuesday',
+          'wednesday',
+          'thursday',
+          'friday',
+          'saturday',
+        ];
+        const todayKey = dayKeys[new Date().getDay()];
+        const today = hours[todayKey];
+        if (!today) return false;
+        return !today.closed;
+      });
+    }
+
+    // Apply distance filter (requires user location), using shared miles-based slider
+    let withDistance = filtered;
+    if (userLocation) {
+      withDistance = filtered.map((b) => {
         const coords = b.location?.coordinates;
-        if (!coords) return false;
-        const distance = calculateDistance(
+        if (!coords) {
+          return b;
+        }
+        const distanceKm = calculateDistance(
           userLocation.lat,
           userLocation.lng,
           coords.lat,
           coords.lng,
         );
-        return distance <= maxDistanceKm;
+        return {
+          ...b,
+          // attach distance in km for potential future use
+          distanceKm,
+        } as Business & { distanceKm?: number };
+      });
+    }
+
+    if (filters.maxDistanceMiles > 0) {
+      if (!userLocation) {
+        setFilteredBusinesses([]);
+        return;
+      }
+      const maxMiles = filters.maxDistanceMiles;
+      withDistance = withDistance.filter((b: any) => {
+        if (typeof b.distanceKm !== 'number') return false;
+        const miles = b.distanceKm * 0.621371;
+        return miles <= maxMiles;
       });
     }
 
     // Deduplicate filtered results by ID to prevent duplicate markers
     const uniqueFiltered = Array.from(
-      new Map(filtered.map((b) => [b.id, b])).values()
+      new Map(withDistance.map((b) => [b.id, b as Business])).values(),
     );
 
     setFilteredBusinesses(uniqueFiltered);
-  }, [businesses, filters, searchQuery, userLocation]);
+  }, [businesses, filters, queryText, tags, userLocation]);
 
   // Fit map to show all filtered businesses
   // Only trigger when debounced search query changes (after 5 secs of no typing) or when filters change
@@ -242,8 +306,8 @@ export default function MapScreen() {
       return; // Don't reset here - let handleLocateUser reset it after animation
     }
 
-    // Don't auto-fit if user is actively typing (searchQuery !== debouncedSearchQuery)
-    if (searchQuery !== debouncedSearchQuery && searchQuery.trim().length > 0) {
+    // Don't auto-fit if user is actively typing (queryText !== debouncedSearchQuery)
+    if (queryText !== debouncedSearchQuery && queryText.trim().length > 0) {
       return; // User is still typing, don't zoom
     }
 
@@ -275,20 +339,27 @@ export default function MapScreen() {
     }
     // Only trigger when debouncedSearchQuery or filters change, not on every filteredBusinesses change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchQuery, filters.city, filters.maxDistance, filters.priceRange, filteredBusinesses.length]);
+  }, [
+    debouncedSearchQuery,
+    filters.maxDistanceMiles,
+    filters.minRating,
+    filters.openToday,
+    filters.priceRange,
+    filteredBusinesses.length,
+  ]);
 
   const handleApplyFilters = useCallback(() => {
     setShowFilters(false);
   }, []);
 
   const handleResetFilters = useCallback(() => {
-    setFilters({
-      city: '',
-      maxDistance: null,
-      priceRange: null,
-    });
-    setSearchQuery('');
-  }, []);
+    setFilters(() => ({
+      priceRange: [],
+      maxDistanceMiles: 0,
+      minRating: 0,
+      openToday: false,
+    }));
+  }, [setFilters]);
 
   const handleMarkerPress = useCallback((business: Business) => {
     Keyboard.dismiss();
@@ -417,21 +488,21 @@ export default function MapScreen() {
             style={[styles.searchInput, { 
               color: themeStyles.text.color, 
               backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF',
-              paddingRight: searchQuery ? 40 : 12,
+              paddingRight: queryText ? 40 : 12,
             }]}
             placeholder="Search restaurants..."
             placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
+            value={queryText}
+            onChangeText={setQueryText}
             returnKeyType="search"
             blurOnSubmit={true}
             onSubmitEditing={() => Keyboard.dismiss()}
           />
-          {searchQuery.length > 0 && (
+          {queryText.length > 0 && (
             <TouchableOpacity
               style={styles.clearButton}
               onPress={() => {
-                setSearchQuery('');
+                setQueryText('');
                 Keyboard.dismiss();
               }}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -451,7 +522,9 @@ export default function MapScreen() {
             setShowFilters(true);
           }}
         >
-          <Text style={[styles.filterButtonText, { color: themeStyles.buttonText.color }]}>Filters</Text>
+          <Text style={[styles.filterButtonText, { color: themeStyles.buttonText.color }]}>
+            {`Filters${filtersCount > 0 ? ` (${filtersCount})` : ''}`}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -483,45 +556,12 @@ export default function MapScreen() {
               </TouchableOpacity>
             </View>
 
+            {/* Cost filter - shared visual style with list view */}
             <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>City:</Text>
-              <TextInput
-                style={[styles.filterInput, { color: themeStyles.text.color, backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5', borderColor: colorScheme === 'dark' ? '#555' : '#DDD' }]}
-                placeholder="City Name..."
-                placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-                value={filters.city}
-                onChangeText={(text) => setFilters({ ...filters, city: text })}
-              />
-            </View>
-
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Max. Distance:</Text>
-              {['5', '10', '20', '30', '> 30'].map((option) => {
-                const isSelected = filters.maxDistance === option;
-                const borderColor = themeStyles.input.borderColor;
-                const selectedBg = themeStyles.button.backgroundColor;
-                return (
-                  <TouchableOpacity
-                    key={option}
-                    style={[styles.radioOption, isSelected && styles.radioSelected]}
-                    onPress={() => setFilters({ ...filters, maxDistance: isSelected ? null : option })}
-                  >
-                    <View style={[
-                      styles.radioCircle, 
-                      { borderColor: borderColor },
-                      isSelected && { ...styles.radioCircleSelected, backgroundColor: selectedBg }
-                    ]} />
-                    <Text style={[styles.radioText, { color: themeStyles.text.color }]}>{option} minutes</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Cost:</Text>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Cost</Text>
               <View style={styles.priceRangeContainer}>
                 {['£', '££', '£££'].map((price) => {
-                  const isSelected = filters.priceRange === price;
+                  const isSelected = filters.priceRange.includes(price as any);
                   const borderColor = themeStyles.input.borderColor;
                   const selectedBg = themeStyles.button.backgroundColor;
                   const selectedTextColor = themeStyles.buttonText.color;
@@ -529,23 +569,142 @@ export default function MapScreen() {
                     <TouchableOpacity
                       key={price}
                       style={[
-                        styles.priceButton, 
-                        { borderColor: borderColor },
-                        isSelected && { ...styles.priceButtonSelected, backgroundColor: selectedBg }
+                        styles.priceButton,
+                        { borderColor },
+                        isSelected && { ...styles.priceButtonSelected, backgroundColor: selectedBg },
                       ]}
-                      onPress={() => setFilters({ ...filters, priceRange: isSelected ? null : price })}
+                      onPress={() =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          priceRange: isSelected
+                            ? prev.priceRange.filter((value) => value !== price)
+                            : [...prev.priceRange, price as any],
+                        }))
+                      }
                     >
-                      <Text style={[
-                        styles.priceButtonText, 
-                        { color: borderColor },
-                        isSelected && { ...styles.priceButtonTextSelected, color: selectedTextColor }
-                      ]}>
+                      <Text
+                        style={[
+                          styles.priceButtonText,
+                          { color: borderColor },
+                          isSelected && {
+                            ...styles.priceButtonTextSelected,
+                            color: selectedTextColor,
+                          },
+                        ]}
+                      >
                         {price}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
+            </View>
+
+            {/* Max distance slider (miles, shared concept with list view) */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
+                Max distance
+              </Text>
+              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
+                {filters.maxDistanceMiles > 0
+                  ? `${filters.maxDistanceMiles} miles`
+                  : 'Any distance'}
+              </Text>
+              <Slider
+                minimumValue={0}
+                maximumValue={50}
+                step={1}
+                value={filters.maxDistanceMiles}
+                onValueChange={(value: number) =>
+                  setFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
+                }
+                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
+                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+              />
+            </View>
+
+            {/* Cuisine filter, matching list view options */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
+                Cuisine Type
+              </Text>
+              <View style={styles.tagsWrap}>
+                {availableCuisines.length === 0 && (
+                  <Text style={{ color: themeStyles.subtitle.color }}>No cuisines available</Text>
+                )}
+                {availableCuisines.map((cuisine) => {
+                  const selected = tags.includes(cuisine);
+                  return (
+                    <TouchableOpacity
+                      key={cuisine}
+                      style={[
+                        styles.tagChip,
+                        selected && styles.tagChipSelected,
+                      ]}
+                      onPress={() =>
+                        setTags((prev: string[]) =>
+                          prev.includes(cuisine)
+                            ? prev.filter((t: string) => t !== cuisine)
+                            : [...prev, cuisine],
+                        )
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.tagChipText,
+                          selected && styles.tagChipTextSelected,
+                        ]}
+                      >
+                        {cuisine}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Minimum rating slider */}
+            <View style={styles.filterSection}>
+              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
+                Minimum rating
+              </Text>
+              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
+                {filters.minRating > 0
+                  ? `At least ${filters.minRating.toFixed(1)} ★`
+                  : 'Any rating'}
+              </Text>
+              <Slider
+                minimumValue={0}
+                maximumValue={5}
+                step={0.5}
+                value={filters.minRating}
+                onValueChange={(value: number) =>
+                  setFilters((prev) => ({ ...prev, minRating: value }))
+                }
+                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
+                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+              />
+            </View>
+
+            {/* Open today toggle */}
+            <View style={styles.filterSection}>
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={() =>
+                  setFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
+                }
+              >
+                <Ionicons
+                  name={filters.openToday ? 'checkbox' : 'square-outline'}
+                  size={20}
+                  color={themeStyles.text.color}
+                />
+                <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
+                  Open today
+                </Text>
+              </TouchableOpacity>
             </View>
 
             <View style={styles.modalActions}>
@@ -882,6 +1041,40 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     // color will be set dynamically
+  },
+  tagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  tagChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#777',
+    backgroundColor: '#FFFFFF',
+  },
+  tagChipSelected: {
+    backgroundColor: '#2F2F2F',
+    borderColor: '#2F2F2F',
+  },
+  tagChipText: {
+    fontSize: 12,
+    color: '#111',
+  },
+  tagChipTextSelected: {
+    color: '#FFFFFF',
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  checkboxLabel: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   userLocationDot: {
     width: 20,

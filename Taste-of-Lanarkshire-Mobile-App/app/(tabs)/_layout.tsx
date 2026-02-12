@@ -8,6 +8,7 @@ import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { ActivityIndicator, useColorScheme, View, Image } from 'react-native';
 import { getStyle, getHeaderTintColor } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
+import { RestaurantFiltersProvider } from '@/contexts/RestaurantFiltersContext';
 
 export default function TabLayout() {
   const scheme = useColorScheme() ?? 'light';
@@ -31,7 +32,8 @@ export default function TabLayout() {
   }
 
   return (
-    <Tabs
+    <RestaurantFiltersProvider>
+      <Tabs
       screenOptions={{
         headerStyle: styles.headerStyle,
         headerTintColor: getHeaderTintColor(scheme),
@@ -46,8 +48,8 @@ export default function TabLayout() {
       }}
       
       backBehavior='order'
-    >
-      <Tabs.Screen
+      >
+        <Tabs.Screen
         name="home"
         options={{
           title: 'Home',
@@ -55,21 +57,21 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (<Octicons name="home-fill" size={24} color={color} />),
         }}
       />
-      <Tabs.Screen
+        <Tabs.Screen
         name="list"
         options={{
           title: 'List',
           tabBarIcon: ({ color }) => (<Octicons name="list-unordered" size={24} color={color} />),
         }}
       />
-      <Tabs.Screen
+        <Tabs.Screen
         name="map"
         options={{
           title: 'Map',
           tabBarIcon: ({ color }) => (<Entypo name="map" size={24} color={color} />),
         }}
       />
-      <Tabs.Screen
+        <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
@@ -77,12 +79,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
         }}
       />
-      <Tabs.Screen
+        <Tabs.Screen
         name="business/[businessId]"
         options={{
           href: null,
         }}
-      />
-    </Tabs>
+        />
+      </Tabs>
+    </RestaurantFiltersProvider>
   );
 }

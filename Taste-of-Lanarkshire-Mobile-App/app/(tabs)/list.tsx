@@ -1,5 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { View, FlatList, useColorScheme, ActivityIndicator, Text, ScrollView, TouchableOpacity, Image, Modal, StyleSheet } from 'react-native';
+import {
+  View,
+  FlatList,
+  useColorScheme,
+  ActivityIndicator,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  Modal,
+  StyleSheet,
+} from 'react-native';
 import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
@@ -11,6 +22,7 @@ import Slider from '@react-native-community/slider';
 // Firestore imports
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
@@ -19,17 +31,18 @@ export default function TabTwoScreen() {
 
   const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
   const [loadingVisible, setLoadingVisible] = useState(false);
-  const [queryText, setQueryText] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
+  const {
+    queryText,
+    setQueryText,
+    tags,
+    setTags,
+    filters,
+    setFilters,
+    filtersCount,
+  } = useRestaurantFilters();
   const router = useRouter();
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState({
-    priceRange: [] as string[],
-    maxDistanceMiles: 0,
-    minRating: 0,
-    openToday: false,
-  });
   const [draftFilters, setDraftFilters] = useState(filters);
   const [draftTags, setDraftTags] = useState<string[]>([]);
 
@@ -210,14 +223,6 @@ export default function TabTwoScreen() {
     return withDistance;
   }, [restaurants, queryText, tags, userLocation, filters]);
 
-  const filtersCount = [
-    tags.length > 0,
-    filters.priceRange.length > 0,
-    filters.maxDistanceMiles > 0,
-    filters.minRating > 0,
-    filters.openToday,
-  ].filter(Boolean).length;
-
   const handleOpenFilters = () => {
     setDraftFilters(filters);
     setDraftTags(tags);
@@ -225,8 +230,8 @@ export default function TabTwoScreen() {
   };
 
   const handleApplyFilters = () => {
-    setFilters(draftFilters);
-    setTags(draftTags);
+    setFilters(() => draftFilters);
+    setTags(() => draftTags);
     setShowFilters(false);
   };
 
