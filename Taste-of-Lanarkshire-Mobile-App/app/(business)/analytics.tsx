@@ -10,6 +10,8 @@ import {
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
+import { TouchableOpacity } from 'react-native';
+
 
 interface BusinessAnalytics {
   views: number;
@@ -119,7 +121,7 @@ export default function AnalyticsScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={[styles.container, analyticsStyles.centered]}>
         <ActivityIndicator size="large" color="#2563eb" />
         <Text style={[styles.text, { marginTop: 10 }]}>Loading analytics...</Text>
       </View>
@@ -128,8 +130,22 @@ export default function AnalyticsScreen() {
 
   if (error) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={[styles.text, { color: '#ef4444' }]}>{error}</Text>
+      <View style={[styles.container, analyticsStyles.centered]}>
+        <Text style={[styles.text, analyticsStyles.errorText]}>{error}</Text>
+        <TouchableOpacity
+          style={analyticsStyles.retryButton}
+          onPress={loadAnalytics}
+        >
+          <Text style={[styles.text, { color: '#ffffff' }]}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (!analytics) {
+    return (
+      <View style={[styles.container, analyticsStyles.centered]}>
+        <Text style={styles.text}>No analytics data available</Text>
       </View>
     );
   }
@@ -140,3 +156,22 @@ export default function AnalyticsScreen() {
     </View>
   );
 }
+
+const analyticsStyles = StyleSheet.create({
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorText: {
+    color: '#ef4444',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  retryButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: '#2563eb',
+    borderRadius: 8,
+  },
+});
