@@ -1,11 +1,14 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   useColorScheme,
+  ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db, auth } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
 
 interface BusinessAnalytics {
@@ -58,10 +61,82 @@ export default function AnalyticsScreen() {
     'November',
     'December',
   ];
-  
+
+  const generateHistory = (): number[] => {
+    const dataLength = timeFrame === 'last7days' ? 7 : 30;
+    return Array.from({ length: dataLength }, (_, i) => {
+      const base = 50;
+      const variance = Math.sin(i / 3) * 25;
+      const random = Math.random() * 15;
+      return Math.floor(base + variance + random);
+    });
+  };
+
+  useEffect(() => {
+    loadAnalytics();
+  }, [timeFrame, customFilter]);
+
+  const loadAnalytics = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const userId = auth.currentUser?.uid;
+      if (!userId) {
+        setError('Not authenticated');
+        return;
+      }
+
+      const businessesQuery = query(
+        collection(db, 'businesses'),
+        where('ownerId', '==', userId)
+      );
+
+      const businessesSnapshot = await getDocs(businessesQuery);
+
+      if (businessesSnapshot.empty) {
+        setError('No business found for this account. Please register a business first.');
+        return;
+      }
+
+      const businessDoc = businessesSnapshot.docs[0];
+      const businessData = businessDoc.data();
+
+      setAnalytics({
+        views: businessData.analytics?.views || 0,
+        clicks: businessData.analytics?.clickThroughs || 0,
+        favourites: businessData.analytics?.saves || 0,
+        avgRating: businessData.avgRating || 0,
+        viewsHistory: generateHistory(),
+      });
+    } catch (err: any) {
+      console.error('Error loading analytics:', err);
+      setError(err.message || 'Failed to load analytics');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#2563eb" />
+        <Text style={[styles.text, { marginTop: 10 }]}>Loading analytics...</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={[styles.text, { color: '#ef4444' }]}>{error}</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>Analytics Screen</Text>
+      <Text style={styles.text}>Analytics Loaded</Text>
     </View>
   );
 }
