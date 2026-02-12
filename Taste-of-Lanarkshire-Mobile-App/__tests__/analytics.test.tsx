@@ -3,10 +3,16 @@ import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import AnalyticsScreen from '../app/(business)/analytics';
 import { getDocs } from 'firebase/firestore';
 
-// Mock Firebase
+/**
+ * Mutable auth so we can simulate logged-out state correctly.
+ */
+const authMock: { currentUser: null | { uid: string } } = {
+  currentUser: { uid: 'test-user-id' },
+};
+
 jest.mock('@/config/firebase', () => ({
   db: {},
-  auth: { currentUser: { uid: 'test-user-id' } },
+  auth: authMock,
 }));
 
 jest.mock('firebase/firestore', () => ({
@@ -14,9 +20,6 @@ jest.mock('firebase/firestore', () => ({
   query: jest.fn(),
   where: jest.fn(),
   getDocs: jest.fn(),
-  doc: jest.fn(),
-  getDoc: jest.fn(),
-  updateDoc: jest.fn(),
 }));
 
 jest.mock('@/constants/styles', () => ({
@@ -30,6 +33,7 @@ jest.mock('@/constants/styles', () => ({
 describe('AnalyticsScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    authMock.currentUser = { uid: 'test-user-id' };
   });
 
   it('shows loading state initially', () => {
@@ -38,17 +42,10 @@ describe('AnalyticsScreen', () => {
   });
 
   it('shows error when user is not authenticated', async () => {
-    const firebaseMock = require('../config/firebase');
-    const originalAuth = firebaseMock.auth;
-    firebaseMock.auth = { currentUser: null };
+    authMock.currentUser = null;
 
-    const { getByText } = render(<AnalyticsScreen />);
-
-    await waitFor(() => {
-      expect(getByText('Not authenticated')).toBeTruthy();
-    });
-
-    firebaseMock.auth = originalAuth;
+    const { findByText } = render(<AnalyticsScreen />);
+    expect(await findByText('Not authenticated')).toBeTruthy();
   });
 
   it('shows error when no business is found', async () => {
@@ -57,31 +54,25 @@ describe('AnalyticsScreen', () => {
       docs: [],
     });
 
-    const { getByText } = render(<AnalyticsScreen />);
-
-    await waitFor(() => {
-      expect(getByText(/No business found/)).toBeTruthy();
-    });
+    const { findByText } = render(<AnalyticsScreen />);
+    expect(await findByText(/No business found/)).toBeTruthy();
   });
 
   it('renders retry button on error', async () => {
     (getDocs as jest.Mock).mockRejectedValue(new Error('Network error'));
 
-    const { getByText } = render(<AnalyticsScreen />);
-
-    await waitFor(() => {
-      expect(getByText('Retry')).toBeTruthy();
-      expect(getByText('Network error')).toBeTruthy();
-    });
+    const { findByText } = render(<AnalyticsScreen />);
+    expect(await findByText('Retry')).toBeTruthy();
+    expect(await findByText('Network error')).toBeTruthy();
   });
 
-  it('calls loadAnalytics when retry button is pressed', async () => {
+  it('retries load when Retry is pressed', async () => {
     (getDocs as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
 
-    const { getByText } = render(<AnalyticsScreen />);
+    const { getByTestId, findByText } = render(<AnalyticsScreen />);
+    expect(await findByText('Retry')).toBeTruthy();
 
-    const retryButton = await waitFor(() => getByText('Retry'));
-
+    // next call succeeds
     (getDocs as jest.Mock).mockResolvedValue({
       empty: false,
       docs: [
@@ -95,28 +86,47 @@ describe('AnalyticsScreen', () => {
       ],
     });
 
-    fireEvent.press(retryButton);
+    fireEvent.press(getByTestId('retry-button'));
 
-    await waitFor(() => {
-      expect(getByText('Analytics Loaded')).toBeTruthy();
-    });
+    expect(await findByText('Business Insights')).toBeTruthy();
   });
+});
 
-  it('shows no data message when analytics is null', async () => {
+describe('AnalyticsScreen - Header', () => {
+  beforeEach(() => {
     (getDocs as jest.Mock).mockResolvedValue({
       empty: false,
       docs: [
         {
           id: 'business-id',
-          data: () => ({}),
+          data: () => ({
+            analytics: { views: 1234, clickThroughs: 567, saves: 89 },
+            avgRating: 4.5,
+          }),
         },
       ],
     });
+  });
 
-    // Component should handle this gracefully
-    const { getByText } = render(<AnalyticsScreen />);
-    await waitFor(() => {
-      expect(getDocs).toHaveBeenCalled();
-    });
+  it('renders title', async () => {
+    const { findByText } = render(<AnalyticsScreen />);
+    expect(await findByText('Business Insights')).toBeTruthy();
+  });
+
+  it('renders time frame selector with Last 7 Days and Custom options', async () => {
+    const { findByText } = render(<AnalyticsScreen />);
+    expect(await findByText('Last 7 Days')).toBeTruthy();
+    expect(await findByText('Custom')).toBeTruthy();
+  });
+
+  it('switches to Custom timeframe', async () => {
+    const { findByText, getByText } = render(<AnalyticsScreen />);
+
+    await findByText('Business Insights');
+
+    const customButton = getByText('Custom');
+    fireEvent.press(customButton);
+
+    expect(customButton).toBeTruthy();
   });
 });

@@ -6,12 +6,11 @@ import {
   useColorScheme,
   ActivityIndicator,
   ScrollView,
+  TouchableOpacity,
 } from 'react-native';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
-import { TouchableOpacity } from 'react-native';
-
 
 interface BusinessAnalytics {
   views: number;
@@ -32,39 +31,24 @@ export default function AnalyticsScreen() {
   const styles = getStyle(useColorScheme());
   const isDark = useColorScheme() === 'dark';
   const scrollViewRef = useRef<ScrollView>(null);
-  
+
   const [timeFrame, setTimeFrame] = useState<TimeFrame>('last7days');
   const [customFilter, setCustomFilter] = useState<CustomDateFilter>({
     year: 'all',
     month: 'all',
   });
+
   const [analytics, setAnalytics] = useState<BusinessAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
+  // (kept for next commits)
   const [yearModalVisible, setYearModalVisible] = useState(false);
   const [monthModalVisible, setMonthModalVisible] = useState(false);
   const [chartExpanded, setChartExpanded] = useState(false);
 
-  const currentYear = new Date().getFullYear();
-  const years = ['all', ...Array.from({ length: 5 }, (_, i) => String(currentYear - i))];
-  const months = [
-    'all',
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
   const generateHistory = (): number[] => {
+    // still mock for now (real-data plan below)
     const dataLength = timeFrame === 'last7days' ? 7 : 30;
     return Array.from({ length: dataLength }, (_, i) => {
       const base = 50;
@@ -76,6 +60,7 @@ export default function AnalyticsScreen() {
 
   useEffect(() => {
     loadAnalytics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeFrame, customFilter]);
 
   const loadAnalytics = async () => {
@@ -133,6 +118,7 @@ export default function AnalyticsScreen() {
       <View style={[styles.container, analyticsStyles.centered]}>
         <Text style={[styles.text, analyticsStyles.errorText]}>{error}</Text>
         <TouchableOpacity
+          testID="retry-button"
           style={analyticsStyles.retryButton}
           onPress={loadAnalytics}
         >
@@ -151,9 +137,53 @@ export default function AnalyticsScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Analytics Loaded</Text>
-    </View>
+    <ScrollView style={styles.container} ref={scrollViewRef}>
+      <View style={analyticsStyles.header}>
+        <Text style={[styles.text, analyticsStyles.title]}>Business Insights</Text>
+
+        <View style={analyticsStyles.timeFrameWrapper}>
+          <View style={analyticsStyles.timeFrameContainer}>
+            <TouchableOpacity
+              style={[
+                analyticsStyles.timeFrameButton,
+                { backgroundColor: isDark ? '#374151' : '#e5e7eb' },
+                timeFrame === 'last7days' && analyticsStyles.timeFrameButtonActive,
+              ]}
+              onPress={() => setTimeFrame('last7days')}
+            >
+              <Text
+                style={[
+                  styles.text,
+                  analyticsStyles.timeFrameText,
+                  timeFrame === 'last7days' && analyticsStyles.timeFrameTextActive,
+                ]}
+              >
+                Last 7 Days
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                analyticsStyles.timeFrameButton,
+                { backgroundColor: isDark ? '#374151' : '#e5e7eb' },
+                timeFrame === 'custom' && analyticsStyles.timeFrameButtonActive,
+              ]}
+              onPress={() => setTimeFrame('custom')}
+            >
+              <Text
+                style={[
+                  styles.text,
+                  analyticsStyles.timeFrameText,
+                  timeFrame === 'custom' && analyticsStyles.timeFrameTextActive,
+                ]}
+              >
+                Custom
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
 
@@ -172,6 +202,38 @@ const analyticsStyles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
     backgroundColor: '#2563eb',
-    borderRadius: 8,
+    borderRadius: 16,
+  },
+  header: {
+    padding: 16,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  timeFrameWrapper: {
+    alignItems: 'center',
+  },
+  timeFrameContainer: {
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'center',
+  },
+  timeFrameButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 18, 
+  },
+  timeFrameButtonActive: {
+    backgroundColor: '#2563eb',
+  },
+  timeFrameText: {
+    fontSize: 14,
+  },
+  timeFrameTextActive: {
+    color: '#ffffff',
+    fontWeight: '600',
   },
 });
