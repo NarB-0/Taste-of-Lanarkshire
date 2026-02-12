@@ -8,6 +8,13 @@ const mockRouter = {
 
 module.exports = {
   Link: ({ children }) => children,
+  Redirect: 'Redirect',
+  Stack: 'Stack',
+  Tabs: 'Tabs',
   router: mockRouter,
   useRouter: () => mockRouter,
+
+  // Common hooks used in expo-router apps
+  useLocalSearchParams: jest.fn(() => ({})),
+  usePathname: jest.fn(() => '/'),
 };
