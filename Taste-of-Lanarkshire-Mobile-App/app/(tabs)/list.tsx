@@ -8,9 +8,11 @@ import {
   TextInput,
   ScrollView,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   Image,
   Modal,
   StyleSheet,
+  Keyboard,
 } from 'react-native';
 import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
@@ -295,7 +297,8 @@ export default function TabTwoScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View style={styles.container}>
 
       <View style={localStyles.titleRow}>
         <Text style={localStyles.titleText}>Explore Businesses</Text>
@@ -376,6 +379,7 @@ export default function TabTwoScreen() {
           />
         )}
         contentContainerStyle={{ paddingVertical: 8, paddingBottom: tags.length > 0 ? 48 : 8 }}
+        keyboardDismissMode="on-drag"
       />
 
       <Modal
@@ -385,7 +389,8 @@ export default function TabTwoScreen() {
         onRequestClose={() => setShowFilters(false)}
       >
         <View style={localStyles.modalOverlay}>
-          <View style={localStyles.modalContent}>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <View style={localStyles.modalContent}>
             <View style={localStyles.modalHeader}>
               <Text style={localStyles.modalTitle}>Filters</Text>
               <TouchableOpacity onPress={() => setShowFilters(false)}>
@@ -666,10 +671,12 @@ export default function TabTwoScreen() {
                 <Text style={localStyles.applyButtonText}>Apply</Text>
               </TouchableOpacity>
             </View>
-          </View>
+            </View>
+          </TouchableWithoutFeedback>
         </View>
       </Modal>
-    </View>
+      </View>
+    </TouchableWithoutFeedback>
   );
 }
 

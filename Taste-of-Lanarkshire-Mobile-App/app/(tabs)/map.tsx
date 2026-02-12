@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
   useColorScheme,
 } from 'react-native';
@@ -473,7 +474,8 @@ export default function MapScreen() {
   }, []);
 
   return (
-    <View style={themeStyles.container}>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View style={themeStyles.container}>
       <MapView
         ref={mapRef}
         style={styles.map}
@@ -515,8 +517,8 @@ export default function MapScreen() {
         })}
       </MapView>
 
-      {/* Floating Search Bar */}
-      <View style={styles.searchContainer}>
+      {/* Floating Search Bar - tap outside to dismiss keyboard */}
+      <View style={styles.searchContainer} pointerEvents="box-none">
         <View style={styles.searchInputWrapper}>
           <TextInput
             style={[styles.searchInput, { 
@@ -582,7 +584,8 @@ export default function MapScreen() {
         onRequestClose={() => setShowFilters(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <View style={[styles.modalContent, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: themeStyles.text.color }]}>Filters</Text>
               <TouchableOpacity onPress={() => setShowFilters(false)}>
@@ -893,7 +896,8 @@ export default function MapScreen() {
                 <Text style={[styles.applyButtonText, { color: themeStyles.buttonText.color }]}>Apply</Text>
               </TouchableOpacity>
             </View>
-          </View>
+            </View>
+          </TouchableWithoutFeedback>
         </View>
       </Modal>
 
@@ -941,7 +945,8 @@ export default function MapScreen() {
           </TouchableOpacity>
         </View>
       )}
-    </View>
+      </View>
+    </TouchableWithoutFeedback>
   );
 }
 
