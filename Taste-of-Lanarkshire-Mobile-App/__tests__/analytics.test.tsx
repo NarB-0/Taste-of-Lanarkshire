@@ -130,3 +130,50 @@ describe('AnalyticsScreen - Header', () => {
     expect(customButton).toBeTruthy();
   });
 });
+
+describe('AnalyticsScreen - Custom Filters', () => {
+  beforeEach(() => {
+    (getDocs as jest.Mock).mockResolvedValue({
+      empty: false,
+      docs: [
+        {
+          id: 'business-id',
+          data: () => ({
+            analytics: { views: 10, clickThroughs: 2, saves: 1 },
+            avgRating: 4.0,
+          }),
+        },
+      ],
+    });
+  });
+
+  it('shows year/month dropdowns when Custom is selected', async () => {
+    const { findByText, getByText, findByTestId } = render(<AnalyticsScreen />);
+    await findByText('Business Insights');
+
+    fireEvent.press(getByText('Custom'));
+
+    expect(await findByTestId('year-dropdown')).toBeTruthy();
+    expect(await findByTestId('month-dropdown')).toBeTruthy();
+  });
+
+  it('opens year modal', async () => {
+    const { findByText, getByText, findByTestId } = render(<AnalyticsScreen />);
+    await findByText('Business Insights');
+
+    fireEvent.press(getByText('Custom'));
+    fireEvent.press(await findByTestId('year-dropdown'));
+
+    expect(await findByText('Select Year')).toBeTruthy();
+  });
+
+  it('opens month modal', async () => {
+    const { findByText, getByText, findByTestId } = render(<AnalyticsScreen />);
+    await findByText('Business Insights');
+
+    fireEvent.press(getByText('Custom'));
+    fireEvent.press(await findByTestId('month-dropdown'));
+
+    expect(await findByText('Select Month')).toBeTruthy();
+  });
+});
