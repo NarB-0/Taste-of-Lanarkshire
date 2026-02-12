@@ -11,8 +11,9 @@ module.exports = {
   Redirect: 'Redirect',
   Stack: 'Stack',
   Tabs: 'Tabs',
+  
   router: mockRouter,
-  useRouter: () => mockRouter,
+  useRouter: jest.fn(() => mockRouter),
 
   // Common hooks used in expo-router apps
   useLocalSearchParams: jest.fn(() => ({})),
