@@ -1,8 +1,18 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import MapScreen, { calculateDistance } from '../app/(tabs)/map';
+import { RestaurantFiltersProvider } from '@/contexts/RestaurantFiltersContext';
 import * as Location from 'expo-location';
 import { getDocs } from 'firebase/firestore';
+
+// MapScreen uses useRestaurantFilters() - must be wrapped in RestaurantFiltersProvider
+function renderMapScreen(props?: object) {
+  return render(
+    <RestaurantFiltersProvider>
+      <MapScreen {...props} />
+    </RestaurantFiltersProvider>,
+  );
+}
 
 // Mock react-native-maps
 jest.mock('react-native-maps', () => {
@@ -65,6 +75,19 @@ jest.mock('@/constants/styles', () => ({
 }));
 
 describe('MapScreen', () => {
+  const originalConsoleError = console.error;
+  beforeAll(() => {
+    console.error = (...args: unknown[]) => {
+      if (typeof args[0] === 'string' && args[0].includes('was not wrapped in act')) {
+        return;
+      }
+      originalConsoleError.apply(console, args);
+    };
+  });
+  afterAll(() => {
+    console.error = originalConsoleError;
+  });
+
   const mockBusinesses = [
     {
       id: '1',
@@ -125,7 +148,7 @@ describe('MapScreen', () => {
 
   describe('Component Rendering', () => {
     it('renders without crashing', async () => {
-      const { getByTestId } = render(<MapScreen />);
+      const { getByTestId } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByTestId('map-view')).toBeTruthy();
@@ -133,7 +156,7 @@ describe('MapScreen', () => {
     });
 
     it('renders search input', async () => {
-      const { getByPlaceholderText } = render(<MapScreen />);
+      const { getByPlaceholderText } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByPlaceholderText('Search restaurants...')).toBeTruthy();
@@ -141,7 +164,7 @@ describe('MapScreen', () => {
     });
 
     it('renders filter button', async () => {
-      const { getByText } = render(<MapScreen />);
+      const { getByText } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
@@ -151,7 +174,7 @@ describe('MapScreen', () => {
 
   describe('Search Functionality', () => {
     it('allows typing in search input', async () => {
-      const { getByPlaceholderText } = render(<MapScreen />);
+      const { getByPlaceholderText } = renderMapScreen();
       const searchInput = getByPlaceholderText('Search restaurants...');
       
       await waitFor(() => {
@@ -166,7 +189,7 @@ describe('MapScreen', () => {
     });
 
     it('shows clear button when search query has text', async () => {
-      const { getByPlaceholderText, queryByTestId } = render(<MapScreen />);
+      const { getByPlaceholderText, queryByTestId } = renderMapScreen();
       const searchInput = getByPlaceholderText('Search restaurants...');
       
       await waitFor(() => {
@@ -182,7 +205,7 @@ describe('MapScreen', () => {
     });
 
     it('clears search when text is cleared', async () => {
-      const { getByPlaceholderText } = render(<MapScreen />);
+      const { getByPlaceholderText } = renderMapScreen();
       const searchInput = getByPlaceholderText('Search restaurants...');
       
       await waitFor(() => {
@@ -206,28 +229,31 @@ describe('MapScreen', () => {
 
   describe('Filter Modal', () => {
     it('opens filter modal when filter button is pressed', async () => {
-      const { getByText, queryByText } = render(<MapScreen />);
+      const { getByText, getAllByText, queryByText } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
       });
 
       // Modal should not be visible initially
-      expect(queryByText('City:')).toBeNull();
+      expect(queryByText('Cost')).toBeNull();
 
-      // Press filter button
-      fireEvent.press(getByText('Filters'));
+      // Press filter button (use getAllByText since Filters appears in button and modal header)
+      const filterButtons = getAllByText('Filters');
+      fireEvent.press(filterButtons[0]);
 
-      // Modal should now be visible
+      // Modal should now be visible with unified filter labels
       await waitFor(() => {
-        expect(getByText('City:')).toBeTruthy();
-        expect(getByText('Max. Distance:')).toBeTruthy();
-        expect(getByText('Cost:')).toBeTruthy();
+        expect(getByText('Cost')).toBeTruthy();
+        expect(getByText('Max distance')).toBeTruthy();
+        expect(getByText('Cuisine Type')).toBeTruthy();
+        expect(getByText('Minimum rating')).toBeTruthy();
+        expect(getByText('Open today')).toBeTruthy();
       });
     });
 
     it('closes filter modal when close button is pressed', async () => {
-      const { getByText, queryByText } = render(<MapScreen />);
+      const { getByText, queryByText } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
@@ -237,7 +263,7 @@ describe('MapScreen', () => {
       fireEvent.press(getByText('Filters'));
 
       await waitFor(() => {
-        expect(getByText('City:')).toBeTruthy();
+        expect(getByText('Cost')).toBeTruthy();
       });
 
       // Close modal
@@ -245,34 +271,12 @@ describe('MapScreen', () => {
       fireEvent.press(closeButton);
 
       await waitFor(() => {
-        expect(queryByText('City:')).toBeNull();
-      });
-    });
-
-    it('allows entering city filter', async () => {
-      const { getByText, getByPlaceholderText } = render(<MapScreen />);
-      
-      await waitFor(() => {
-        expect(getByText('Filters')).toBeTruthy();
-      });
-
-      // Open modal
-      fireEvent.press(getByText('Filters'));
-
-      await waitFor(() => {
-        expect(getByPlaceholderText('City Name...')).toBeTruthy();
-      });
-
-      const cityInput = getByPlaceholderText('City Name...');
-      fireEvent.changeText(cityInput, 'Glasgow');
-
-      await waitFor(() => {
-        expect(cityInput.props.value).toBe('Glasgow');
+        expect(queryByText('Cost')).toBeNull();
       });
     });
 
     it('applies filters when apply button is pressed', async () => {
-      const { getByText, getByPlaceholderText, queryByPlaceholderText } = render(<MapScreen />);
+      const { getByText, queryByText } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
@@ -282,12 +286,11 @@ describe('MapScreen', () => {
       fireEvent.press(getByText('Filters'));
 
       await waitFor(() => {
-        expect(getByPlaceholderText('City Name...')).toBeTruthy();
+        expect(getByText('Cost')).toBeTruthy();
       });
 
-      // Set city filter
-      const cityInput = getByPlaceholderText('City Name...');
-      fireEvent.changeText(cityInput, 'Glasgow');
+      // Toggle a cost filter
+      fireEvent.press(getByText('££'));
 
       // Apply filters
       const applyButton = getByText('Apply');
@@ -295,12 +298,12 @@ describe('MapScreen', () => {
 
       // Modal should close
       await waitFor(() => {
-        expect(queryByPlaceholderText('City Name...')).toBeNull();
+        expect(queryByText('Cost')).toBeNull();
       });
     });
 
     it('resets filters when reset button is pressed', async () => {
-      const { getByText, getByPlaceholderText } = render(<MapScreen />);
+      const { getByText } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
@@ -310,20 +313,23 @@ describe('MapScreen', () => {
       fireEvent.press(getByText('Filters'));
 
       await waitFor(() => {
-        expect(getByPlaceholderText('City Name...')).toBeTruthy();
+        expect(getByText('Cost')).toBeTruthy();
       });
 
-      // Set city filter
-      const cityInput = getByPlaceholderText('City Name...');
-      fireEvent.changeText(cityInput, 'Glasgow');
+      // Toggle a cost filter
+      fireEvent.press(getByText('££'));
 
       // Reset filters
       const resetButton = getByText('Reset');
       fireEvent.press(resetButton);
 
-      // City input should be cleared
+      // Apply to close
+      const applyButton = getByText('Apply');
+      fireEvent.press(applyButton);
+
+      // Filters button label should be back to base (no count)
       await waitFor(() => {
-        expect(cityInput.props.value).toBe('');
+        expect(getByText('Filters')).toBeTruthy();
       });
     });
   });
@@ -381,10 +387,8 @@ describe('MapScreen', () => {
       });
     });
 
-    it('filters businesses by distance when user location is available', async () => {
-      // This test verifies that distance filtering works
-      // We'll need to set up user location and distance filter
-      const { getByText } = render(<MapScreen />);
+    it('renders max distance control and applies without crashing', async () => {
+      const { getByText } = renderMapScreen();
       
       // Wait for initial load
       await waitFor(() => {
@@ -395,19 +399,13 @@ describe('MapScreen', () => {
       fireEvent.press(getByText('Filters'));
 
       await waitFor(() => {
-        expect(getByText('Max. Distance:')).toBeTruthy();
+        expect(getByText('Max distance')).toBeTruthy();
       });
 
-      // Select a distance filter (5 minutes)
-      const distanceOption = getByText('5 minutes');
-      fireEvent.press(distanceOption);
-
-      // Apply filters
+      // Apply filters (Slider itself is tested in list tests)
       const applyButton = getByText('Apply');
       fireEvent.press(applyButton);
 
-      // Component should handle distance filtering
-      // (We can't easily verify the exact filtered results without more complex setup)
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
       });
@@ -416,7 +414,7 @@ describe('MapScreen', () => {
 
   describe('User Location', () => {
     it('requests location permission on mount', async () => {
-      render(<MapScreen />);
+      renderMapScreen();
       
       await waitFor(() => {
         expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalled();
@@ -428,7 +426,7 @@ describe('MapScreen', () => {
         status: 'denied',
       });
 
-      const { getByTestId } = render(<MapScreen />);
+      const { getByTestId } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByTestId('map-view')).toBeTruthy();
@@ -441,7 +439,7 @@ describe('MapScreen', () => {
 
   describe('Business Loading', () => {
     it('loads businesses on mount', async () => {
-      render(<MapScreen />);
+      renderMapScreen();
       
       await waitFor(() => {
         expect(getDocs).toHaveBeenCalled();
@@ -453,7 +451,7 @@ describe('MapScreen', () => {
         docs: [],
       });
 
-      const { getByTestId } = render(<MapScreen />);
+      const { getByTestId } = renderMapScreen();
       
       await waitFor(() => {
         expect(getByTestId('map-view')).toBeTruthy();
@@ -461,14 +459,19 @@ describe('MapScreen', () => {
     });
 
     it('handles business loading errors', async () => {
-      (getDocs as jest.Mock).mockRejectedValue(new Error('Network error'));
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        (getDocs as jest.Mock).mockRejectedValue(new Error('Network error'));
 
-      const { getByTestId, queryByText } = render(<MapScreen />);
-      
-      await waitFor(() => {
-        // Error banner should appear
-        expect(queryByText(/Unable to load map data/i)).toBeTruthy();
-      });
+        const { queryByText } = renderMapScreen();
+        
+        await waitFor(() => {
+          // Error banner should appear
+          expect(queryByText(/Unable to load map data/i)).toBeTruthy();
+        });
+      } finally {
+        consoleSpy.mockRestore();
+      }
     });
   });
 });
