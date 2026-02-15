@@ -127,13 +127,22 @@ export default function ProfileScreen() {
     }
   }, [email, reset])
 
+  function onCancel() {
+    reset({
+      displayName: displayName,
+      email: email
+    }
+    );
+    Alert.alert('Fields Reset');
+  }
+
   const onSubmit = async (formData: BusinessOwnerProfileForm) => {
     try {
       if (
         formData.displayName == displayName &&
         formData.email == email
       ){
-        Alert.alert('New Info Matches Old', 'Your Profile information has not been updated.');
+        Alert.alert('New Info Matches Old', 'Your Profile information has not been updated');
         return;
       }
 
@@ -152,10 +161,10 @@ export default function ProfileScreen() {
       updateDisplayName(formData.displayName);
       updateEmail(formData.email);
 
-      Alert.alert('Info Updated', 'Your profile information has been updated.');
+      Alert.alert('Info Updated', 'Your profile information has been updated');
     } catch (error) {
       console.error('Error submitting data:', error);
-      Alert.alert('Error', 'There was a problem submitting your data. Please try again.');
+      Alert.alert('Error', 'There was a problem submitting your data. Please try again');
     }
   };
 
@@ -225,13 +234,23 @@ export default function ProfileScreen() {
       />
       
 
-      <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
-        <TouchableOpacity
-          style={[styles.button]}
-          onPress={handleSubmit(onSubmit)}
-        >
-          <Text style={[styles.buttonText, {textAlign: 'center'}]}>Save Changes</Text>
-        </TouchableOpacity>
+      <View style={{flexDirection: 'row', justifyContent: 'space-evenly',}}>
+        <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
+          <TouchableOpacity
+            style={[styles.button]}
+            onPress={onCancel}
+          >
+            <Text style={[styles.buttonText, {textAlign: 'center'}]}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
+          <TouchableOpacity
+            style={[styles.button]}
+            onPress={handleSubmit(onSubmit)}
+          >
+            <Text style={[styles.buttonText, {textAlign: 'center'}]}>Save Changes</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={[profileStyles.field]}>
