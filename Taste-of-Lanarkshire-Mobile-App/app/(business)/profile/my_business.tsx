@@ -28,13 +28,6 @@ import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 
-interface BusinessOwnerProfileForm {
-  displayName: string;
-}
-const businessOwnerProfileSchema = yup.object({
-  displayName: yup.string().required('Name is required'),
-});
-
 const shortenText = (text, len) => {
   return (text != null) ? (text.substring(0,len)+(text.length > len ? "..." : "")) : "";
 }
@@ -45,7 +38,6 @@ export default function ProfileScreen() {
   const styles = getStyle(useColorScheme() ?? 'light');
   const color = getColors(useColorScheme() ?? 'light');
 
-  const [ userData, updateUserData ] = useState([]);
   const [ email, updateEmail ] = useState('');
   const [ displayName, updateDisplayName ] = useState('');
   const [ profileImage, updateProfileImage ] = useState(null);
@@ -95,7 +87,6 @@ export default function ProfileScreen() {
   useEffect(() => {
     getUserData()
     .then(data => {
-      updateUserData(data);
       updateEmail(data.email);
       updateDisplayName(data.displayName);
       updateProfileImage(data.profileImage);
@@ -105,23 +96,47 @@ export default function ProfileScreen() {
     });
   }, [])
 
-  const handleUpdate = async () => {
-    console.log("Display Name:", displayName, "| Email:", email);
-    console.warn("Profile update method not implemented, database unchanged")
+  interface BusinessOwnerProfileForm {
+    displayName: string;
+    email: string;
   }
-
-  const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessOwnerProfileForm>({
+  const businessOwnerProfileSchema = yup.object({
+    displayName: yup.string().required('Name is required'),
+    email: yup.string().required('Email is required'),
+  });
+  
+  const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, reset } = useForm<BusinessOwnerProfileForm>({
     resolver: yupResolver(businessOwnerProfileSchema),
       mode: 'onChange',
       reValidateMode: 'onChange',
     defaultValues: {
-      displayName: displayName || '',
+      displayName: displayName,
+      email: email
     },
   });
 
+  useEffect(() => {
+    if (displayName) {
+      setValue("displayName", displayName);
+    }
+  }, [displayName, reset])
+
+  useEffect(() => {
+    if (email) {
+      setValue("email", email);
+    }
+  }, [email, reset])
+
   const onSubmit = async (formData: BusinessOwnerProfileForm) => {
     try {
-      console.log("DisplayName = " + formData.displayName);
+      if (
+        formData.displayName == displayName &&
+        formData.email == email
+      ){
+        Alert.alert('New Info Matches Old', 'Your Profile information has not been updated.');
+        return;
+      }
+
       if (!user) return [];
       const q = query(collection(db, 'users'), where(documentId(), '==', user.uid));
       const snapshot = await getDocs(q);
@@ -129,8 +144,15 @@ export default function ProfileScreen() {
         return doc;
       });
       
-      await updateDoc(doc(db, 'users', docs[0].id), {displayName: formData.displayName,});
-      //toggleVisible();
+      await updateDoc(doc(db, 'users', docs[0].id), {
+        displayName: formData.displayName,
+        email: formData.email,
+      });
+
+      updateDisplayName(formData.displayName);
+      updateEmail(formData.email);
+
+      Alert.alert('Info Updated', 'Your profile information has been updated.');
     } catch (error) {
       console.error('Error submitting data:', error);
       Alert.alert('Error', 'There was a problem submitting your data. Please try again.');
@@ -140,7 +162,6 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <Ionicons name="chevron-back" size={35} color="white" onPress={() => {router.back();}} />
       
       <View style={[profileStyles.field, {borderBottomWidth: 1,borderColor: "grey", }]}>
 
@@ -157,14 +178,12 @@ export default function ProfileScreen() {
             </View>
           </TouchableHighlight>
           <View style={{alignSelf: 'center', marginLeft: 10}}>
-            <Text style={[styles.text, {marginBottom: 3}]}>{shortenText(userData.displayName, 20)}</Text>
-            <Text style={[styles.text, {marginTop: 3}]}>{shortenText(userData.email, 20)}</Text>
+            <Text style={[styles.text, {marginBottom: 3}]}>{shortenText(displayName, 20)}</Text>
+            <Text style={[styles.text, {marginTop: 3}]}>{shortenText(email, 20)}</Text>
           </View>
         </View>
 
       </View>
-
-
 
 
       <Controller
@@ -173,34 +192,37 @@ export default function ProfileScreen() {
         render={({ field: { value, onChange, onBlur } }) => (
           <View style={[profileStyles.field, {flexDirection: 'row', justifyContent: 'space-between', }]}>
             <Text style={styles.text}>Name</Text>
+            {errors.displayName && <Text style={styles.error}>{errors.displayName.message}</Text>}
             <TextInput
               style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
-              placeholder={displayName}
-              placeholderTextColor={color.foreground_default}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               autoCapitalize="none"
               autoCorrect={false}
             />
-            {errors.displayName && <Text style={styles.error}>{errors.displayName.message}</Text>}
           </View>
         )}
       />
 
-
-      <View style={[profileStyles.field, {borderTopWidth: 1, borderBottomWidth: 1, borderColor: "grey", flexDirection: 'row', justifyContent: 'space-between', }]}>
-        <Text style={styles.text}>Email</Text>
-        <TextInput
-          style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
-          placeholder={email}
-          placeholderTextColor={color.foreground_default}
-          value={email}
-          onChangeText={updateEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </View>
+      <Controller
+        control={control}
+        name="email"
+        render={({ field: { value, onChange, onBlur } }) => (
+          <View style={[profileStyles.field, {borderTopWidth: 1, borderBottomWidth: 1, borderColor: "grey", flexDirection: 'row', justifyContent: 'space-between', }]}>
+            <Text style={styles.text}>Email</Text>
+            {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+            <TextInput
+              style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+        )}
+      />
       
 
       <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
