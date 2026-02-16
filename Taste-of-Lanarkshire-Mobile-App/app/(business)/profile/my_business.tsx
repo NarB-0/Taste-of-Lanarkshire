@@ -246,7 +246,19 @@ export default function ProfileScreen() {
         <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
           <TouchableOpacity
             style={[styles.button]}
-            onPress={handleSubmit(onSubmit)}
+            onPress={handleSubmit((formData: BusinessOwnerProfileForm) => {
+              Alert.alert('Are You Sure?', 'Your profile information will be updated', [
+                {
+                  text: 'Cancel',
+                  style: 'cancel',
+                },
+                {
+                  text: 'Proceed',
+                  onPress: () => {onSubmit(formData)},
+                  style: 'default',
+                },
+              ]);
+            })}
           >
             <Text style={[styles.buttonText, {textAlign: 'center'}]}>Save Changes</Text>
           </TouchableOpacity>
