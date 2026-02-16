@@ -127,6 +127,7 @@ export default function ProfileScreen() {
     }
   }, [email, reset])
 
+
   function onCancel() {
     reset({
       displayName: displayName,
@@ -243,6 +244,7 @@ export default function ProfileScreen() {
             <Text style={[styles.buttonText, {textAlign: 'center'}]}>Cancel</Text>
           </TouchableOpacity>
         </View>
+
         <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
           <TouchableOpacity
             style={[styles.button]}
@@ -265,9 +267,9 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[profileStyles.field]}>
+      {user && <View style={[profileStyles.field]}>
         <Text style={styles.text}>User ID: {user.uid}</Text>
-      </View>
+      </View>}
       
     </View>
   );
