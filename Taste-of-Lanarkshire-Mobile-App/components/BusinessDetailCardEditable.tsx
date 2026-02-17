@@ -13,8 +13,8 @@ import {
   Alert,
 } from 'react-native';
 
-import { useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useState, useEffect } from 'react';
+import { useForm, Controller, reset } from 'react-hook-form';
 
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -41,9 +41,9 @@ interface BusinessDetailCardForm {
 }
 const businessDetailCardSchema = yup.object({
   businessName: yup.string().required('Business name is required'),
-  // category: yup.string().required('Please select a category'),
-  // cuisine: yup.array().of(yup.string().required()).min(1, 'Select at least one cuisine type').required('Cuisine is required'),
-  // description: yup.string().required('Please enter a short description').max(300, 'Max 300 characters'),
+//   category: yup.string().required('Please select a category'),
+//   cuisine: yup.array().of(yup.string().required()).min(1, 'Select at least one cuisine type').required('Cuisine is required'),
+//   description: yup.string().required('Please enter a short description').max(300, 'Max 300 characters'),
 });
 const categoryOptions = [
   { label: 'Restaurant', value: 'restaurant' },
@@ -74,17 +74,23 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   
   const [newCuisine, setNewCuisine] = useState('');
   
-  const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
+  const businessDefaults = {
+    businessName: business.name,
+    //       category: business.type,
+    //       cuisine: business.businessInfo.cuisine,
+    //       description: business.businessInfo.description,
+  };
+  
+  const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
     resolver: yupResolver(businessDetailCardSchema),
       mode: 'onChange',
       reValidateMode: 'onChange',
-    defaultValues: {
-      businessName: business.name || '',
-      // category: data.category || '',
-      // cuisine: data.cuisine ?? [],
-      // description: data.description || '',
-    },
+    defaultValues: businessDefaults,
   });
+  
+  useEffect(() => {
+    reset(business);
+  }, [reset, business]);
   
   const handleLogout = async () => {
     Alert.alert(
@@ -157,8 +163,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                     <Text style={styles.label}>Business Name</Text>
                     <TextInput
                       style={styles.input}
-                      placeholder={business.name}
-                      placeholderTextColor="#666"
+//                       placeholder={business.name}
+//                       placeholderTextColor="#666"
                       autoCapitalize="none"
                       value={value}
                       onChangeText={onChange}
@@ -169,14 +175,13 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                 )}
               />
               <TouchableOpacity onPress={handleSubmit(onSubmit)}>
-                <Text style={styles.text}>
-                Apply
-                </Text>
+                <Text style={styles.text}>Apply</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => reset(businessDefaults)}>
+                <Text style={styles.text}>Reset</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={toggleVisible}>
-                <Text style={styles.text}>
-                X
-                </Text>
+                <Text style={styles.text}>X</Text>
               </TouchableOpacity>
             </View>
             <Text style={detailStyles.subtitle}>
