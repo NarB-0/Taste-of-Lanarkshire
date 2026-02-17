@@ -93,7 +93,7 @@ export default function TabLayout() {
       />
 
       <Tabs.Screen
-        name="business_profile"
+        name="profile"
         options={{
           title: 'Profile',
           headerShown: false,
