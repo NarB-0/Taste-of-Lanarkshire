@@ -175,7 +175,7 @@ export default function ProfileScreen() {
       
       <View style={[profileStyles.field, {borderBottomWidth: 1,borderColor: "grey", }]}>
 
-        <View style={[styles.inputContainer, {flexDirection: 'row', alignContent: 'space-evenly', maxWidth: 200}]}>
+        <View style={[{flexDirection: 'row', alignContent: 'space-evenly', maxWidth: 200}]}>
           <TouchableHighlight
             onPress={() => pickImage()}
             style={profileStyles.circle}
@@ -292,8 +292,8 @@ const profileStyles = StyleSheet.create({
   field: {
     width: '85%',
     alignSelf: 'center',
-    paddingTop: 5,
-    paddingBottom: 5,
+    paddingTop: 15,
+    paddingBottom: 15,
   },
   circle: {
     width: 60,
