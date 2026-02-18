@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor, fireEvent } from '@testing-library/react-native';
+import { render, fireEvent } from '@testing-library/react-native';
 import AnalyticsScreen from '../app/(business)/analytics';
 import { getDocs } from 'firebase/firestore';
 
@@ -31,14 +31,38 @@ jest.mock('@/constants/styles', () => ({
 }));
 
 describe('AnalyticsScreen', () => {
+  let consoleErrorSpy: jest.SpyInstance;
+
   beforeEach(() => {
     jest.clearAllMocks();
     authMock.currentUser = { uid: 'test-user-id' };
+
+    // Default: always return a valid snapshot so we never read `.empty` of undefined.
+    (getDocs as jest.Mock).mockResolvedValue({
+      empty: false,
+      docs: [
+        {
+          id: 'business-id',
+          data: () => ({
+            analytics: { views: 0, clickThroughs: 0, saves: 0 },
+            avgRating: 0,
+          }),
+        },
+      ],
+    });
+
+    // Silence expected error logs in tests (network error tests)
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  it('shows loading state initially', () => {
-    const { getByText } = render(<AnalyticsScreen />);
+  afterEach(() => {
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('shows loading state initially and then loads screen', async () => {
+    const { getByText, findByText } = render(<AnalyticsScreen />);
     expect(getByText('Loading analytics...')).toBeTruthy();
+    expect(await findByText('Business Insights')).toBeTruthy();
   });
 
   it('shows error when user is not authenticated', async () => {
@@ -49,7 +73,7 @@ describe('AnalyticsScreen', () => {
   });
 
   it('shows error when no business is found', async () => {
-    (getDocs as jest.Mock).mockResolvedValue({
+    (getDocs as jest.Mock).mockResolvedValueOnce({
       empty: true,
       docs: [],
     });
@@ -59,7 +83,7 @@ describe('AnalyticsScreen', () => {
   });
 
   it('renders retry button on error', async () => {
-    (getDocs as jest.Mock).mockRejectedValue(new Error('Network error'));
+    (getDocs as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
 
     const { findByText } = render(<AnalyticsScreen />);
     expect(await findByText('Retry')).toBeTruthy();
@@ -72,8 +96,7 @@ describe('AnalyticsScreen', () => {
     const { getByTestId, findByText } = render(<AnalyticsScreen />);
     expect(await findByText('Retry')).toBeTruthy();
 
-    // next call succeeds
-    (getDocs as jest.Mock).mockResolvedValue({
+    (getDocs as jest.Mock).mockResolvedValueOnce({
       empty: false,
       docs: [
         {
@@ -87,13 +110,15 @@ describe('AnalyticsScreen', () => {
     });
 
     fireEvent.press(getByTestId('retry-button'));
-
     expect(await findByText('Business Insights')).toBeTruthy();
   });
 });
 
 describe('AnalyticsScreen - Header', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    authMock.currentUser = { uid: 'test-user-id' };
+
     (getDocs as jest.Mock).mockResolvedValue({
       empty: false,
       docs: [
@@ -106,6 +131,12 @@ describe('AnalyticsScreen - Header', () => {
         },
       ],
     });
+
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    (console.error as jest.Mock).mockRestore?.();
   });
 
   it('renders title', async () => {
@@ -120,19 +151,24 @@ describe('AnalyticsScreen - Header', () => {
   });
 
   it('switches to Custom timeframe', async () => {
-    const { findByText, getByText } = render(<AnalyticsScreen />);
+    const { findByText, getByText, findByTestId } = render(<AnalyticsScreen />);
 
+    // ✅ Wait for screen to load before interacting
     await findByText('Business Insights');
 
-    const customButton = getByText('Custom');
-    fireEvent.press(customButton);
+    fireEvent.press(getByText('Custom'));
 
-    expect(customButton).toBeTruthy();
+    // Custom filters should appear
+    expect(await findByTestId('year-dropdown')).toBeTruthy();
+    expect(await findByTestId('month-dropdown')).toBeTruthy();
   });
 });
 
 describe('AnalyticsScreen - Custom Filters', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    authMock.currentUser = { uid: 'test-user-id' };
+
     (getDocs as jest.Mock).mockResolvedValue({
       empty: false,
       docs: [
@@ -145,6 +181,12 @@ describe('AnalyticsScreen - Custom Filters', () => {
         },
       ],
     });
+
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    (console.error as jest.Mock).mockRestore?.();
   });
 
   it('shows year/month dropdowns when Custom is selected', async () => {
@@ -175,5 +217,27 @@ describe('AnalyticsScreen - Custom Filters', () => {
     fireEvent.press(await findByTestId('month-dropdown'));
 
     expect(await findByText('Select Month')).toBeTruthy();
+  });
+
+  it('renders Summary stat labels', async () => {
+    (getDocs as jest.Mock).mockResolvedValueOnce({
+      empty: false,
+      docs: [
+        {
+          id: 'business-id',
+          data: () => ({
+            analytics: { views: 1, clickThroughs: 2, saves: 3 },
+            avgRating: 4.2,
+          }),
+        },
+      ],
+    });
+
+    const { findByText } = render(<AnalyticsScreen />);
+    expect(await findByText('Summary')).toBeTruthy();
+    expect(await findByText('Profile Views')).toBeTruthy();
+    expect(await findByText('Clicks')).toBeTruthy();
+    expect(await findByText('Favourites')).toBeTruthy();
+    expect(await findByText('Average Rating')).toBeTruthy();
   });
 });
