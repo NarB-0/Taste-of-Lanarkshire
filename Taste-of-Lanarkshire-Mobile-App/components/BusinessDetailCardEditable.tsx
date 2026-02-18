@@ -76,18 +76,20 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   
   const [newCuisine, setNewCuisine] = useState(undefined);
   
-  const businessDefaults = {
-    businessName: business.name,
-    category: business.type,
-    cuisine: business.businessInfo?.cuisine || 'loading...',
-    description: business.businessInfo?.description || 'loading...',
+  function getBusinessDefaults() {
+    return {
+      businessName: business.name,
+      category: business.type,
+      cuisine: business.businessInfo?.cuisine || 'loading...',
+      description: business.businessInfo?.description || 'loading...',
+    }
   };
   
   const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
     resolver: yupResolver(businessDetailCardSchema),
       mode: 'onChange',
       reValidateMode: 'onChange',
-    defaultValues: businessDefaults,
+    defaultValues: getBusinessDefaults(),
   });
   
   useEffect(() => {
@@ -131,6 +133,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
       });
       
       await updateDoc(doc(db, 'businesses', docs[0].id), {name: formData.businessName,});
+      await updateDoc(doc(db, 'businesses', docs[0].id), {type: formData.category,});
+      await updateDoc(doc(db, 'businesses', docs[0].id), {businessInfo: { cuisine: formData.cuisine, description: formData.description }});
       
       // console.log('Business submitted with ID:', businessId);
       toggleVisible();
@@ -179,7 +183,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
               <TouchableOpacity onPress={handleSubmit(onSubmit)}>
                 <Text style={styles.text}>Apply</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => reset(businessDefaults)}>
+              <TouchableOpacity onPress={() => reset(getBusinessDefaults())}>
                 <Text style={styles.text}>Reset</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={toggleVisible}>
@@ -239,10 +243,12 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 
                     if (existing.includes(newItem.toLowerCase())) {
                       setNewCuisine('');
+                      console.log("(same) value: " + value);
                       return;
                     }
 
                     onChange([...value, newItem]);
+                    console.log("value: " + value);
                     setNewCuisine('');
 
                   };
@@ -264,8 +270,10 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                                 console.log("cuisine: " + cuisine);
                                 if (selected) {
                                   onChange(value?.filter(v => v !== cuisine));
+                                  console.log("value: " + value);
                                 } else {
                                   onChange([...value, cuisine]);
+                                  console.log("value: " + value);
                                 }
                               }}
                               style={[styles.chunks, {
