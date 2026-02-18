@@ -51,8 +51,8 @@ export default function AnalyticsScreen() {
   const years = ['all', ...Array.from({ length: 5 }, (_, i) => String(currentYear - i))];
   const months = [
     'all',
-    'January','February','March','April','May','June',
-    'July','August','September','October','November','December',
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
   const generateHistory = (): number[] => {
@@ -203,6 +203,7 @@ export default function AnalyticsScreen() {
             </View>
           </View>
 
+
           {timeFrame === 'custom' && (
             <View style={analyticsStyles.customFiltersWrapper}>
               <View style={analyticsStyles.customFilters}>
@@ -236,6 +237,33 @@ export default function AnalyticsScreen() {
               </View>
             </View>
           )}
+        </View>
+
+
+        <View style={analyticsStyles.section}>
+          <Text style={[styles.text, analyticsStyles.sectionTitle]}>Summary</Text>
+
+          <View style={analyticsStyles.statsGrid}>
+            <View style={[analyticsStyles.statCard, styles.alternate]}>
+              <Text style={[styles.text, analyticsStyles.statLabel]}>Profile Views</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.views.toLocaleString()}</Text>
+            </View>
+
+            <View style={[analyticsStyles.statCard, styles.alternate]}>
+              <Text style={[styles.text, analyticsStyles.statLabel]}>Clicks</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.clicks.toLocaleString()}</Text>
+            </View>
+
+            <View style={[analyticsStyles.statCard, styles.alternate]}>
+              <Text style={[styles.text, analyticsStyles.statLabel]}>Favourites</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.favourites.toLocaleString()}</Text>
+            </View>
+
+            <View style={[analyticsStyles.statCard, styles.alternate]}>
+              <Text style={[styles.text, analyticsStyles.statLabel]}>Average Rating</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.avgRating.toFixed(1)} / 5</Text>
+            </View>
+          </View>
         </View>
       </ScrollView>
 
@@ -338,4 +366,12 @@ const analyticsStyles = StyleSheet.create({
   modalTitle: { fontSize: 18, fontWeight: 'bold', textAlign: 'center', marginBottom: 12 },
   modalScroll: { maxHeight: 400 },
   modalOption: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14 },
+
+  section: { padding: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: '600', marginBottom: 12 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  statCard: { flex: 1, minWidth: '45%', padding: 16, borderRadius: 18 },
+  statLabel: { fontSize: 14, opacity: 0.7, marginBottom: 4 },
+  statValue: { fontSize: 24, fontWeight: 'bold' },
+
 });
