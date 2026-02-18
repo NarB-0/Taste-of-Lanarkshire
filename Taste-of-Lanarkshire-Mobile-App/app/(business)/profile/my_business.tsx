@@ -40,9 +40,7 @@ export default function ProfileScreen() {
 
   const [ email, updateEmail ] = useState('');
   const [ displayName, updateDisplayName ] = useState('');
-  const [ profileImage, updateProfileImage ] = useState(null);
-
-  const [image, setImage] = useState<string | null>(null);
+  const [ profileImage, updateProfileImage ] = useState('');
 
   const pickImage = async () => {
     // No permissions request is necessary for launching the image library.
@@ -67,7 +65,7 @@ export default function ProfileScreen() {
     console.log(result);
 
     if (!result.canceled) {
-      setImage(result.assets[0].uri);
+      updateProfileImage(result.assets[0].uri);
     }
   };
 
@@ -76,7 +74,7 @@ export default function ProfileScreen() {
     const userDoc = await getDoc(doc(db, 'users', user.uid));
     const email = userDoc.data().email || '';
     const displayName = userDoc.data().displayName || '';
-    const profileImage = userDoc.data().profileImage || null;
+    const profileImage = userDoc.data().profileImage || '';
     return {
       email: email,
       displayName: displayName,
@@ -99,10 +97,12 @@ export default function ProfileScreen() {
   interface BusinessOwnerProfileForm {
     displayName: string;
     email: string;
+    profileImage: string;
   }
   const businessOwnerProfileSchema = yup.object({
     displayName: yup.string().required('Name is required'),
     email: yup.string().required('Email is required'),
+    profileImage: yup.string(),
   });
   
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, reset } = useForm<BusinessOwnerProfileForm>({
@@ -111,7 +111,8 @@ export default function ProfileScreen() {
       reValidateMode: 'onChange',
     defaultValues: {
       displayName: displayName,
-      email: email
+      email: email,
+      profileImage: profileImage,
     },
   });
 
@@ -119,19 +120,26 @@ export default function ProfileScreen() {
     if (displayName) {
       setValue("displayName", displayName);
     }
-  }, [displayName, reset])
+  }, [displayName])
 
   useEffect(() => {
     if (email) {
       setValue("email", email);
     }
-  }, [email, reset])
+  }, [email])
+  
+  useEffect(() => {
+    if (profileImage) {
+      setValue("profileImage", profileImage);
+    }
+  }, [profileImage])
 
 
   function onCancel() {
     reset({
       displayName: displayName,
-      email: email
+      email: email,
+      profileImage: profileImage, 
     }
     );
     Alert.alert('Fields Reset');
@@ -141,7 +149,8 @@ export default function ProfileScreen() {
     try {
       if (
         formData.displayName == displayName &&
-        formData.email == email
+        formData.email == email &&
+        formData.profileImage == profileImage
       ){
         Alert.alert('New Info Matches Old', 'Your Profile information has not been updated');
         return;
@@ -161,6 +170,7 @@ export default function ProfileScreen() {
 
       updateDisplayName(formData.displayName);
       updateEmail(formData.email);
+      updateProfileImage(formData.profileImage);
 
       Alert.alert('Info Updated', 'Your profile information has been updated');
     } catch (error) {
@@ -183,7 +193,7 @@ export default function ProfileScreen() {
             underlayColor={color.highlight} 
           >
             <View>
-              {image ? <Image source={{ uri: image }} style={profileStyles.circle} /> : <View style={[ profileStyles.circle, { backgroundColor: color.background_alternate, borderColor: color.highlight, borderWidth: 1 }]}></View>}
+              {profileImage ? <Image source={{ uri: profileImage }} style={profileStyles.circle} /> : <View style={[ profileStyles.circle, { backgroundColor: color.background_alternate, borderColor: color.highlight, borderWidth: 1 }]}></View>}
               <Ionicons name="create-outline" size={16} style={[{position: 'absolute', top: 42, left:42, color: color.foreground_default}]}/>
             </View>
           </TouchableHighlight>
