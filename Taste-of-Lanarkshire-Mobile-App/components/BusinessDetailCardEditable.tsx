@@ -247,7 +247,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 
                   };
 
-                  const allCuisines = [...cuisineOptions.map(c => c.value)];
+                  const customCuisines = value || [];
+                  const allCuisines = [...cuisineOptions.map(c => c.value), ...customCuisines.filter(v => !cuisineOptions.map(c => c.value).includes(v))];
 
                   return (
                     <View style={styles.inputContainer}>
