@@ -12,6 +12,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { Dropdown } from 'react-native-element-dropdown';
 
 import { useState, useEffect } from 'react';
 import { useForm, Controller, reset } from 'react-hook-form';
@@ -31,19 +32,19 @@ import {
 
 import { useAuth } from '@/contexts/AuthContext';
 
-import { getStyle } from '@/constants/styles';
+import { getStyle, getColors } from '@/constants/styles';
 
 interface BusinessDetailCardForm {
   businessName: string;
-//   category: string;
-//   cuisine: string[];
-//   description: string;
+  category: string;
+  cuisine: string[];
+  description: string;
 }
 const businessDetailCardSchema = yup.object({
   businessName: yup.string().required('Business name is required'),
-//   category: yup.string().required('Please select a category'),
-//   cuisine: yup.array().of(yup.string().required()).min(1, 'Select at least one cuisine type').required('Cuisine is required'),
-//   description: yup.string().required('Please enter a short description').max(300, 'Max 300 characters'),
+  category: yup.string().required('Please select a category'),
+  cuisine: yup.array().of(yup.string().required()).min(1, 'Select at least one cuisine type').required('Cuisine is required'),
+  description: yup.string().required('Please enter a short description').max(300, 'Max 300 characters'),
 });
 const categoryOptions = [
   { label: 'Restaurant', value: 'restaurant' },
@@ -69,16 +70,17 @@ const cuisineOptions = [
 
 export default function BusinessDetailCardEditable({business, visible, toggleVisible}) {
   const colorScheme = useColorScheme() ?? 'light';
+  const colors = getColors(colorScheme);
   const styles = getStyle(colorScheme);
   const { logOut } = useAuth();
   
-  const [newCuisine, setNewCuisine] = useState('');
+  const [newCuisine, setNewCuisine] = useState(undefined);
   
   const businessDefaults = {
     businessName: business.name,
-    //       category: business.type,
-    //       cuisine: business.businessInfo.cuisine,
-    //       description: business.businessInfo.description,
+    category: business.type,
+    cuisine: business.businessInfo?.cuisine || 'loading...',
+    description: business.businessInfo?.description || 'loading...',
   };
   
   const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
@@ -184,15 +186,31 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                 <Text style={styles.text}>X</Text>
               </TouchableOpacity>
             </View>
-            <Text style={detailStyles.subtitle}>
-              {business.type ?? 'Restaurant'}
-            </Text>
-            <Text style={detailStyles.subtitle}>
-              {business.avgRating ? ` • ★ ${business.avgRating.toFixed(1)}` : 'No Ratings'}
-            </Text>
-            <Text style={detailStyles.subtitle}>
-              {business.reviewCount ? ` (${business.reviewCount} reviews)` : 'No Reviews'}
-            </Text>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field: { value, onChange } }) => (
+                <View style={styles.inputContainer}>
+                  <Text style={styles.label}>Category</Text>
+                  <Dropdown
+                    data={categoryOptions}
+                    labelField="label"
+                    valueField="value"
+                    value={value}
+                    onChange={item => onChange(item.value)}
+                    placeholder="Select Category"
+                    placeholderStyle={{ color: "#666" }}
+                    style={styles.input}
+                    selectedTextStyle={styles.text}
+                    itemContainerStyle={styles.alternate}
+                    itemTextStyle={styles.text}
+                    activeColor={colors.highlight}
+
+                  />
+                  {errors.category && <Text style={styles.error}>{errors.category.message}</Text>}
+                </View>
+              )}
+            />
 
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Address</Text>
@@ -207,7 +225,77 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Cuisines</Text>
-              <Text style={styles.text}>{business?.businessInfo?.cuisine?.join(', ') ?? '--'}</Text>
+              <Controller
+                control={control}
+                name="cuisine"
+                render={({ field: { value, onChange } }) => {
+
+                  const handleAddCuisine = () => {
+                    const newItem = newCuisine.trim();
+
+                    if (!newItem) return;
+
+                    const existing = value.map(v => v.toLowerCase());
+
+                    if (existing.includes(newItem.toLowerCase())) {
+                      setNewCuisine('');
+                      return;
+                    }
+
+                    onChange([...value, newItem]);
+                    setNewCuisine('');
+
+                  };
+
+                  const allCuisines = [...cuisineOptions.map(c => c.value)];
+
+                  return (
+                    <View style={styles.inputContainer}>
+                      <Text style={styles.label}>Cuisine Types</Text>
+
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+                        {allCuisines.map((cuisine, index) => {
+                          const selected = value?.includes(cuisine);
+                          return (
+                            <TouchableOpacity
+                              key={`${cuisine}-${index}`}
+                              onPress={() => {
+                                console.log("cuisine: " + cuisine);
+                                if (selected) {
+                                  onChange(value?.filter(v => v !== cuisine));
+                                } else {
+                                  onChange([...value, cuisine]);
+                                }
+                              }}
+                              style={[styles.chunks, {
+                                borderColor: selected ? colors.foreground_default : colors.border_input,
+                                backgroundColor: selected ? colors.highlight : colors.background_input,
+                              }]}
+                            >
+                              <Text style={styles.text}>{cuisine}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+
+                      <View style={[styles.inputContainer, { flexDirection: 'row', marginTop: 8, marginRight: 8 }]}>
+                        <TextInput
+                          style={[styles.input, { flex: 1 }]}
+                          placeholder="Add new cuisine type"
+                          placeholderTextColor="#666"
+                          value={newCuisine}
+                          onChangeText={setNewCuisine}
+                        />
+                        <TouchableOpacity onPress={handleAddCuisine} style={styles.addButton} >
+                          <Text style={styles.text}>Add</Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      {errors.cuisine && <Text style={styles.error}>{errors.cuisine.message}</Text>}
+                    </View>
+                  );
+                }}
+              />
             </View>
 
             <View style={styles.card}>
