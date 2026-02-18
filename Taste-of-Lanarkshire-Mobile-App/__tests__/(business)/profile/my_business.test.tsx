@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
+import { render, waitFor, fireEvent, act, userEvent } from '@testing-library/react-native';
 import BusinessProfileScreen from '@/app/(business)/profile/my_business';
-import { getDocs, getDoc } from 'firebase/firestore';
+import { getDocs, getDoc, updateDoc } from 'firebase/firestore';
+import { Alert } from 'react-native';
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
@@ -10,6 +11,7 @@ jest.mock('firebase/firestore', () => ({
   doc: jest.fn(),
   query: jest.fn((collectionRef, ...queries) => ({ collectionRef, queries })),
   where: jest.fn((field, operator, value) => ({ field, operator, value })),
+  updateDoc: jest.fn(),
 }));
 
 jest.mock('@/config/firebase', () => ({
@@ -18,12 +20,11 @@ jest.mock('@/config/firebase', () => ({
 
 jest.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    user: { uid: '123' },
+    user: { },
   }),
 }));
 
 describe('Business Profile', () => {
-  
     (getDoc as jest.Mock).mockResolvedValue({
       exists: () => true,
       data: () => ({
@@ -43,5 +44,22 @@ describe('Business Profile', () => {
       const { findByDisplayValue } = render(<BusinessProfileScreen/>);
 
       expect(await findByDisplayValue('shoulddisplay@gmail.com')).toBeTruthy();
+    })
+
+    it('Reverts updated fields, displays alert when cancel is pressed', async () => {
+      const alertSpy = jest.spyOn(Alert, 'alert');
+      
+      const { findByText, findByRole, findByDisplayValue, queryByDisplayValue } = render(<BusinessProfileScreen/>);
+      const nameInput = await findByDisplayValue("shoulddisplay");
+      const button = await findByText("Cancel");
+
+      fireEvent.changeText(nameInput, 'changed')
+
+      expect(queryByDisplayValue('shoulddisplay')).toBeNull();
+
+      fireEvent.press(button);
+
+      expect(alertSpy).toHaveBeenCalledWith('Fields Reset');
+      expect(await findByDisplayValue('shoulddisplay')).toBeTruthy();
     })
 })
