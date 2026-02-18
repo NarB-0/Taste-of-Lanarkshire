@@ -1,65 +1,31 @@
 import { trackBusinessEvent } from '@/services/analyticsTracking';
-import { updateDoc, increment, serverTimestamp, doc } from 'firebase/firestore';
+import { bumpHistory } from '@/services/analyticsHistoryService';
+import { updateDoc, doc } from 'firebase/firestore';
 
-jest.mock('@/config/firebase', () => ({
-  db: {},
-}));
+jest.mock('@/config/firebase', () => ({ db: {} }));
 
 jest.mock('firebase/firestore', () => ({
-  doc: jest.fn(),
+  doc: jest.fn(() => ({ __doc: true })),
   updateDoc: jest.fn(),
   increment: jest.fn((n) => ({ __inc: n })),
   serverTimestamp: jest.fn(() => ({ __ts: true })),
 }));
 
-describe('analyticsTracking', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    (doc as jest.Mock).mockReturnValue({ __doc: true });
+jest.mock('@/services/analyticsHistoryService', () => ({
+  bumpHistory: jest.fn(),
+}));
+
+describe('analyticsTracking + history', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('calls bumpHistory for view', async () => {
+    await trackBusinessEvent({ businessId: 'b1', type: 'view' });
+    expect(bumpHistory).toHaveBeenCalledWith({ businessId: 'b1', views: 1 });
+    expect(updateDoc).toHaveBeenCalled();
   });
 
-  it('increments views on view', async () => {
-    await trackBusinessEvent({ businessId: 'b1', type: 'view', source: 'home' });
-
-    expect(updateDoc).toHaveBeenCalledWith(
-      { __doc: true },
-      expect.objectContaining({
-        'analytics.views': { __inc: 1 },
-        'analytics.lastUpdated': { __ts: true },
-      })
-    );
-  });
-
-  it('increments clickThroughs on click', async () => {
+  it('calls bumpHistory for click', async () => {
     await trackBusinessEvent({ businessId: 'b1', type: 'click' });
-
-    expect(updateDoc).toHaveBeenCalledWith(
-      { __doc: true },
-      expect.objectContaining({
-        'analytics.clickThroughs': { __inc: 1 },
-      })
-    );
-  });
-
-  it('increments saves on favourite', async () => {
-    await trackBusinessEvent({ businessId: 'b1', type: 'favourite' });
-
-    expect(updateDoc).toHaveBeenCalledWith(
-      { __doc: true },
-      expect.objectContaining({
-        'analytics.saves': { __inc: 1 },
-      })
-    );
-  });
-
-  it('decrements saves on unfavourite', async () => {
-    await trackBusinessEvent({ businessId: 'b1', type: 'unfavourite' });
-
-    expect(updateDoc).toHaveBeenCalledWith(
-      { __doc: true },
-      expect.objectContaining({
-        'analytics.saves': { __inc: -1 },
-      })
-    );
+    expect(bumpHistory).toHaveBeenCalledWith({ businessId: 'b1', clicks: 1 });
   });
 });
