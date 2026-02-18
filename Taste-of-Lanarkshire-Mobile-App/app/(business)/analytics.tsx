@@ -8,8 +8,10 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LineChart } from 'react-native-chart-kit';
 import { getStyle } from '@/constants/styles';
 import { fetchBusinessTotals } from '@/services/analyticsService';
 
@@ -28,6 +30,19 @@ interface CustomDateFilter {
   month: string;
 }
 
+// Helper function to generate chart labels
+const getChartLabels = (timeFrame: TimeFrame) => {
+  if (timeFrame === 'last7days') {
+    const today = new Date();
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(today);
+      date.setDate(date.getDate() - (6 - i));
+      return date.getDate().toString();
+    });
+  }
+  return ['1', '5', '10', '15', '20', '25', '30'];
+};
+
 export default function AnalyticsScreen() {
   const styles = getStyle(useColorScheme());
   const isDark = useColorScheme() === 'dark';
@@ -45,6 +60,7 @@ export default function AnalyticsScreen() {
 
   const [yearModalVisible, setYearModalVisible] = useState(false);
   const [monthModalVisible, setMonthModalVisible] = useState(false);
+  const [chartExpanded, setChartExpanded] = useState(false);
 
   const currentYear = new Date().getFullYear();
   const years = ['all', ...Array.from({ length: 5 }, (_, i) => String(currentYear - i))];
@@ -218,6 +234,7 @@ export default function AnalyticsScreen() {
           )}
         </View>
 
+        {/* Summary Section */}
         <View style={analyticsStyles.section}>
           <Text style={[styles.text, analyticsStyles.sectionTitle]}>Summary</Text>
 
@@ -241,6 +258,58 @@ export default function AnalyticsScreen() {
               <Text style={[styles.text, analyticsStyles.statLabel]}>Average Rating</Text>
               <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.avgRating.toFixed(1)} / 5</Text>
             </View>
+          </View>
+        </View>
+
+        <View style={analyticsStyles.section}>
+          <View style={analyticsStyles.chartHeader}>
+            <Text style={[styles.text, analyticsStyles.sectionTitle]}>Engagement</Text>
+            <TouchableOpacity onPress={() => setChartExpanded(true)}>
+              <Ionicons name="expand-outline" size={24} color="#2563eb" />
+            </TouchableOpacity>
+          </View>
+          
+          <View style={[analyticsStyles.chartContainer, styles.alternate]}>
+            <Text style={[styles.text, analyticsStyles.chartLabel]}>Profile Views</Text>
+            <Text style={[styles.text, analyticsStyles.chartSubLabel]}>
+              {analytics.views.toLocaleString()}
+            </Text>
+            <Text style={analyticsStyles.chartChange}>
+              {timeFrame === 'last7days' ? 'Last 7 Days' : 'Custom Period'} +12%
+            </Text>
+            
+            {analytics.viewsHistory && (
+              <LineChart
+                data={{
+                  labels: getChartLabels(timeFrame),
+                  datasets: [{ data: analytics.viewsHistory }],
+                }}
+                width={Dimensions.get('window').width - 60}
+                height={180}
+                chartConfig={{
+                  backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                  backgroundGradientFrom: isDark ? '#1f2937' : '#ffffff',
+                  backgroundGradientTo: isDark ? '#1f2937' : '#ffffff',
+                  decimalPlaces: 0,
+                  color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
+                  labelColor: (opacity = 1) => 
+                    isDark ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
+                  style: { borderRadius: 16 },
+                  propsForBackgroundLines: {
+                    strokeDasharray: '',
+                    stroke: isDark ? '#374151' : '#e5e7eb',
+                  },
+                  propsForDots: {
+                    r: '0',
+                  },
+                }}
+                bezier
+                style={analyticsStyles.chart}
+                withInnerLines={true}
+                withOuterLines={false}
+                withVerticalLines={false}
+              />
+            )}
           </View>
         </View>
       </ScrollView>
@@ -351,4 +420,34 @@ const analyticsStyles = StyleSheet.create({
   statCard: { flex: 1, minWidth: '45%', padding: 16, borderRadius: 18 },
   statLabel: { fontSize: 14, opacity: 0.7, marginBottom: 4 },
   statValue: { fontSize: 24, fontWeight: 'bold' },
+
+  chartHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  chartContainer: {
+    padding: 16,
+    borderRadius: 18,
+    alignItems: 'center',
+  },
+  chartLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  chartSubLabel: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginVertical: 4,
+  },
+  chartChange: {
+    fontSize: 14,
+    color: '#059669',
+    marginBottom: 16,
+  },
+  chart: {
+    marginVertical: 8,
+    borderRadius: 16,
+  },
 });
