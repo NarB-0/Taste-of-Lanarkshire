@@ -10,9 +10,8 @@ import {
   Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db, auth } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
+import { fetchBusinessTotals } from '@/services/analyticsService';
 
 interface BusinessAnalytics {
   views: number;
@@ -75,33 +74,14 @@ export default function AnalyticsScreen() {
       setLoading(true);
       setError(null);
 
-      const userId = auth.currentUser?.uid;
-      if (!userId) {
-        setError('Not authenticated');
-        return;
-      }
-
-      const businessesQuery = query(
-        collection(db, 'businesses'),
-        where('ownerId', '==', userId)
-      );
-
-      const businessesSnapshot = await getDocs(businessesQuery);
-
-      if (businessesSnapshot.empty) {
-        setError('No business found for this account. Please register a business first.');
-        return;
-      }
-
-      const businessDoc = businessesSnapshot.docs[0];
-      const businessData = businessDoc.data();
+      const totals = await fetchBusinessTotals();
 
       setAnalytics({
-        views: businessData.analytics?.views || 0,
-        clicks: businessData.analytics?.clickThroughs || 0,
-        favourites: businessData.analytics?.saves || 0,
-        avgRating: businessData.avgRating || 0,
-        viewsHistory: generateHistory(),
+        views: totals.views,
+        clicks: totals.clicks,
+        favourites: totals.favourites,
+        avgRating: totals.avgRating,
+        viewsHistory: generateHistory(), // still mock history for now
       });
     } catch (err: any) {
       console.error('Error loading analytics:', err);
@@ -203,7 +183,6 @@ export default function AnalyticsScreen() {
             </View>
           </View>
 
-
           {timeFrame === 'custom' && (
             <View style={analyticsStyles.customFiltersWrapper}>
               <View style={analyticsStyles.customFilters}>
@@ -238,7 +217,6 @@ export default function AnalyticsScreen() {
             </View>
           )}
         </View>
-
 
         <View style={analyticsStyles.section}>
           <Text style={[styles.text, analyticsStyles.sectionTitle]}>Summary</Text>
@@ -352,7 +330,7 @@ const analyticsStyles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 18, // more radius
+    borderRadius: 18,
   },
   dropdownText: { fontSize: 14 },
 
@@ -373,5 +351,4 @@ const analyticsStyles = StyleSheet.create({
   statCard: { flex: 1, minWidth: '45%', padding: 16, borderRadius: 18 },
   statLabel: { fontSize: 14, opacity: 0.7, marginBottom: 4 },
   statValue: { fontSize: 24, fontWeight: 'bold' },
-
 });
