@@ -49,17 +49,21 @@ describe('Business Profile', () => {
     it('Reverts updated fields, displays alert when cancel is pressed', async () => {
       const alertSpy = jest.spyOn(Alert, 'alert');
       
-      const { findByText, findByRole, findByDisplayValue, queryByDisplayValue } = render(<BusinessProfileScreen/>);
+      const { findByText, findByDisplayValue, queryByDisplayValue } = render(<BusinessProfileScreen/>);
       const nameInput = await findByDisplayValue("shoulddisplay");
+      const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
       const button = await findByText("Cancel");
 
       fireEvent.changeText(nameInput, 'changed')
+      fireEvent.changeText(emailInput, 'changed')
 
       expect(queryByDisplayValue('shoulddisplay')).toBeNull();
+      expect(queryByDisplayValue('shoulddisplay@gmail.com')).toBeNull();
 
       fireEvent.press(button);
 
       expect(alertSpy).toHaveBeenCalledWith('Fields Reset');
       expect(await findByDisplayValue('shoulddisplay')).toBeTruthy();
+      expect(await findByDisplayValue('shoulddisplay@gmail.com')).toBeTruthy();
     })
 })
