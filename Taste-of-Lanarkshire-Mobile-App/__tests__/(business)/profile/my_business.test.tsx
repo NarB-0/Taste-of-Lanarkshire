@@ -97,4 +97,66 @@ describe('Business Profile', () => {
       expect.anything(),
     );
   });
+
+  it('Displays error dialog if updated fields match original', async () => {
+    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
+    const nameInput = await findByDisplayValue("shoulddisplay");
+    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+
+    const button = await findByText("Save Changes");
+
+    fireEvent.press(button);
+
+    //wait for update because handleSubmit blocks alert popup if called before fields render fully
+    await waitFor(() => {
+      expect(alertSpy).not.toHaveBeenCalled();
+    })
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Are You Sure?',
+      'Your profile information will be updated',
+      expect.anything(),
+    );
+
+    const proceedButton = alertSpy.mock.calls[0][2].find((button) => button.text == "Proceed");
+
+    proceedButton.onPress();
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      'New Info Matches Old',
+      'Your Profile information has not been updated'
+    );
+  });
+
+  it('Doesn\'t display error if updated fields don\'t match original', async () => {
+    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
+    const nameInput = await findByDisplayValue("shoulddisplay");
+    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+    
+    fireEvent.changeText(nameInput, 'changed')
+
+    const button = await findByText("Save Changes");
+
+    fireEvent.press(button);
+
+    //wait for update because handleSubmit blocks alert popup if called before fields render fully
+    await waitFor(() => {
+      expect(alertSpy).not.toHaveBeenCalled();
+    })
+
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Are You Sure?',
+      'Your profile information will be updated',
+      expect.anything(),
+    );
+
+    const proceedButton = alertSpy.mock.calls[0][2].find((button) => button.text == "Proceed");
+
+    proceedButton.onPress();
+
+    expect(alertSpy).not.toHaveBeenCalledWith(
+      'New Info Matches Old',
+      'Your Profile information has not been updated'
+    );
+  });
 })
