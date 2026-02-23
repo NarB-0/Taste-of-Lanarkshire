@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle } from '@/constants/styles.js';
+import { getStyle } from '@/constants/styles.ts';
 
 export default function SignUpScreen() {
   const [email, setEmail] = useState('');
