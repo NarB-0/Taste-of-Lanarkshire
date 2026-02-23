@@ -14,9 +14,8 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <Ionicons name="chevron-back" size={35} color="white" onPress={() => {router.back();}} />
       <View style={[profileStyles.bubble, styles.alternate]}>
-        <Text style={styles.text}>About App</Text>
+        <Text style={styles.text}>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Cras lectus nulla, sodales ultricies eleifend eu, ornare eget arcu. Curabitur rutrum libero ut lobortis tempor. Suspendisse elit mi, suscipit sit amet tellus non, vehicula tincidunt leo. Cras auctor sodales consectetur. Aliquam vel ligula commodo, commodo purus in, vulputate enim. Nam ipsum urna, venenatis vel vulputate ut, tincidunt quis arcu. Etiam eget aliquam dolor. Sed porta, metus at molestie feugiat, purus tellus rutrum nisi, a faucibus sem sapien at leo.</Text>
       </View>
     </View>
   );
