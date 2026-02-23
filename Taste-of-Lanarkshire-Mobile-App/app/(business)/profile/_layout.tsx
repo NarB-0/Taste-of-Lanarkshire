@@ -4,9 +4,7 @@ import React from 'react';
 import { ActivityIndicator, Image, useColorScheme, View } from 'react-native';
 import { getStyle, getHeaderTintColor } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
-import { LogoImageCropped } from '@/components/logo_image_cropped';
 import {HeaderCropped} from '@/components/headerCropped'
-import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function Layout() {
   const scheme = useColorScheme() ?? 'dark'

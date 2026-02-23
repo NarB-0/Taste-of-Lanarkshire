@@ -60,9 +60,8 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[profileStyles.bubble, styles.alternate]}>
-
-        <HighlightButtonIcon press={() => router.push("/profile/support")} icon={<Feather name="bell" size={24} style={[styles.contrast]} />} text="Help & Support"/>
-        <HighlightButtonIcon press={() => router.push("/profile/about")} icon={<Feather name="help-circle" size={24} style={[styles.contrast]} />} text="About App"/>
+        <HighlightButtonIcon press={() => router.push("/support")} icon={<Feather name="bell" size={24} style={[styles.contrast]} />} text="Help & Support"/>
+        <HighlightButtonIcon press={() => router.push("/about")} icon={<Feather name="help-circle" size={24} style={[styles.contrast]} />} text="About App"/>
 
       </View>
     </View>
