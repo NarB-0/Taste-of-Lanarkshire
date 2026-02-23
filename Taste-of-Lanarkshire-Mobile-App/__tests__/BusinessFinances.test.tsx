@@ -1,5 +1,7 @@
 import React from 'react';
 import { render, act } from '@testing-library/react-native';
+import TabTwoScreen from '@/app/(business)/finances.tsx';
+import getBusinessData from '@/helpers/finances-helper'
 // Use a mock to disable the firebase imports so that they don't immediately throw errors
 jest.mock('@/config/firebase.ts', () => {
     return {
@@ -9,8 +11,6 @@ jest.mock('@/config/firebase.ts', () => {
         }))
     };
 });
-import TabTwoScreen from '@/app/(business)/finances.tsx';
-import getBusinessData from '@/helpers/finances-helper'
 jest.mock('@/helpers/finances-helper');
 
 describe('BusinessFinances', () => {
