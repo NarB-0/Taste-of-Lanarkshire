@@ -1,4 +1,4 @@
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 
 export type BusinessTotals = {
@@ -39,4 +39,32 @@ export async function fetchBusinessTotals(userId?: string): Promise<BusinessTota
     favourites: data.analytics?.saves ?? 0,
     avgRating: data.avgRating ?? 0,
   };
+}
+
+export async function fetchViewsHistory(params: {
+  businessId: string;
+  timeFrame: 'last7days' | 'custom';
+}): Promise<number[]> {
+  const { businessId, timeFrame } = params;
+
+  if (timeFrame === 'last7days') {
+    const q = query(
+      collection(db, 'businesses', businessId, 'analytics_daily'),
+      orderBy('updatedAt', 'desc'),
+      limit(7)
+    );
+    const snap = await getDocs(q);
+
+    const arr = snap.docs.map((d) => (d.data() as any).views ?? 0).reverse();
+    return arr.length ? arr : Array(7).fill(0);
+  }
+
+  const q = query(
+    collection(db, 'businesses', businessId, 'analytics_weekly'),
+    orderBy('updatedAt', 'desc'),
+    limit(30)
+  );
+  const snap = await getDocs(q);
+  const arr = snap.docs.map((d) => (d.data() as any).views ?? 0).reverse();
+  return arr.length ? arr : Array(7).fill(0);
 }

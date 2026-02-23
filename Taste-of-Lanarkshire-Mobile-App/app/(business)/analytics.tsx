@@ -8,6 +8,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
+  TouchableWithoutFeedback,
   Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -34,13 +35,18 @@ interface CustomDateFilter {
 const getChartLabels = (timeFrame: TimeFrame) => {
   if (timeFrame === 'last7days') {
     const today = new Date();
-    return Array.from({ length: 7 }, (_, i) => {
+    const labels = Array.from({ length: 7 }, (_, i) => {
       const date = new Date(today);
       date.setDate(date.getDate() - (6 - i));
       return date.getDate().toString();
     });
+    return labels.map((l, idx) => ([0, 2, 4, 6].includes(idx) ? l : ''));
   }
-  return ['1', '5', '10', '15', '20', '25', '30'];
+
+  return Array.from({ length: 30 }, (_, i) => {
+    const day = i + 1;
+    return [0, 4, 9, 14, 19, 24, 29].includes(i) ? String(day) : '';
+  });
 };
 
 export default function AnalyticsScreen() {
@@ -264,11 +270,11 @@ export default function AnalyticsScreen() {
         <View style={analyticsStyles.section}>
           <View style={analyticsStyles.chartHeader}>
             <Text style={[styles.text, analyticsStyles.sectionTitle]}>Engagement</Text>
-            <TouchableOpacity onPress={() => setChartExpanded(true)}>
+            <TouchableOpacity testID="expand-chart" onPress={() => setChartExpanded(true)}>
               <Ionicons name="expand-outline" size={24} color="#2563eb" />
             </TouchableOpacity>
           </View>
-          
+
           <View style={[analyticsStyles.chartContainer, styles.alternate]}>
             <Text style={[styles.text, analyticsStyles.chartLabel]}>Profile Views</Text>
             <Text style={[styles.text, analyticsStyles.chartSubLabel]}>
@@ -277,14 +283,14 @@ export default function AnalyticsScreen() {
             <Text style={analyticsStyles.chartChange}>
               {timeFrame === 'last7days' ? 'Last 7 Days' : 'Custom Period'} +12%
             </Text>
-            
+
             {analytics.viewsHistory && (
               <LineChart
                 data={{
                   labels: getChartLabels(timeFrame),
                   datasets: [{ data: analytics.viewsHistory }],
                 }}
-                width={Dimensions.get('window').width - 60}
+                width={Dimensions.get('window').width - 90}
                 height={180}
                 chartConfig={{
                   backgroundColor: isDark ? '#1f2937' : '#ffffff',
@@ -292,7 +298,7 @@ export default function AnalyticsScreen() {
                   backgroundGradientTo: isDark ? '#1f2937' : '#ffffff',
                   decimalPlaces: 0,
                   color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
-                  labelColor: (opacity = 1) => 
+                  labelColor: (opacity = 1) =>
                     isDark ? `rgba(255, 255, 255, ${opacity})` : `rgba(0, 0, 0, ${opacity})`,
                   style: { borderRadius: 16 },
                   propsForBackgroundLines: {
@@ -370,6 +376,80 @@ export default function AnalyticsScreen() {
             </ScrollView>
           </View>
         </TouchableOpacity>
+      </Modal>
+      {/* Expanded Chart Modal */}
+      <Modal
+        visible={chartExpanded}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setChartExpanded(false)}
+      >
+        <View style={analyticsStyles.modalOverlay}>
+          <TouchableWithoutFeedback onPress={() => setChartExpanded(false)}>
+            <View style={StyleSheet.absoluteFillObject} />
+          </TouchableWithoutFeedback>
+
+          <View
+            style={[
+              analyticsStyles.expandedModalContent,
+              { backgroundColor: isDark ? '#1f2937' : '#ffffff' },
+            ]}
+          >
+            <Text style={[styles.text, analyticsStyles.modalTitle]}>
+              Profile Views (Expanded)
+            </Text>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator
+              contentContainerStyle={analyticsStyles.expandedChartScrollContent}
+              scrollEnabled
+            >
+              <View pointerEvents="none">
+                {analytics?.viewsHistory && (
+                  <LineChart
+                    data={{
+                      labels: getChartLabels(timeFrame),
+                      datasets: [{ data: analytics.viewsHistory }],
+                    }}
+                    width={900}
+                    height={280}
+                    chartConfig={{
+                      backgroundColor: isDark ? '#1f2937' : '#ffffff',
+                      backgroundGradientFrom: isDark ? '#1f2937' : '#ffffff',
+                      backgroundGradientTo: isDark ? '#1f2937' : '#ffffff',
+                      decimalPlaces: 0,
+                      color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
+                      labelColor: (opacity = 1) =>
+                        isDark
+                          ? `rgba(255, 255, 255, ${opacity})`
+                          : `rgba(0, 0, 0, ${opacity})`,
+                      style: { borderRadius: 16 },
+                      propsForBackgroundLines: {
+                        strokeDasharray: '',
+                        stroke: isDark ? '#374151' : '#e5e7eb',
+                      },
+                      propsForDots: { r: '0' },
+                    }}
+                    bezier
+                    style={analyticsStyles.chart}
+                    withInnerLines
+                    withOuterLines={false}
+                    withVerticalLines={true}
+                  />
+                )}
+              </View>
+            </ScrollView>
+
+            <TouchableOpacity
+              testID="close-expanded-chart"
+              style={[analyticsStyles.retryButton, { marginTop: 12, alignSelf: 'center' }]}
+              onPress={() => setChartExpanded(false)}
+            >
+              <Text style={[styles.text, { color: '#ffffff' }]}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
     </>
   );
@@ -449,5 +529,18 @@ const analyticsStyles = StyleSheet.create({
   chart: {
     marginVertical: 8,
     borderRadius: 16,
+  },
+
+  expandedModalContent: {
+    width: '95%',
+    maxHeight: '85%',
+    borderRadius: 18,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+  },
+
+  expandedChartScrollContent: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
   },
 });

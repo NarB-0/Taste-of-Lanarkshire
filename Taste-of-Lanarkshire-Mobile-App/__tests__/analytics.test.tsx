@@ -235,4 +235,22 @@ describe('AnalyticsScreen - Engagement Chart', () => {
       expect(await findByText('Engagement')).toBeTruthy();
     });
   });
+
+  it('opens and closes expanded chart modal', async () => {
+  (fetchBusinessTotals as jest.Mock).mockResolvedValueOnce({
+    businessId: 'business-id',
+    views: 10,
+    clicks: 2,
+    favourites: 1,
+    avgRating: 4.0,
+  });
+
+  const { findByText, getByTestId } = render(<AnalyticsScreen />);
+  await findByText('Engagement');
+
+  fireEvent.press(getByTestId('expand-chart'));
+  expect(await findByText('Profile Views (Expanded)')).toBeTruthy();
+
+  fireEvent.press(getByTestId('close-expanded-chart'));
+});
 });
