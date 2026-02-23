@@ -1,18 +1,30 @@
-/**
- * Customer Profile Screen
- * 
- * Shows user profile information and allows logout.
- */
-
 import { StyleSheet, Text, TextInput, useColorScheme, View, TouchableOpacity, Alert, Image, TouchableHighlight } from 'react-native';
 import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getColors, getStyle } from '@/constants/styles';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { doc, getDoc } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  updateDoc,
+  query,
+  where,
+  documentId,
+  getDoc,
+} from 'firebase/firestore';
 import { auth, db } from '@/config/firebase';
 import * as ImagePicker from 'expo-image-picker';
+
+import { useForm, Controller } from 'react-hook-form';
+
+import * as yup from 'yup';
+import { yupResolver } from '@hookform/resolvers/yup';
+
+const shortenText = (text, len) => {
+  return (text != null) ? (text.substring(0,len)+(text.length > len ? "..." : "")) : "";
+}
 
 
 export default function ProfileScreen() {
@@ -20,12 +32,10 @@ export default function ProfileScreen() {
   const styles = getStyle(useColorScheme() ?? 'light');
   const color = getColors(useColorScheme() ?? 'light');
 
-  const [ userData, updateUserData ] = useState([]);
   const [ email, updateEmail ] = useState('');
   const [ displayName, updateDisplayName ] = useState('');
-  const [ profileImage, updateProfileImage ] = useState(null);
-
-  const [image, setImage] = useState<string | null>(null);
+  const [ profileImage, updateProfileImage ] = useState('');
+  const [ origProfileImg, updateOrigProfileImage ] = useState('');
 
   const pickImage = async () => {
     // No permissions request is necessary for launching the image library.
@@ -50,13 +60,38 @@ export default function ProfileScreen() {
     console.log(result);
 
     if (!result.canceled) {
-      setImage(result.assets[0].uri);
+      updateProfileImage(result.assets[0].uri);
     }
   };
 
-  const shortenText = (text, len) => {
-    return (text != null) ? (text.substring(0,len)+(text.length > len ? "..." : "")) : "";
-  }
+  async function uploadToCloudinary(image: string) {
+    if (!image) return null;
+
+    try {
+      const data = new FormData();
+      data.append("file", {
+        uri: image,
+        type: "image/jpeg",
+        name: "upload.jpg",
+      } as any);
+      data.append("upload_preset", "TateofLanarkshire-image");
+      data.append("cloud_name", "dnoetonhp");
+
+      const res = await fetch(
+        "https://api.cloudinary.com/v1_1/dnoetonhp/image/upload",
+        { method: "POST", body: data }
+      );
+
+      const result = await res.json();
+      console.log("Upload success");
+      return result.secure_url;
+
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Image Upload failed"); 
+      return null;
+    } 
+  };
 
 
   const getUserData = async () => {
@@ -64,7 +99,7 @@ export default function ProfileScreen() {
     const userDoc = await getDoc(doc(db, 'users', user.uid));
     const email = userDoc.data().email || '';
     const displayName = userDoc.data().displayName || '';
-    const profileImage = userDoc.data().profileImage || null;
+    const profileImage = userDoc.data().profileImage || '';
     return {
       email: email,
       displayName: displayName,
@@ -75,30 +110,111 @@ export default function ProfileScreen() {
   useEffect(() => {
     getUserData()
     .then(data => {
-      updateUserData(data);
       updateEmail(data.email);
       updateDisplayName(data.displayName);
       updateProfileImage(data.profileImage);
+      updateOrigProfileImage(data.profileImage);
     })
     .catch(error => {
-      console.error("error");
+      console.error(error);
     });
   }, [])
 
-  const handleUpdate = async () => {
-    console.log("Display Name:", displayName, "| Email:", email);
-    console.warn("Profile update method not implemented, database unchanged")
+  interface UserProfileForm {
+    displayName: string;
+    email: string;
+  }
+  const UserProfileSchema = yup.object({
+    displayName: yup.string().required('Name is required'),
+    email: yup.string().required('Email is required'),
+  });
+  
+  const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, reset } = useForm<UserProfileForm>({
+    resolver: yupResolver(UserProfileSchema),
+      mode: 'onChange',
+      reValidateMode: 'onChange',
+    defaultValues: {
+      displayName: displayName,
+      email: email,
+    },
+  });
+
+  useEffect(() => {
+    if (displayName) {
+      setValue("displayName", displayName);
+    }
+  }, [displayName])
+
+  useEffect(() => {
+    if (email) {
+      setValue("email", email);
+    }
+  }, [email])
+
+  function onClear() {
+    updateProfileImage('');
+    
+    Alert.alert('Image Cleared', 'Press cancel to undo change');
   }
 
+  function onCancel() {
+    reset({
+      displayName: displayName,
+      email: email,
+    });
+    updateProfileImage(origProfileImg);
+    
+    Alert.alert('Fields Reset');
+  }
+
+  const onSubmit = async (formData: UserProfileForm) => {
+    try {
+      if (
+        formData.displayName == displayName &&
+        formData.email == email &&
+        origProfileImg == profileImage
+      ){
+        Alert.alert('New Info Matches Old', 'Your Profile information has not been updated');
+        return;
+      }
+
+      if (!user) return [];
+      const q = query(collection(db, 'users'), where(documentId(), '==', user.uid));
+      const snapshot = await getDocs(q);
+      let docs = snapshot.docs.map(doc => {
+        return doc;
+      });
+      
+      await updateDoc(doc(db, 'users', docs[0].id), {
+        displayName: formData.displayName,
+        email: formData.email,
+      });
+
+      if (origProfileImg != profileImage) {
+        let URL = await uploadToCloudinary(profileImage);
+        await updateDoc(doc(db, 'users', docs[0].id), {
+          profileImage: URL,
+        });
+      }
+      
+
+      updateDisplayName(formData.displayName);
+      updateEmail(formData.email);
+
+      Alert.alert('Info Updated', 'Your profile information has been updated');
+    } catch (error) {
+      console.error('Error submitting data:', error);
+      Alert.alert('Error', 'There was a problem submitting your data. Please try again');
+    }
+  };
 
 
   return (
     <View style={styles.container}>
-      <Ionicons name="chevron-back" size={35} color="white" onPress={() => {router.back();}} />
       
       <View style={[profileStyles.field, {borderBottomWidth: 1,borderColor: "grey", }]}>
 
-        <View style={[styles.inputContainer, {flexDirection: 'row', alignContent: 'space-evenly', maxWidth: 200}]}>
+        <View style={[{flexDirection: 'row', alignContent: 'space-evenly', maxWidth: 200}]}>
           <TouchableHighlight
             onPress={() => pickImage()}
             style={profileStyles.circle}
@@ -106,59 +222,101 @@ export default function ProfileScreen() {
             underlayColor={color.highlight} 
           >
             <View>
-              {image ? <Image source={{ uri: image }} style={profileStyles.circle} /> : <View style={[ profileStyles.circle, { backgroundColor: color.background_alternate, borderColor: color.highlight, borderWidth: 1 }]}></View>}
+              {profileImage ? <Image source={{ uri: profileImage }} style={profileStyles.circle} /> : <View style={[ profileStyles.circle, { backgroundColor: color.background_alternate, borderColor: color.highlight, borderWidth: 1 }]}></View>}
               <Ionicons name="create-outline" size={16} style={[{position: 'absolute', top: 42, left:42, color: color.foreground_default}]}/>
             </View>
           </TouchableHighlight>
           <View style={{alignSelf: 'center', marginLeft: 10}}>
-            <Text style={[styles.text, {marginBottom: 3}]}>{shortenText(userData.displayName, 20)}</Text>
-            <Text style={[styles.text, {marginTop: 3}]}>{shortenText(userData.email, 20)}</Text>
+            <Text style={[styles.text, {marginBottom: 3}]}>{shortenText(displayName, 20)}</Text>
+            <Text style={[styles.text, {marginTop: 3}]}>{shortenText(email, 20)}</Text>
+          </View>
+          <View style={{alignSelf: 'center', marginLeft: 10}}>
+            <TouchableOpacity
+              style={[{maxWidth: 65}, styles.button]}
+              onPress={onClear}
+            >
+              <Text style={[styles.buttonText, {textAlign: 'center', fontSize: 11}]}>Clear Image</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
       </View>
 
 
+      <Controller
+        control={control}
+        name="displayName"
+        render={({ field: { value, onChange, onBlur } }) => (
+          <View style={[profileStyles.field, {flexDirection: 'row', justifyContent: 'space-between', }]}>
+            <Text style={styles.text}>Name</Text>
+            {errors.displayName && <Text style={styles.error}>{errors.displayName.message}</Text>}
+            <TextInput
+              style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+        )}
+      />
 
-      <View style={[profileStyles.field, {flexDirection: 'row', justifyContent: 'space-between', }]}>
-        <Text style={styles.text}>Name</Text>
-        <TextInput
-          style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
-          placeholder={displayName}
-          placeholderTextColor={color.foreground_default}
-          value={displayName}
-          onChangeText={updateDisplayName}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </View>
-
-      <View style={[profileStyles.field, {borderTopWidth: 1, borderBottomWidth: 1, borderColor: "grey", flexDirection: 'row', justifyContent: 'space-between', }]}>
-        <Text style={styles.text}>Email</Text>
-        <TextInput
-          style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
-          placeholder={email}
-          placeholderTextColor={color.foreground_default}
-          value={email}
-          onChangeText={updateEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </View>
+      <Controller
+        control={control}
+        name="email"
+        render={({ field: { value, onChange, onBlur } }) => (
+          <View style={[profileStyles.field, {borderTopWidth: 1, borderBottomWidth: 1, borderColor: "grey", flexDirection: 'row', justifyContent: 'space-between', }]}>
+            <Text style={styles.text}>Email</Text>
+            {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+            <TextInput
+              style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+        )}
+      />
       
 
-      <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
-        <TouchableOpacity
-          style={[styles.button]}
-          onPress={handleUpdate}
-        >
-          <Text style={[styles.buttonText, {textAlign: 'center'}]}>Save Changes</Text>
-        </TouchableOpacity>
+      <View style={{flexDirection: 'row', justifyContent: 'space-evenly',}}>
+        <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
+          <TouchableOpacity
+            style={[styles.button]}
+            onPress={onCancel}
+          >
+            <Text style={[styles.buttonText, {textAlign: 'center'}]}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={[{alignSelf: 'center', alignItems: 'center', width: '40%', marginBottom: 50}]}>
+          <TouchableOpacity
+            style={[styles.button]}
+            onPress={handleSubmit((formData: UserProfileForm) => {
+              Alert.alert('Are You Sure?', 'Your profile information will be updated', [
+                {
+                  text: 'Cancel',
+                  style: 'cancel',
+                },
+                {
+                  text: 'Proceed',
+                  onPress: () => {onSubmit(formData)},
+                  style: 'default',
+                },
+              ]);
+            })}
+          >
+            <Text style={[styles.buttonText, {textAlign: 'center'}]}>Save Changes</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <View style={[profileStyles.field]}>
+      {user && <View style={[profileStyles.field]}>
         <Text style={styles.text}>User ID: {user.uid}</Text>
-      </View>
+      </View>}
       
     </View>
   );
@@ -181,8 +339,8 @@ const profileStyles = StyleSheet.create({
   field: {
     width: '85%',
     alignSelf: 'center',
-    paddingTop: 5,
-    paddingBottom: 5,
+    paddingTop: 15,
+    paddingBottom: 15,
   },
   circle: {
     width: 60,
