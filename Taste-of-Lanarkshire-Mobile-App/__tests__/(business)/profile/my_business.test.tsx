@@ -1,18 +1,19 @@
 import React from 'react';
 import { render, waitFor, fireEvent, act, userEvent } from '@testing-library/react-native';
 import BusinessProfileScreen from '@/app/(business)/profile/my_business';
-import { getDocs, getDoc, updateDoc } from 'firebase/firestore';
+import { getDocs, getDoc, updateDoc, documentId } from 'firebase/firestore';
 import { Alert } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
-  getDocs: jest.fn(),
+  getDocs: jest.fn(() => Promise.resolve({docs: [{id: 'mockUID',}],})),
   getDoc: jest.fn(),
   doc: jest.fn(),
   query: jest.fn((collectionRef, ...queries) => ({ collectionRef, queries })),
   where: jest.fn((field, operator, value) => ({ field, operator, value })),
-  updateDoc: jest.fn(),
+  updateDoc: jest.fn(() => Promise.resolve()),
+  documentId: jest.fn(),
 }));
 
 jest.mock('@/config/firebase', () => ({
@@ -158,5 +159,28 @@ describe('Business Profile', () => {
       'New Info Matches Old',
       'Your Profile information has not been updated'
     );
+  });
+
+  it('Calls updateDoc if fields changed and save pressed', async () => {
+    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
+    const nameInput = await findByDisplayValue("shoulddisplay");
+    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+    
+    fireEvent.changeText(nameInput, 'changed')
+
+    const button = await findByText("Save Changes");
+    fireEvent.press(button);
+
+    //wait for update because handleSubmit blocks alert popup if called before fields render fully
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalled();
+    })
+
+    const proceedButton = alertSpy.mock.calls[0][2].find((button) => button.text == "Proceed");
+    proceedButton.onPress();
+
+    await waitFor(() => {
+      expect(updateDoc).toHaveBeenCalled();
+    });
   });
 })
