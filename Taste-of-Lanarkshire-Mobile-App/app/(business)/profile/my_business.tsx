@@ -33,7 +33,7 @@ const shortenText = (text, len) => {
 }
 
 
-export default function ProfileScreen() {
+export default function BusinessProfileScreen() {
   const { user } = useAuth();
   const styles = getStyle(useColorScheme() ?? 'light');
   const color = getColors(useColorScheme() ?? 'light');
@@ -41,6 +41,7 @@ export default function ProfileScreen() {
   const [ email, updateEmail ] = useState('');
   const [ displayName, updateDisplayName ] = useState('');
   const [ profileImage, updateProfileImage ] = useState('');
+  const [ origProfileImg, updateOrigProfileImage ] = useState('');
 
   const pickImage = async () => {
     // No permissions request is necessary for launching the image library.
@@ -69,6 +70,36 @@ export default function ProfileScreen() {
     }
   };
 
+  async function uploadToCloudinary(image: string) {
+    if (!image) return null;
+
+    try {
+      const data = new FormData();
+      data.append("file", {
+        uri: image,
+        type: "image/jpeg",
+        name: "upload.jpg",
+      } as any);
+      data.append("upload_preset", "TateofLanarkshire-image");
+      data.append("cloud_name", "dnoetonhp");
+
+      const res = await fetch(
+        "https://api.cloudinary.com/v1_1/dnoetonhp/image/upload",
+        { method: "POST", body: data }
+      );
+
+      const result = await res.json();
+      console.log("Upload success");
+      return result.secure_url;
+
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Image Upload failed"); 
+      return null;
+    } 
+  };
+
+
   const getUserData = async () => {
     if (!user) return []; // Maybe this should throw an error instead
     const userDoc = await getDoc(doc(db, 'users', user.uid));
@@ -88,6 +119,7 @@ export default function ProfileScreen() {
       updateEmail(data.email);
       updateDisplayName(data.displayName);
       updateProfileImage(data.profileImage);
+      updateOrigProfileImage(data.profileImage);
     })
     .catch(error => {
       console.error(error);
@@ -97,12 +129,10 @@ export default function ProfileScreen() {
   interface BusinessOwnerProfileForm {
     displayName: string;
     email: string;
-    profileImage: string;
   }
   const businessOwnerProfileSchema = yup.object({
     displayName: yup.string().required('Name is required'),
     email: yup.string().required('Email is required'),
-    profileImage: yup.string(),
   });
   
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, reset } = useForm<BusinessOwnerProfileForm>({
@@ -112,7 +142,6 @@ export default function ProfileScreen() {
     defaultValues: {
       displayName: displayName,
       email: email,
-      profileImage: profileImage,
     },
   });
 
@@ -127,21 +156,20 @@ export default function ProfileScreen() {
       setValue("email", email);
     }
   }, [email])
-  
-  useEffect(() => {
-    if (profileImage) {
-      setValue("profileImage", profileImage);
-    }
-  }, [profileImage])
 
+  function onClear() {
+    updateProfileImage('');
+    
+    Alert.alert('Image Cleared', 'Press cancel to undo change');
+  }
 
   function onCancel() {
     reset({
       displayName: displayName,
       email: email,
-      profileImage: profileImage, 
-    }
-    );
+    });
+    updateProfileImage(origProfileImg);
+    
     Alert.alert('Fields Reset');
   }
 
@@ -150,7 +178,7 @@ export default function ProfileScreen() {
       if (
         formData.displayName == displayName &&
         formData.email == email &&
-        formData.profileImage == profileImage
+        origProfileImg == profileImage
       ){
         Alert.alert('New Info Matches Old', 'Your Profile information has not been updated');
         return;
@@ -168,9 +196,16 @@ export default function ProfileScreen() {
         email: formData.email,
       });
 
+      if (origProfileImg != profileImage) {
+        let URL = await uploadToCloudinary(profileImage);
+        await updateDoc(doc(db, 'users', docs[0].id), {
+          profileImage: URL,
+        });
+      }
+      
+
       updateDisplayName(formData.displayName);
       updateEmail(formData.email);
-      updateProfileImage(formData.profileImage);
 
       Alert.alert('Info Updated', 'Your profile information has been updated');
     } catch (error) {
@@ -200,6 +235,14 @@ export default function ProfileScreen() {
           <View style={{alignSelf: 'center', marginLeft: 10}}>
             <Text style={[styles.text, {marginBottom: 3}]}>{shortenText(displayName, 20)}</Text>
             <Text style={[styles.text, {marginTop: 3}]}>{shortenText(email, 20)}</Text>
+          </View>
+          <View style={{alignSelf: 'center', marginLeft: 10}}>
+            <TouchableOpacity
+              style={[{maxWidth: 65}, styles.button]}
+              onPress={onClear}
+            >
+              <Text style={[styles.buttonText, {textAlign: 'center', fontSize: 11}]}>Clear Image</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
