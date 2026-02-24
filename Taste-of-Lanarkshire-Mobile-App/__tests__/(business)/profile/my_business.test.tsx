@@ -1,18 +1,17 @@
 import React from 'react';
-import { render, waitFor, fireEvent, act, userEvent } from '@testing-library/react-native';
+import { render, fireEvent, act } from '@testing-library/react-native';
 import BusinessProfileScreen from '@/app/(business)/profile/my_business';
-import { getDocs, getDoc, updateDoc, documentId } from 'firebase/firestore';
+import { getDoc, updateDoc, documentId } from 'firebase/firestore';
 import { Alert } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
 
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
-  getDocs: jest.fn(() => Promise.resolve({docs: [{id: 'mockUID',}],})),
+  getDocs: jest.fn().mockResolvedValue({ docs: [{ id: 'mockUID' }] }),
   getDoc: jest.fn(),
   doc: jest.fn(),
   query: jest.fn((collectionRef, ...queries) => ({ collectionRef, queries })),
   where: jest.fn((field, operator, value) => ({ field, operator, value })),
-  updateDoc: jest.fn(() => Promise.resolve()),
+  updateDoc: jest.fn().mockResolvedValue(undefined),
   documentId: jest.fn(),
 }));
 
@@ -26,46 +25,50 @@ jest.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
-jest.setTimeout(15 * 1000);
 
 describe('Business Profile', () => {
 
-  (getDoc as jest.Mock).mockResolvedValue({
-    exists: () => true,
-    data: () => ({
-      email: 'shoulddisplay@gmail.com',
-      displayName: 'shoulddisplay',
-      profileImage: '',
-    }),
-  });
+  const setup = async () => {
+    const utils = render(<BusinessProfileScreen />);
+    await utils.findByDisplayValue('shoulddisplay');
+    return utils;
+  };
 
   let alertSpy;
 
   beforeEach(() => {
-    alertSpy = jest.spyOn(Alert, 'alert');
-  });
+    jest.clearAllMocks();
 
-  afterEach(() => {
-    alertSpy.mockClear();
+    alertSpy = jest.spyOn(Alert, 'alert');
+
+    (getDoc as jest.Mock).mockResolvedValue({
+      exists: () => true,
+      data: () => ({
+        email: 'shoulddisplay@gmail.com',
+        displayName: 'shoulddisplay',
+        profileImage: '',
+      }),
+    });
   });
+  
 
   it('Displays correct displayName', async () => {
-    const { findByDisplayValue } = render(<BusinessProfileScreen/>);
+    const { getByDisplayValue } = await setup();
 
-    expect(await findByDisplayValue('shoulddisplay')).toBeTruthy();
+    expect(getByDisplayValue('shoulddisplay')).toBeTruthy();
   });
 
   it('Displays correct email', async () => {
-    const { findByDisplayValue } = render(<BusinessProfileScreen/>);
+    const { getByDisplayValue } = await setup();
 
-    expect(await findByDisplayValue('shoulddisplay@gmail.com')).toBeTruthy();
+    expect(getByDisplayValue('shoulddisplay@gmail.com')).toBeTruthy();
   })
 
   it('Reverts updated fields, displays alert when cancel is pressed', async () => {    
-    const { findByText, findByDisplayValue, queryByDisplayValue } = render(<BusinessProfileScreen/>);
-    const nameInput = await findByDisplayValue("shoulddisplay");
-    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
-    const button = await findByText("Cancel");
+    const { getByText, queryByDisplayValue, getByDisplayValue } = await setup();
+    const nameInput = getByDisplayValue("shoulddisplay");
+    const emailInput = getByDisplayValue("shoulddisplay@gmail.com");
+    const button = getByText("Cancel");
 
     fireEvent.changeText(nameInput, 'changed')
     fireEvent.changeText(emailInput, 'changed')
@@ -76,23 +79,19 @@ describe('Business Profile', () => {
     fireEvent.press(button);
 
     expect(alertSpy).toHaveBeenCalledWith('Fields Reset');
-    expect(await findByDisplayValue('shoulddisplay')).toBeTruthy();
-    expect(await findByDisplayValue('shoulddisplay@gmail.com')).toBeTruthy();
+    expect(getByDisplayValue('shoulddisplay')).toBeTruthy();
+    expect(getByDisplayValue('shoulddisplay@gmail.com')).toBeTruthy();
   });
 
   it('Displays dialog when save changes pressed', async () => {
-    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
-    const nameInput = await findByDisplayValue("shoulddisplay");
-    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+    const { getByText } = await setup();
 
-    const button = await findByText("Save Changes");
+    const button = getByText("Save Changes");
 
     fireEvent.press(button);
 
     //wait for update because handleSubmit blocks alert popup if called before fields render fully
-    await waitFor(() => {
-      expect(alertSpy).not.toHaveBeenCalled();
-    })
+    await act(async () => {});
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Are You Sure?',
@@ -102,18 +101,14 @@ describe('Business Profile', () => {
   });
 
   it('Displays error dialog if updated fields match original', async () => {
-    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
-    const nameInput = await findByDisplayValue("shoulddisplay");
-    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+    const { getByText } = await setup();
 
-    const button = await findByText("Save Changes");
+    const button = getByText("Save Changes");
 
     fireEvent.press(button);
 
     //wait for update because handleSubmit blocks alert popup if called before fields render fully
-    await waitFor(() => {
-      expect(alertSpy).not.toHaveBeenCalled();
-    })
+    await act(async () => {});
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Are You Sure?',
@@ -132,20 +127,17 @@ describe('Business Profile', () => {
   });
 
   it('Doesn\'t display error if updated fields don\'t match original', async () => {
-    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
-    const nameInput = await findByDisplayValue("shoulddisplay");
-    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+    const { getByText, getByDisplayValue } = await setup();
+    const nameInput = getByDisplayValue("shoulddisplay");
     
     fireEvent.changeText(nameInput, 'changed')
 
-    const button = await findByText("Save Changes");
+    const button = getByText("Save Changes");
 
     fireEvent.press(button);
 
     //wait for update because handleSubmit blocks alert popup if called before fields render fully
-    await waitFor(() => {
-      expect(alertSpy).not.toHaveBeenCalled();
-    })
+    await act(async () => {});
 
     expect(alertSpy).toHaveBeenCalledWith(
       'Are You Sure?',
@@ -164,25 +156,21 @@ describe('Business Profile', () => {
   });
 
   it('Calls updateDoc if fields changed and save pressed', async () => {
-    const { findByText, findByDisplayValue } = render(<BusinessProfileScreen/>);
-    const nameInput = await findByDisplayValue("shoulddisplay");
-    const emailInput = await findByDisplayValue("shoulddisplay@gmail.com");
+    const { getByText, getByDisplayValue } = await setup();
+    const nameInput = getByDisplayValue("shoulddisplay");
     
     fireEvent.changeText(nameInput, 'changed')
 
-    const button = await findByText("Save Changes");
+    const button = getByText("Save Changes");
     fireEvent.press(button);
 
     //wait for update because handleSubmit blocks alert popup if called before fields render fully
-    await waitFor(() => {
-      expect(alertSpy).toHaveBeenCalled();
-    })
+    await act(async () => {});
 
     const proceedButton = alertSpy.mock.calls[0][2].find((button) => button.text == "Proceed");
     proceedButton.onPress();
 
-    await waitFor(() => {
-      expect(updateDoc).toHaveBeenCalled();
-    });
+    await act(async () => {});
+    expect(updateDoc).toHaveBeenCalled();
   });
 })
