@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle, getColors } from '@/constants/styles.js';
+import { getStyle, getColors } from '@/constants/styles';
 import { LogoImage } from '@/components/logo_image';
 
 export default function SignUpScreen() {
