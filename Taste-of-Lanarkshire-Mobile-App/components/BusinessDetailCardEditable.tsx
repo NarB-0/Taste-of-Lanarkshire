@@ -270,14 +270,24 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Address</Text>
-              <Text style={styles.text}>
-                {business.location?.address ?? 'Address coming soon'}
-              </Text>
-              <Text style={styles.text}>
-                {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
-                  'Lanarkshire'}
-              </Text>
+            <Text style={styles.sectionTitle}>Description</Text>
+            <Controller
+            control={control}
+            name="description"
+            render={({ field: { value, onChange, onBlur } }) => (
+              <View style={styles.inputContainer}>
+              <Text style={styles.label}>Short Description</Text>
+              <TextInput
+              style={styles.input}
+              autoCapitalize="none"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              />
+              {errors.description && <Text style={styles.error}>{errors.description.message}</Text>}
+              </View>
+            )}
+            />
             </View>
 
             <View style={styles.card}>
@@ -355,26 +365,6 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                   );
                 }}
               />
-            </View>
-
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Price range</Text>
-              <Text style={styles.text}>{business.businessInfo?.priceRange ?? 'No proce range specified'}</Text>
-            </View>
-
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Description</Text>
-              <Text style={styles.text}>{business.businessInfo?.description ?? 'No description'}</Text>
-            </View>
-
-            <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Contact</Text>
-              <Text style={styles.text}>
-                {business.businessInfo?.phoneNumber ?? 'Phone not provided'}
-              </Text>
-              <Text style={styles.text}>
-                {business.businessInfo?.website ?? 'Website not provided'}
-              </Text>
             </View>
           </>
         )}
