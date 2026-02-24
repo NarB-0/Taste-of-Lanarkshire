@@ -20,7 +20,6 @@ import { getStyle } from '@/constants/styles';
 import { BusinessRegistrationProvider } from '@/contexts/BusinessRegistrationContext';
 
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
-import BusinessDetailCard from '@/components/BusinessDetailCard';
 import BusinessDetailCardEditable from '@/components/BusinessDetailCardEditable';
 
 import getCurrentBusiness from '@/helpers/business-home-helper'
@@ -30,9 +29,7 @@ export default function TabTwoScreen() {
   const router = useRouter();
   
   const [ businessData, updateBusinessData ] = useState([]);
-  const [ showDetails, updateShowDetails ] = useState(false);
   const [ editDetails, updateEditDetails ] = useState(false);
-  const toggleShowDetails = () => updateShowDetails(p => !p);
   const toggleEditDetails = () => updateEditDetails(p => !p);
   
   useEffect(() => {
@@ -55,21 +52,6 @@ export default function TabTwoScreen() {
           </View>
           <View style={styles.card} width='100%'>
             <Text style={styles.sectionTitle}>What Customers See</Text>
-            <RestaurantCard
-            restaurant={{
-              id: 'this-shouldnt-be-needed-??',
-              name: businessData.name || businessData.businessInfo?.name || 'Unnamed',
-              cuisine: businessData.businessInfo?.cuisine || undefined,
-              image: businessData.media?.photos?.[0] || businessData.media?.logo || businessData.image || undefined,
-              location: businessData.location || undefined,
-            }}
-              onTagPress={(tag) => {/* Pressing a tag should do nothing in the preview */}}
-            />
-            <TouchableOpacity style={styles.button} onPress={() => {
-              toggleShowDetails();
-            }}>
-              <Text style={styles.text}>View more info</Text>
-            </TouchableOpacity>
             <TouchableOpacity style={styles.button} onPress={() => {
               toggleEditDetails();
             }}>
