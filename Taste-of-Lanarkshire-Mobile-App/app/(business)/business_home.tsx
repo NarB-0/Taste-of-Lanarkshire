@@ -47,17 +47,23 @@ export default function TabTwoScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <View style={styles.card} width='100%' marginBottom='5%'>
-            <Text style={styles.text} paddingBottom='20%'>placholder for analytics...</Text>
+          <View flexDirection='row' justifyContent='space-between' height='15%' width='100%'>
+            <View style={styles.card} width='47%' height='100%'>
+              <Text style={styles.sectionTitle}>Analytic 1</Text>
+              <Text style={[styles.text, {fontSize: 30}]}>600</Text>
+            </View>
+            <View style={styles.card} width='47%' height='100%'>
+              <Text style={styles.sectionTitle}>Analytic 2</Text>
+              <Text style={[styles.text, {fontSize: 30}]}>150</Text>
+            </View>
           </View>
-          <View style={styles.card} width='100%'>
-            <Text style={styles.sectionTitle}>What Customers See</Text>
-            <TouchableOpacity style={styles.button} onPress={() => {
-              toggleEditDetails();
-            }}>
-            <Text style={styles.text}>Edit details</Text>
-            </TouchableOpacity>
-            <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
+          <TouchableOpacity style={[styles.button, { width: '100%' }]} onPress={() => { toggleEditDetails() }}>
+            <Text style={styles.buttonText}>Preview & Edit Details</Text>
+          </TouchableOpacity>
+          <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
+          <View style={styles.card} marginTop='10' width='100%'>
+            <Text style={styles.sectionTitle}>Reviews</Text>
+            <Text style={styles.text}>...</Text>
           </View>
         </View>
       </ScrollView>
