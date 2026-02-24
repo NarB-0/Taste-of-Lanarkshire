@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
-import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { auth, db } from "@/config/firebase";
 
 interface DayHours {
@@ -53,6 +53,16 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
 
     if (!auth.currentUser) throw new Error('User must be logged in');
 
+  // Check if business doc already exists
+  const businessQuery = await getDocs(
+    query(collection(db, 'businesses'), where('ownerId', '==', auth.currentUser.uid))
+  );
+
+  let businessDocRef;
+  let businessId;
+
+  if (businessQuery.empty) {
+    // No existing business - create new
     const businessData = {
     name: businessInfo.businessName || '',
     type: businessInfo.category || '',
@@ -100,11 +110,61 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
+  const docRef = await addDoc(collection(db, 'businesses'), businessData);
+  businessDocRef = docRef;
+  businessId = docRef.id;
 
-    const docRef = await addDoc(collection(db, 'businesses'), businessData);
-    await updateDoc(doc(db, 'users', auth.currentUser.uid), {isSetupComplete: true,});
-    clearData();
-    return docRef.id;
+  }else{    // (Will always use this) Existing business - merge new setup info
+    const businessDoc = businessQuery.docs[0];
+    businessDocRef = businessDoc.ref;
+    businessId = businessDoc.id;
+
+    await updateDoc(businessDocRef, {
+      name: businessInfo.businessName || businessDoc.data().name,
+      type: businessInfo.category || businessDoc.data().type,
+      location: {
+        ...businessDoc.data().location,
+        address: businessInfo.address || businessDoc.data().location.address,
+        postcode: businessInfo.postcode || businessDoc.data().location.postcode,
+        coordinates: {
+          lat: businessInfo.lat || businessDoc.data().location.coordinates.lat,
+          lng: businessInfo.lng || businessDoc.data().location.coordinates.lng,
+        },
+      },
+      businessInfo: {
+        cuisine: businessInfo.cuisine || businessDoc.data().businessInfo?.cuisine || [],
+        priceRange: businessInfo.priceRange || businessDoc.data().businessInfo?.priceRange || '',
+        description: businessInfo.description || businessDoc.data().businessInfo?.description || '',
+        phoneNumber: businessInfo.phone || businessDoc.data().businessInfo?.phoneNumber || '',
+        website: businessInfo.website || businessDoc.data().businessInfo?.website || '', // default to empty string if not provided
+        openingHours: businessInfo.openingHours || businessDoc.data().businessInfo?.openingHours || {},
+      }
+
+      , media: {
+        logo: businessInfo.logo || businessDoc.data().media?.logo || null,
+        photos: businessInfo.coverImage ? [...(businessDoc.data().media?.photos ?? []), businessInfo.coverImage] : businessDoc.data().media?.photos ?? [],
+      },
+
+      analytics: businessDoc.data().analytics || {
+        views: 0,
+        saves: 0,
+        clickThroughs: 0,
+        lastUpdated: serverTimestamp(),
+      },
+      verified: businessDoc.data().verified ?? false,
+      featured: businessDoc.data().featured ?? false,
+      avgRating: businessDoc.data().avgRating ?? 0,
+      reviewCount: businessDoc.data().reviewCount ?? 0,
+
+      updatedAt: serverTimestamp(),
+    });
+    businessId = businessDoc.id;
+ 
+  }
+
+  await updateDoc(doc(db, 'users', auth.currentUser.uid), { isSetupComplete: true, });
+  clearData();
+  return businessId;
 
   };
 
