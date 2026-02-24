@@ -5,6 +5,16 @@ import { useBusinessRegistration } from '@/contexts/BusinessRegistrationContext'
 
 jest.mock('@/contexts/BusinessRegistrationContext');
 
+jest.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    user: { uid: 'test-user' },
+    loading: false,
+    // add any functions the component calls:
+    signIn: jest.fn(),
+    signOut: jest.fn(),
+  }),
+}));
+
 describe('SetupStep1', () => {
   beforeEach(() => {
 

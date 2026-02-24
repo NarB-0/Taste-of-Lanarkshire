@@ -33,12 +33,12 @@ describe('AnalyticsScreen (unit)', () => {
 
   it('shows loading state initially and then loads screen', async () => {
     let resolveFn: (v: any) => void = () => {};
-    (fetchBusinessTotals as jest.Mock).mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          resolveFn = resolve;
-        })
-    );
+      const pending = new Promise((resolve) => {
+    resolveFn = resolve;
+  });
+
+  (fetchBusinessTotals as jest.Mock).mockImplementation(() => pending);
+
 
     const { getByText, findByText } = render(<AnalyticsScreen />);
 
