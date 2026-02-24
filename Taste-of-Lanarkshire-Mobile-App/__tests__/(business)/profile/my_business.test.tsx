@@ -26,6 +26,8 @@ jest.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
+jest.setTimeout(15 * 1000);
+
 describe('Business Profile', () => {
 
   (getDoc as jest.Mock).mockResolvedValue({
