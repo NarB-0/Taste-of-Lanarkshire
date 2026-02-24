@@ -2,10 +2,17 @@ import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import BusinessRegister from '../../../app/(auth)/business/business_register';
 import { useAuth } from '@/contexts/AuthContext';
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
 
 jest.mock('@/contexts/AuthContext');
+jest.spyOn(Alert, 'alert');
 
 describe('BusinessRegister', () => {
+
+    beforeEach(() => {
+    jest.clearAllMocks();
+    });
 
     it('renders the business register screen', () => {
         (useAuth as jest.Mock).mockReturnValue({
@@ -36,8 +43,8 @@ describe('BusinessRegister', () => {
 
     });
 
-    it('calls signUp when form is valid', async () => {
-        const signUpMock = jest.fn();
+    it('calls signUp with correct details when form is valid', async () => {
+        const signUpMock = jest.fn().mockResolvedValue(undefined);
 
         (useAuth as jest.Mock).mockReturnValue({
             user: null,
@@ -55,7 +62,11 @@ describe('BusinessRegister', () => {
         fireEvent.press(getByText('Sign Up'));
 
         await waitFor(() => {
-            expect(signUpMock).toHaveBeenCalled();
+            expect(signUpMock).toHaveBeenCalledWith(
+                'test@example.com',
+                'Qwerty123',
+                'business'
+            );
         });
     });
 
@@ -146,8 +157,78 @@ describe('BusinessRegister', () => {
         expect(await findByText('Invalid email')).toBeTruthy();
     });
 
+    it('router dismiss all is called after clicking sign up', async () => {
+        const signUpMock = jest.fn().mockResolvedValue(undefined);
 
+        (useAuth as jest.Mock).mockReturnValue({
+            user: null,
+            role: null,
+            loading: false,
+            signUp: signUpMock,
+        });
 
-    /// other tests
+        const { getByPlaceholderText, getByText } = render(<BusinessRegister />);
 
+        fireEvent.changeText(getByPlaceholderText('Enter your email'), 'test@example.com');
+        fireEvent.changeText(getByPlaceholderText('Enter your password'), 'Qwerty123');
+        fireEvent.changeText(getByPlaceholderText('Confirm your password'), 'Qwerty123');
+
+        fireEvent.press(getByText('Sign Up'));
+
+        await waitFor(() => {
+            expect(router.dismissAll).toHaveBeenCalled();
+        });
+
+    });
+
+    it('Error Alert shows up when signup fails', async () => {
+        const signUpMock = jest.fn().mockRejectedValue({ code: 'auth/email-already-in-use', });
+
+        (useAuth as jest.Mock).mockReturnValue({
+            user: null,
+            role: null,
+            loading: false,
+            signUp: signUpMock,
+        });
+
+        const { getByPlaceholderText, getByText } = render(<BusinessRegister />);
+
+        fireEvent.changeText(getByPlaceholderText('Enter your email'), 'test@example.com');
+        fireEvent.changeText(getByPlaceholderText('Enter your password'), 'Qwerty123');
+        fireEvent.changeText(getByPlaceholderText('Confirm your password'), 'Qwerty123');
+
+        fireEvent.press(getByText('Sign Up'));
+
+        await waitFor(() => {
+            expect(Alert.alert).toHaveBeenNthCalledWith(
+                1,
+                'Sign Up Error',
+                'Email already in use.',
+            );
+        });
+
+    });
+
+    it('Proceeds to step1 after entering valid details', async () => {
+        const signUpMock = jest.fn().mockResolvedValue(undefined);
+
+        (useAuth as jest.Mock).mockReturnValue({
+            user: null,
+            role: null,
+            loading: false,
+            signUp: signUpMock,
+        });
+
+        const { getByPlaceholderText, getByText } = render(<BusinessRegister />);
+
+        fireEvent.changeText(getByPlaceholderText('Enter your email'), 'test@example.com');
+        fireEvent.changeText(getByPlaceholderText('Enter your password'), 'Qwerty123');
+        fireEvent.changeText(getByPlaceholderText('Confirm your password'), 'Qwerty123');
+
+        fireEvent.press(getByText('Sign Up'));
+        await waitFor(() => {
+            expect(router.replace).toHaveBeenCalledWith('/');
+        });
+
+    });
 });

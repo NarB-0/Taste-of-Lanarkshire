@@ -47,6 +47,6 @@ describe('SetupStep3', () => {
     expect(getByText('Upload Cover Image')).toBeTruthy();
 
     // Next button
-    expect(getByText('Next')).toBeTruthy();
+    expect(getByText('Submit')).toBeTruthy();
   });
 });
