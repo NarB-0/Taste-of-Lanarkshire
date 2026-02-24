@@ -76,12 +76,17 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   
   const [newCuisine, setNewCuisine] = useState(undefined);
   
+  const [currentBusinessName, setCurrentBusinessName] = useState(business.name);
+  const [currentCategory, setCurrentCategory] = useState(business.type);
+  const [currentCuisine, setCurrentCuisine] = useState(business.businessInfo?.cuisine);
+  const [currentDescription, setCurrentDescription] = useState(business.businessInfo?.description);
+  
   function getBusinessDefaults() {
     return {
-      businessName: business.name,
-      category: business.type,
-      cuisine: business.businessInfo?.cuisine || 'loading...',
-      description: business.businessInfo?.description || 'loading...',
+      businessName: currentBusinessName,
+      category: currentCategory,
+      cuisine: currentCuisine,
+      description: currentDescription,
     }
   };
   
@@ -93,8 +98,19 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   });
   
   useEffect(() => {
-    reset(business);
-  }, [reset, business]);
+    if (currentBusinessName === undefined)
+      setCurrentBusinessName(business.name);
+      reset(getBusinessDefaults());
+    if (currentCategory === undefined)
+      setCurrentCategory(business.type);
+      reset(getBusinessDefaults());
+    if (currentCuisine === undefined)
+      setCurrentCuisine(business.businessInfo?.cuisine);
+      reset(getBusinessDefaults());
+    if (currentDescription === undefined)
+      setCurrentDescription(business.businessInfo?.description);
+      reset(getBusinessDefaults());
+  }, [reset, business, currentBusinessName, currentCategory, currentCuisine, currentDescription]);
   
   const handleLogout = async () => {
     Alert.alert(
@@ -123,7 +139,6 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   
   const onSubmit = async (formData: BusinessDetailCardForm) => {
     try {
-      console.log("Name = " + formData.businessName);
       const currentUser = auth.currentUser;
       if (!currentUser) return [];
       const q = query(collection(db, 'businesses'), where('ownerId', '==', currentUser.uid));
@@ -136,7 +151,6 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
       await updateDoc(doc(db, 'businesses', docs[0].id), {type: formData.category,});
       await updateDoc(doc(db, 'businesses', docs[0].id), {businessInfo: { cuisine: formData.cuisine, description: formData.description }});
       
-      // console.log('Business submitted with ID:', businessId);
       toggleVisible();
     } catch (error) {
       console.error('Error submitting business:', error);
@@ -173,7 +187,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 //                       placeholderTextColor="#666"
                       autoCapitalize="none"
                       value={value}
-                      onChangeText={onChange}
+                      onChangeText={text => { const newValue = text; onChange(newValue); setCurrentBusinessName(newValue) }}
                       onBlur={onBlur}
                     />
                     {errors.businessName && <Text style={styles.error}>{errors.businessName.message}</Text>}
@@ -201,7 +215,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                     labelField="label"
                     valueField="value"
                     value={value}
-                    onChange={item => onChange(item.value)}
+                    onChange={item => { const newValue = item.value; onChange(newValue); setCurrentCategory(newValue) }}
                     placeholder="Select Category"
                     placeholderStyle={{ color: "#666" }}
                     style={styles.input}
@@ -243,18 +257,17 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 
                     if (existing.includes(newItem.toLowerCase())) {
                       setNewCuisine('');
-                      console.log("(same) value: " + value);
                       return;
                     }
 
-                    onChange([...value, newItem]);
-                    console.log("value: " + value);
+                    const newValue = [...value, newItem];
+                    onChange(newValue);
+                    setCurrentCuisine(newValue);
                     setNewCuisine('');
 
                   };
 
-                  const customCuisines = value || [];
-                  const allCuisines = [...cuisineOptions.map(c => c.value), ...customCuisines.filter(v => !cuisineOptions.map(c => c.value).includes(v))];
+                  const allCuisines = value == undefined ? [...cuisineOptions.map(c => c.value)] : [...cuisineOptions.map(c => c.value), ...value.filter(v => !cuisineOptions.map(c => c.value).includes(v))];
 
                   return (
                     <View style={styles.inputContainer}>
@@ -267,13 +280,14 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                             <TouchableOpacity
                               key={`${cuisine}-${index}`}
                               onPress={() => {
-                                console.log("cuisine: " + cuisine);
                                 if (selected) {
-                                  onChange(value?.filter(v => v !== cuisine));
-                                  console.log("value: " + value);
+                                  const newValue = value?.filter(v => v !== cuisine);
+                                  onChange(newValue);
+                                  setCurrentCuisine(newValue);
                                 } else {
-                                  onChange([...value, cuisine]);
-                                  console.log("value: " + value);
+                                  const newValue = [...value, cuisine];
+                                  onChange(newValue);
+                                  setCurrentCuisine(newValue);
                                 }
                               }}
                               style={[styles.chunks, {
