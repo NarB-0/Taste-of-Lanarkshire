@@ -22,10 +22,11 @@ import {
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle } from '@/constants/styles.ts';
+import { getColors, getStyle } from '@/constants/styles';
 import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { LogoImage } from '@/components/logo_image';
 
 interface BusinessSignUpFormData {
   email: string;
@@ -44,8 +45,10 @@ const schema = yup.object({
 
 export default function BusinessRegister() {
   const { signUp } = useAuth();
-
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'light'
+  const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme);
+  
   const [loading, setLoading] = useState(false);
 
   const { control, handleSubmit, formState: { errors, isValid } } = useForm<BusinessSignUpFormData>({
@@ -83,14 +86,17 @@ export default function BusinessRegister() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.content}>
-          <Text style={[styles.title, {marginTop: 40}]}>Create Account</Text>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" bounces={false}>
+        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      
+        <View style={[styles.content, {
+          backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          overflow: 'hidden',
+        }]}>
+          <Text style={[styles.title, {marginTop: 20}]}>Create Account</Text>
           <Text style={styles.subtitle}>Sign up to get started</Text>
 
           <View style={styles.form}>

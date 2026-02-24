@@ -17,17 +17,21 @@ import {
   KeyboardAvoidingView,
   Platform,
   useColorScheme,
+  ScrollView,
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle } from '@/constants/styles';
+import { getColors, getStyle } from '@/constants/styles';
+import { LogoImage } from '@/components/logo_image';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme)
 
   const handleLogin = async () => {
     // Basic validation
@@ -74,10 +78,17 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
     >
-      <View style={styles.content} >
-        <Text style={[styles.title, {marginTop: 40}]}>Welcome Back</Text>
+      <ScrollView contentContainerStyle={[styles.scrollContent]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      
+        <View style={[styles.content, {
+          backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          overflow: 'hidden',
+        }]}>
+        <Text style={[styles.title, { marginTop: 20 }]}>Welcome Back</Text>
         <Text style={styles.subtitle}>Login to continue</Text>
 
         <View style={styles.form}>
@@ -132,6 +143,7 @@ export default function LoginScreen() {
           </View>
         </View>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

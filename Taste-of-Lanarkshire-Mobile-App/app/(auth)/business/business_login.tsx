@@ -5,7 +5,7 @@
  * It uses Firebase Authentication for the sign-in process.
  * It uses React hook Forms and Yup for validation
  */
-import React from 'react';
+import React, { use } from 'react';
 import {
   View,
   Text,
@@ -23,7 +23,8 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle } from '@/constants/styles';
+import { getColors, getStyle } from '@/constants/styles';
+import { LogoImage } from '@/components/logo_image';
 
 interface BusinessLoginFormData {
   email: string;
@@ -40,9 +41,9 @@ const schema = yup.object({
 
 export default function BusinessLogin() {
   const { signIn } = useAuth();
-  
-  const styles = getStyle(useColorScheme());
-
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme)
   const {control,handleSubmit,formState: { errors, isSubmitting },} = useForm<BusinessLoginFormData>({
     resolver: yupResolver(schema),
     mode: 'onChange',
@@ -72,12 +73,17 @@ export default function BusinessLogin() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled"
->
-        <View style={styles.content}>
-          <Text style={[styles.title,  {marginTop: 40}]}>Welcome Back</Text>
+      <ScrollView contentContainerStyle={[styles.scrollContent]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      
+        <View style={[styles.content, {
+          backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          overflow: 'hidden',
+        }]}>
+            <Text style={[styles.title,  {marginTop: 20}]}>Welcome Back</Text>
           <Text style={styles.subtitle}>Login to continue</Text>
           <View style={styles.form}>
           <Controller
