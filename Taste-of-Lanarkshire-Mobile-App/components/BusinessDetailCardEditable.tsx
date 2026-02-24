@@ -32,6 +32,8 @@ import {
 
 import { useAuth } from '@/contexts/AuthContext';
 
+import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
+
 import { getStyle, getColors } from '@/constants/styles';
 
 interface BusinessDetailCardForm {
@@ -137,6 +139,19 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
     );
   };
   
+  function makeDocFromFields(newName: string, newType: string, newCuisine: string[], newDescription: string, business) {
+    return {
+      ...business,
+      name: newName,
+      type: newType, 
+      businessInfo: {
+        ...business.businessInfo,
+        cuisine: newCuisine,
+        description: newDescription,
+      },
+    };
+  }
+  
   const onSubmit = async (formData: BusinessDetailCardForm) => {
     try {
       const currentUser = auth.currentUser;
@@ -147,11 +162,17 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
         return doc;
       });
       
-      await updateDoc(doc(db, 'businesses', docs[0].id), {name: formData.businessName,});
-      await updateDoc(doc(db, 'businesses', docs[0].id), {type: formData.category,});
-      await updateDoc(doc(db, 'businesses', docs[0].id), {businessInfo: { cuisine: formData.cuisine, description: formData.description }});
+      setCurrentBusinessName(formData.businessName);
+      setCurrentCategory(formData.category);
+      setCurrentCuisine(formData.cuisine);
+      setCurrentDescription(formData.description);
+      // await updateDoc(doc(db, 'businesses', docs[0].id), {name: formData.businessName,});
+      // await updateDoc(doc(db, 'businesses', docs[0].id), {type: formData.category,});
+      // await updateDoc(doc(db, 'businesses', docs[0].id), {businessInfo: { cuisine: formData.cuisine, description: formData.description }});
+      console.log(JSON.stringify(makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, business)));
+      await updateDoc(doc(db, 'businesses', docs[0].id), makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, business));
       
-      toggleVisible();
+//       toggleVisible();
     } catch (error) {
       console.error('Error submitting business:', error);
       Alert.alert('Error', 'There was a problem submitting your business. Please try again.');
@@ -187,7 +208,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 //                       placeholderTextColor="#666"
                       autoCapitalize="none"
                       value={value}
-                      onChangeText={text => { const newValue = text; onChange(newValue); setCurrentBusinessName(newValue) }}
+                      onChangeText={onChange}
                       onBlur={onBlur}
                     />
                     {errors.businessName && <Text style={styles.error}>{errors.businessName.message}</Text>}
@@ -215,7 +236,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                     labelField="label"
                     valueField="value"
                     value={value}
-                    onChange={item => { const newValue = item.value; onChange(newValue); setCurrentCategory(newValue) }}
+                    onChange={item => { onChange(item.value) }}
                     placeholder="Select Category"
                     placeholderStyle={{ color: "#666" }}
                     style={styles.input}
@@ -262,7 +283,6 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 
                     const newValue = [...value, newItem];
                     onChange(newValue);
-                    setCurrentCuisine(newValue);
                     setNewCuisine('');
 
                   };
@@ -283,11 +303,9 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                                 if (selected) {
                                   const newValue = value?.filter(v => v !== cuisine);
                                   onChange(newValue);
-                                  setCurrentCuisine(newValue);
                                 } else {
                                   const newValue = [...value, cuisine];
                                   onChange(newValue);
-                                  setCurrentCuisine(newValue);
                                 }
                               }}
                               style={[styles.chunks, {
