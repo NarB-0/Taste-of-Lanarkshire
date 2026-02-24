@@ -1,7 +1,7 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs , router } from 'expo-router';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
-import { router } from "expo-router";
+
 import React, { useState, useEffect } from 'react'
 
 import Octicons from '@expo/vector-icons/Octicons';

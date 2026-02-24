@@ -10,7 +10,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "test:ci": "jest --ci --runInBand"
+    "emulators": "firebase emulators:start --only firestore --project demo-project --import=./.emulator-data --export-on-exit",
+    "test:ci": "jest --ci --runInBand --testPathIgnorePatterns=\"__tests__/integration\"",
+    "test:integration": "concurrently -k -s first \"npm run emulators:firestore\" \"wait-on http://127.0.0.1:8080 && cross-env RUN_INTEGRATION=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-project jest --runInBand __tests__/integration\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -38,7 +40,7 @@
     "expo-system-ui": "~6.0.8",
     "expo-updates": "~29.0.12",
     "expo-web-browser": "~15.0.9",
-    "firebase": "^12.6.0",
+    "firebase": "^12.8.0",
     "firebase-admin": "^13.5.0",
     "jest": "~29.7.0",
     "jest-expo": "~54.0.13",
@@ -47,6 +49,7 @@
     "react-dom": "19.1.0",
     "react-hook-form": "^7.66.0",
     "react-native": "0.81.5",
+    "react-native-chart-kit": "^6.12.0",
     "react-native-dotenv": "^3.4.11",
     "react-native-element-dropdown": "^2.12.4",
     "react-native-gesture-handler": "~2.28.0",
@@ -54,6 +57,7 @@
     "react-native-reanimated": "~4.1.1",
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.16.0",
+    "react-native-svg": "^15.15.1",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.5.1",
     "yup": "^1.7.1"
@@ -62,13 +66,18 @@
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^30.0.0",
+    "@types/node-fetch": "^2.6.13",
     "@types/react": "~19.1.0",
     "@types/react-native": "^0.72.8",
     "baseline-browser-mapping": "^2.9.18",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
+    "firebase-tools": "^15.7.0",
     "react-test-renderer": "19.1.0",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "wait-on": "^9.0.4"
   },
   "private": true
 }
