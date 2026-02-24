@@ -33,6 +33,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
+import BusinessDetailCard from '@/components/BusinessDetailCard';
 
 import { getStyle, getColors } from '@/constants/styles';
 
@@ -75,6 +76,9 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   const colors = getColors(colorScheme);
   const styles = getStyle(colorScheme);
   const { logOut } = useAuth();
+  
+  const [ showDetails, updateShowDetails ] = useState(false);
+  const toggleShowDetails = () => updateShowDetails(p => !p);
   
   const [newCuisine, setNewCuisine] = useState(undefined);
   
@@ -190,7 +194,35 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
         )}
         {business && (
           <>
+            <BusinessDetailCard business={makeDocFromFields(currentBusinessName, currentCategory, currentCuisine, currentDescription, business)} visible={showDetails} toggleVisible={toggleShowDetails}/>
             <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
+              <TouchableOpacity style={styles.button} onPress={handleSubmit(onSubmit)}>
+                <Text style={styles.text}>Apply</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.button} onPress={() => reset(getBusinessDefaults())}>
+                <Text style={styles.text}>Reset</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.button} onPress={() => {
+                toggleShowDetails();
+              }}>
+                <Text style={styles.text}>Preview</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.button} onPress={toggleVisible}>
+                <Text style={styles.text}>Close</Text>
+              </TouchableOpacity>
+            </View>
+            <RestaurantCard
+              restaurant={{
+                id: 'this-shouldnt-be-needed-??',
+                name: currentBusinessName || 'Unnamed',
+                cuisine: currentCuisine || undefined,
+                image: business.media?.photos?.[0] || business.media?.logo || business.image || undefined,
+                location: business.location || undefined,
+              }}
+              onTagPress={(tag) => {/* Pressing a tag should do nothing in the preview */}}
+            />
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>Name & Type</Text>
               <Controller
                 control={control}
                 name="businessName"
@@ -199,8 +231,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                     <Text style={styles.label}>Business Name</Text>
                     <TextInput
                       style={styles.input}
-//                       placeholder={business.name}
-//                       placeholderTextColor="#666"
+  //                       placeholder={business.name}
+  //                       placeholderTextColor="#666"
                       autoCapitalize="none"
                       value={value}
                       onChangeText={onChange}
@@ -210,41 +242,32 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                   </View>
                 )}
               />
-              <TouchableOpacity onPress={handleSubmit(onSubmit)}>
-                <Text style={styles.text}>Apply</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => reset(getBusinessDefaults())}>
-                <Text style={styles.text}>Reset</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={toggleVisible}>
-                <Text style={styles.text}>X</Text>
-              </TouchableOpacity>
-            </View>
-            <Controller
-              control={control}
-              name="category"
-              render={({ field: { value, onChange } }) => (
-                <View style={styles.inputContainer}>
-                  <Text style={styles.label}>Category</Text>
-                  <Dropdown
-                    data={categoryOptions}
-                    labelField="label"
-                    valueField="value"
-                    value={value}
-                    onChange={item => { onChange(item.value) }}
-                    placeholder="Select Category"
-                    placeholderStyle={{ color: "#666" }}
-                    style={styles.input}
-                    selectedTextStyle={styles.text}
-                    itemContainerStyle={styles.alternate}
-                    itemTextStyle={styles.text}
-                    activeColor={colors.highlight}
+              <Controller
+                control={control}
+                name="category"
+                render={({ field: { value, onChange } }) => (
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.label}>Category</Text>
+                    <Dropdown
+                      data={categoryOptions}
+                      labelField="label"
+                      valueField="value"
+                      value={value}
+                      onChange={item => { onChange(item.value) }}
+                      placeholder="Select Category"
+                      placeholderStyle={{ color: "#666" }}
+                      style={styles.input}
+                      selectedTextStyle={styles.text}
+                      itemContainerStyle={styles.alternate}
+                      itemTextStyle={styles.text}
+                      activeColor={colors.highlight}
 
-                  />
-                  {errors.category && <Text style={styles.error}>{errors.category.message}</Text>}
-                </View>
-              )}
-            />
+                    />
+                    {errors.category && <Text style={styles.error}>{errors.category.message}</Text>}
+                  </View>
+                )}
+              />
+            </View>
 
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Address</Text>
