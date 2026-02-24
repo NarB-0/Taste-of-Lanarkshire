@@ -292,7 +292,7 @@ export default function SetupStep3() {
                 <Text style={styles.label}>Logo</Text>
                 <TouchableOpacity
                   onPress={() => pickImage('logo')}
-                  style={styles.pictureInput}
+                  style={[styles.pictureInput,{ width: 145, alignSelf: 'center'}]}
                 >
                   {logoImage ? <Image source={{ uri: logoImage }} style={{ width: 145, height: 145, borderRadius: 8 }} /> : <Text style={styles.text} >Upload Logo</Text>}
                 </TouchableOpacity>
