@@ -16,6 +16,7 @@ import {
   Platform,
   ScrollView,
   useColorScheme,
+  Alert,
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
@@ -65,8 +66,9 @@ export default function BusinessLogin() {
       else if (error.code === 'auth/wrong-password') message = 'Incorrect password.';
       else if (error.code === 'auth/invalid-email') message = 'Invalid email address.';
       else if (error.code === 'auth/too-many-requests') message = 'Too many failed attempts. Please try again later.';
+      else if (error.code === 'auth/invalid-credential') message = 'Invalid email or password.';
       else if (error.message) message = error.message;
-      alert(message);
+      Alert.alert('Login Error', message);
     }
   };
 

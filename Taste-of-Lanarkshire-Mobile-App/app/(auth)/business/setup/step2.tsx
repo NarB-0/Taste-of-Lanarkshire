@@ -261,6 +261,7 @@ const onFindOnMap = async () => {
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
+                  autoCapitalize="none"
                 />
               </View>
             )}
