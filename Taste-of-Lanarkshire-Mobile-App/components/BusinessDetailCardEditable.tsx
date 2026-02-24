@@ -166,13 +166,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
       setCurrentCategory(formData.category);
       setCurrentCuisine(formData.cuisine);
       setCurrentDescription(formData.description);
-      // await updateDoc(doc(db, 'businesses', docs[0].id), {name: formData.businessName,});
-      // await updateDoc(doc(db, 'businesses', docs[0].id), {type: formData.category,});
-      // await updateDoc(doc(db, 'businesses', docs[0].id), {businessInfo: { cuisine: formData.cuisine, description: formData.description }});
       console.log(JSON.stringify(makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, business)));
       await updateDoc(doc(db, 'businesses', docs[0].id), makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, business));
-      
-//       toggleVisible();
     } catch (error) {
       console.error('Error submitting business:', error);
       Alert.alert('Error', 'There was a problem submitting your business. Please try again.');
