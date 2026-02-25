@@ -252,7 +252,6 @@ export function getStyle(colorScheme: string) {
 export function getColors(colorScheme: string) {
     return colorScheme === "dark" ? dark_colors : light_colors;
 };
-
 export function getHeaderTintColor(colorScheme: string) {
     return colorScheme === "dark" ? dark_colors.foreground_tab_bar : light_colors.foreground_tab_bar;
 }

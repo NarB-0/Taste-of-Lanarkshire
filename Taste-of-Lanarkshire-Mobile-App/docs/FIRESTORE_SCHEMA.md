@@ -26,7 +26,7 @@ Purpose: Store registered business/venue information
 
 - **businessId** (document ID, auto-generated)
 - name: string
-- type: "restaurant" | "cafe" | "pub" | "bar" | "takeaway"
+- type: "restaurant" | "cafe" | "coffee_shop" | "pub" | "bar" | "takeaway"
 - status: "pending" | "approved" | "rejected" // for admin moderation
 - 
 **location**: {

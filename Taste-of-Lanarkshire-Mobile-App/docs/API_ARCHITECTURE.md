@@ -34,7 +34,7 @@ firestore://
   
   // Basic Info
   name: string,
-  type: "restaurant" | "cafe" | "pub" | "bar" | "takeaway",
+  type: "restaurant" | "cafe" | "coffee_shop" | "pub" | "bar" | "takeaway",
   status: "pending" | "approved" | "rejected",
   
   // Location Object

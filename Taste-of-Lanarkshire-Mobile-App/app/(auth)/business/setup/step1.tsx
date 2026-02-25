@@ -36,6 +36,7 @@ const step1Schema = yup.object({
 const categoryOptions = [
   { label: 'Restaurant', value: 'restaurant' },
   { label: 'Cafe', value: 'cafe' },
+  { label: 'Coffee shop', value: 'coffee_shop' },
   { label: 'Pub', value: 'pub' },
   { label: 'Bar', value: 'bar' },
   { label: 'Takeaway', value: 'takeaway' },

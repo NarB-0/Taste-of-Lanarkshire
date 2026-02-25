@@ -149,7 +149,7 @@ export default function BusinessDetailScreen() {
             {business.name}
           </Text>
           <Text style={detailStyles.subtitle}>
-            {business.type ?? 'Restaurant'}
+            {(business.type ?? 'Restaurant').replace(/_/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase())}
             {business.avgRating ? ` • ★ ${business.avgRating.toFixed(1)}` : ''}
             {business.reviewCount ? ` (${business.reviewCount} reviews)` : ''}
           </Text>
