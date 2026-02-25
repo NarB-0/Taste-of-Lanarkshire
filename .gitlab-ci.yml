@@ -12,7 +12,7 @@ cache:
     - $APP_DIR/node_modules/
 
 test_and_lint:
-  image: node:18-bullseye
+  image: node:20.19.4-bullseye
   stage: test
   before_script:
     # switch into the mobile app directory and install

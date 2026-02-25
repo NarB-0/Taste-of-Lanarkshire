@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
-import RestaurantCard from '../components/RestaurantCard';
+import RestaurantCard from '@/components/RestaurantCard';
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 

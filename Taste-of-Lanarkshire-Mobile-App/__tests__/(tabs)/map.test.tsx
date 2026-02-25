@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import MapScreen, { calculateDistance } from '../app/(tabs)/map';
+import MapScreen, { calculateDistance } from '@/app/(tabs)/map';
 import { RestaurantFiltersProvider } from '@/contexts/RestaurantFiltersContext';
 import * as Location from 'expo-location';
 import { getDocs } from 'firebase/firestore';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
-import TabTwoScreen from '../app/(tabs)/list';
+import TabTwoScreen from '@/app/(tabs)/list';
 import { RestaurantFiltersProvider } from '@/contexts/RestaurantFiltersContext';
 import * as Location from 'expo-location';
 import { getDocs } from 'firebase/firestore';
