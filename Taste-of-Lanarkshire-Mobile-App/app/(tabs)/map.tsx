@@ -23,7 +23,11 @@ import Slider from '@react-native-community/slider';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
-import { BUSINESS_TYPE_OPTIONS, useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
+import {
+  BUSINESS_TYPE_OPTIONS,
+  type RestaurantFilters,
+  useRestaurantFilters,
+} from '@/contexts/RestaurantFiltersContext';
 
 type Coordinates = {
   lat: number;
@@ -97,6 +101,8 @@ export default function MapScreen() {
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
   const { queryText, setQueryText, tags, setTags, filters, setFilters, filtersCount } =
     useRestaurantFilters();
+  const [draftFilters, setDraftFilters] = useState<RestaurantFilters>(filters);
+  const [draftTags, setDraftTags] = useState<string[]>(tags);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
   const skipAutoFitRef = useRef(false);
@@ -380,12 +386,20 @@ export default function MapScreen() {
     filteredBusinesses.length,
   ]);
 
+  const handleOpenFilters = useCallback(() => {
+    setDraftFilters(filters);
+    setDraftTags(tags);
+    setShowFilters(true);
+  }, [filters, tags]);
+
   const handleApplyFilters = useCallback(() => {
+    setFilters(() => draftFilters);
+    setTags(() => draftTags);
     setShowFilters(false);
-  }, []);
+  }, [draftFilters, draftTags, setFilters, setTags]);
 
   const handleResetFilters = useCallback(() => {
-    setFilters(() => ({
+    const reset: RestaurantFilters = {
       priceRange: [],
       maxDistanceMiles: 0,
       minRating: 0,
@@ -393,8 +407,10 @@ export default function MapScreen() {
       area: '',
       businessTypes: [],
       hasPromo: false,
-    }));
-  }, [setFilters]);
+    };
+    setDraftFilters(reset);
+    setDraftTags([]);
+  }, []);
 
   const handleMarkerPress = useCallback((business: Business) => {
     Keyboard.dismiss();
@@ -555,7 +571,7 @@ export default function MapScreen() {
           style={[styles.filterButton, { backgroundColor: themeStyles.button.backgroundColor }]}
           onPress={() => {
             Keyboard.dismiss();
-            setShowFilters(true);
+            handleOpenFilters();
           }}
         >
           <Text style={[styles.filterButtonText, { color: themeStyles.buttonText.color }]}>
@@ -627,24 +643,26 @@ export default function MapScreen() {
                       ]}
                       placeholder="e.g. Hamilton, Lanark..."
                       placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-                      value={filters.area}
-                      onChangeText={(text) => setFilters((prev) => ({ ...prev, area: text }))}
+                      value={draftFilters.area}
+                      onChangeText={(text) =>
+                        setDraftFilters((prev) => ({ ...prev, area: text }))
+                      }
                     />
                   </View>
                   <View style={styles.filterSection}>
                     <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Max distance</Text>
                     <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                      {filters.maxDistanceMiles > 0
-                        ? `${filters.maxDistanceMiles} miles`
+                      {draftFilters.maxDistanceMiles > 0
+                        ? `${draftFilters.maxDistanceMiles} miles`
                         : 'Any distance'}
                     </Text>
                     <Slider
                       minimumValue={0}
                       maximumValue={50}
                       step={1}
-                      value={filters.maxDistanceMiles}
+                      value={draftFilters.maxDistanceMiles}
                       onValueChange={(value: number) =>
-                        setFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
+                        setDraftFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
                       }
                       minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
                       maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
@@ -675,7 +693,7 @@ export default function MapScreen() {
                     <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Business type</Text>
                     <View style={styles.tagsWrap}>
                       {BUSINESS_TYPE_OPTIONS.map((opt) => {
-                        const selected = filters.businessTypes.includes(opt.value);
+                        const selected = draftFilters.businessTypes.includes(opt.value);
                         return (
                           <TouchableOpacity
                             key={opt.value}
@@ -684,7 +702,7 @@ export default function MapScreen() {
                               selected && styles.tagChipSelected,
                             ]}
                             onPress={() =>
-                              setFilters((prev) => ({
+                              setDraftFilters((prev) => ({
                                 ...prev,
                                 businessTypes: selected
                                   ? prev.businessTypes.filter((t) => t !== opt.value)
@@ -712,7 +730,7 @@ export default function MapScreen() {
                         <Text style={{ color: themeStyles.subtitle.color }}>No cuisines available</Text>
                       )}
                       {availableCuisines.map((cuisine) => {
-                        const selected = tags.includes(cuisine);
+                        const selected = draftTags.includes(cuisine);
                         return (
                           <TouchableOpacity
                             key={cuisine}
@@ -721,9 +739,9 @@ export default function MapScreen() {
                               selected && styles.tagChipSelected,
                             ]}
                             onPress={() =>
-                              setTags((prev: string[]) =>
+                              setDraftTags((prev) =>
                                 prev.includes(cuisine)
-                                  ? prev.filter((t: string) => t !== cuisine)
+                                  ? prev.filter((t) => t !== cuisine)
                                   : [...prev, cuisine],
                               )
                             }
@@ -765,7 +783,7 @@ export default function MapScreen() {
                     <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Cost</Text>
                     <View style={styles.priceRangeContainer}>
                       {['£', '££', '£££'].map((price) => {
-                        const isSelected = filters.priceRange.includes(price as any);
+                        const isSelected = draftFilters.priceRange.includes(price as any);
                         const borderColor = themeStyles.input.borderColor;
                         const selectedBg = themeStyles.button.backgroundColor;
                         const selectedTextColor = themeStyles.buttonText.color;
@@ -778,7 +796,7 @@ export default function MapScreen() {
                               isSelected && { ...styles.priceButtonSelected, backgroundColor: selectedBg },
                             ]}
                             onPress={() =>
-                              setFilters((prev) => ({
+                              setDraftFilters((prev) => ({
                                 ...prev,
                                 priceRange: isSelected
                                   ? prev.priceRange.filter((value) => value !== price)
@@ -806,17 +824,17 @@ export default function MapScreen() {
                   <View style={styles.filterSection}>
                     <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Minimum rating</Text>
                     <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                      {filters.minRating > 0
-                        ? `At least ${filters.minRating.toFixed(1)} ★`
+                      {draftFilters.minRating > 0
+                        ? `At least ${draftFilters.minRating.toFixed(1)} ★`
                         : 'Any rating'}
                     </Text>
                     <Slider
                       minimumValue={0}
                       maximumValue={5}
                       step={0.5}
-                      value={filters.minRating}
+                      value={draftFilters.minRating}
                       onValueChange={(value: number) =>
-                        setFilters((prev) => ({ ...prev, minRating: value }))
+                        setDraftFilters((prev) => ({ ...prev, minRating: value }))
                       }
                       minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
                       maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
@@ -846,12 +864,12 @@ export default function MapScreen() {
                   <View style={styles.filterSection}>
                     <TouchableOpacity
                       style={styles.checkboxRow}
-                      onPress={() =>
-                        setFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
-                      }
+                        onPress={() =>
+                          setDraftFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
+                        }
                     >
                       <Ionicons
-                        name={filters.openToday ? 'checkbox' : 'square-outline'}
+                        name={draftFilters.openToday ? 'checkbox' : 'square-outline'}
                         size={20}
                         color={themeStyles.text.color}
                       />
@@ -863,12 +881,12 @@ export default function MapScreen() {
                   <View style={styles.filterSection}>
                     <TouchableOpacity
                       style={styles.checkboxRow}
-                      onPress={() =>
-                        setFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
-                      }
+                        onPress={() =>
+                          setDraftFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
+                        }
                     >
                       <Ionicons
-                        name={filters.hasPromo ? 'checkbox' : 'square-outline'}
+                        name={draftFilters.hasPromo ? 'checkbox' : 'square-outline'}
                         size={20}
                         color={themeStyles.text.color}
                       />
@@ -881,113 +899,6 @@ export default function MapScreen() {
               )}
             </View>
             </ScrollView>
-
-            {/* Max distance slider (miles, shared concept with list view) */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
-                Max distance
-              </Text>
-              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                {filters.maxDistanceMiles > 0
-                  ? `${filters.maxDistanceMiles} miles`
-                  : 'Any distance'}
-              </Text>
-              <Slider
-                minimumValue={0}
-                maximumValue={50}
-                step={1}
-                value={filters.maxDistanceMiles}
-                onValueChange={(value: number) =>
-                  setFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
-                }
-                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
-                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-              />
-            </View>
-
-            {/* Cuisine filter, matching list view options */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
-                Cuisine Type
-              </Text>
-              <View style={styles.tagsWrap}>
-                {availableCuisines.length === 0 && (
-                  <Text style={{ color: themeStyles.subtitle.color }}>No cuisines available</Text>
-                )}
-                {availableCuisines.map((cuisine) => {
-                  const selected = tags.includes(cuisine);
-                  return (
-                    <TouchableOpacity
-                      key={cuisine}
-                      style={[
-                        styles.tagChip,
-                        selected && styles.tagChipSelected,
-                      ]}
-                      onPress={() =>
-                        setTags((prev: string[]) =>
-                          prev.includes(cuisine)
-                            ? prev.filter((t: string) => t !== cuisine)
-                            : [...prev, cuisine],
-                        )
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.tagChipText,
-                          selected && styles.tagChipTextSelected,
-                        ]}
-                      >
-                        {cuisine}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Minimum rating slider */}
-            <View style={styles.filterSection}>
-              <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>
-                Minimum rating
-              </Text>
-              <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                {filters.minRating > 0
-                  ? `At least ${filters.minRating.toFixed(1)} ★`
-                  : 'Any rating'}
-              </Text>
-              <Slider
-                minimumValue={0}
-                maximumValue={5}
-                step={0.5}
-                value={filters.minRating}
-                onValueChange={(value: number) =>
-                  setFilters((prev) => ({ ...prev, minRating: value }))
-                }
-                minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
-                thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-              />
-            </View>
-
-            {/* Open today toggle */}
-            <View style={styles.filterSection}>
-              <TouchableOpacity
-                style={styles.checkboxRow}
-                onPress={() =>
-                  setFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
-                }
-              >
-                <Ionicons
-                  name={filters.openToday ? 'checkbox' : 'square-outline'}
-                  size={20}
-                  color={themeStyles.text.color}
-                />
-                <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
-                  Open today
-                </Text>
-              </TouchableOpacity>
-            </View>
 
             <View style={styles.modalActions}>
               <TouchableOpacity

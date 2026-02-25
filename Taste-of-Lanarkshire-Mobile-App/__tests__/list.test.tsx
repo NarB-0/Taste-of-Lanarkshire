@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
 import TabTwoScreen from '../app/(tabs)/list';
+import { RestaurantFiltersProvider } from '@/contexts/RestaurantFiltersContext';
 import * as Location from 'expo-location';
 import { getDocs } from 'firebase/firestore';
 
@@ -62,6 +63,15 @@ jest.mock('@/constants/styles', () => ({
   })),
 }));
 
+// List screen uses useRestaurantFilters - must be wrapped in provider
+function renderListScreen() {
+  return render(
+    <RestaurantFiltersProvider>
+      <TabTwoScreen />
+    </RestaurantFiltersProvider>,
+  );
+}
+
 describe('List screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -95,7 +105,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText } = render(<TabTwoScreen />);
+    const { getByText } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('Test Bistro')).toBeTruthy();
@@ -122,7 +132,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, queryByText } = render(<TabTwoScreen />);
+    const { getByText, queryByText } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('No Location Cafe')).toBeTruthy();
@@ -159,7 +169,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, getAllByText, getByTestId, queryByText } = render(<TabTwoScreen />);
+    const { getByText, getAllByText, getByTestId, queryByText } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('French Corner')).toBeTruthy();
@@ -205,7 +215,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, queryByText, getByTestId } = render(<TabTwoScreen />);
+    const { getByText, queryByText, getByTestId } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('French Corner')).toBeTruthy();
@@ -242,7 +252,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, getByTestId, getByLabelText, queryByLabelText, getAllByText } = render(<TabTwoScreen />);
+    const { getByText, getByTestId, getByLabelText, queryByLabelText, getAllByText } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('French Corner')).toBeTruthy();
@@ -291,7 +301,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, getByTestId } = render(<TabTwoScreen />);
+    const { getByText, getByTestId } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('French Corner')).toBeTruthy();
@@ -331,7 +341,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, queryByText, getByTestId } = render(<TabTwoScreen />);
+    const { getByText, queryByText, getByTestId } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('Nearby Cafe')).toBeTruthy();
@@ -374,7 +384,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, queryByText, getByTestId } = render(<TabTwoScreen />);
+    const { getByText, queryByText, getByTestId } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('Nearby Cafe')).toBeTruthy();
@@ -419,7 +429,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, queryByText, getByTestId } = render(<TabTwoScreen />);
+    const { getByText, queryByText, getByTestId } = renderListScreen();
 
     await waitFor(() => {
       expect(getByText('Good Eats')).toBeTruthy();
@@ -475,7 +485,7 @@ describe('List screen', () => {
       ],
     });
 
-    const { getByText, getByTestId, queryByText } = render(<TabTwoScreen />);
+    const { getByText, getByTestId, queryByText } = renderListScreen();
 
     await act(async () => {
       jest.runAllTimers();
