@@ -238,7 +238,7 @@ export default function BusinessProfileScreen() {
           </View>
           <View style={{alignSelf: 'center', marginLeft: 10}}>
             <TouchableOpacity
-              style={[{maxWidth: 65}, styles.button]}
+              style={[{maxWidth: 70}, styles.button]}
               onPress={onClear}
             >
               <Text style={[styles.buttonText, {textAlign: 'center', fontSize: 11}]}>Clear Image</Text>
