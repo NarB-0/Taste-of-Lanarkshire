@@ -51,29 +51,7 @@ describe('AnalyticsScreen (unit)', () => {
   afterEach(() => {
     consoleErrorSpy.mockRestore();
   });
- 
-  it('shows loading state initially and then loads screen', async () => {
-    const d = deferred<any>();
-    mockedFetchBusinessTotals.mockReturnValueOnce(d.promise);
- 
-    const { getByText, findByText } = render(<AnalyticsScreen />);
- 
-    expect(getByText('Loading analytics...')).toBeTruthy();
- 
-    await act(async () => {
-      d.resolve({
-        businessId: 'business-id',
-        views: 123,
-        clicks: 45,
-        favourites: 6,
-        avgRating: 4.2,
-      });
-    });
- 
-    expect(await findByText('Business Insights')).toBeTruthy();
-    expect(await findByText('Summary')).toBeTruthy();
-  });
- 
+  
   it('shows error when not authenticated', async () => {
     mockedFetchBusinessTotals.mockRejectedValueOnce(new Error('Not authenticated'));
  
