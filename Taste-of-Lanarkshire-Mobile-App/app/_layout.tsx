@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { Image, useColorScheme } from 'react-native';
 import { getStyle, getHeaderTintColor } from '@/constants/styles';
+import { HeaderCropped } from '@/components/headerCropped';
 
 export default function RootLayout() {
   const scheme = useColorScheme() ?? 'light';
@@ -16,26 +17,29 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <Stack screenOptions={{
-        headerStyle: styles.headerStyle,
-        headerTintColor: getHeaderTintColor(scheme),
-      }}>
+          headerStyle: styles.headerStyle,
+          headerTintColor: getHeaderTintColor(scheme),
+          headerTitle: () => (
+              <HeaderCropped/>
+            ),
+            headerTitleAlign: 'center',
+            headerBackVisible: false,
+            animation: "none",
+            presentation: "transparentModal"
+        }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)"
           options={{
             headerShown: false,
         }}/>
         <Stack.Screen name="(business)"
-          options={{ headerTitle: () => (
-            <Image
-              source={logo}
-              style={{ width: 300, height: 40, resizeMode: 'contain' }}
-            />
-          ),
-          headerTitleAlign: 'center',
-        }}/>
+          options={{headerShown: false}}/>
         
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        
+        <Stack.Screen name="support" />
       </Stack>
+      
     </AuthProvider>
   );
 }

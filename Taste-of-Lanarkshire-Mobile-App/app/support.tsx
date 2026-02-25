@@ -16,7 +16,6 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={styles.container} >
-      <Ionicons name="chevron-back" size={35} style={[styles.tabBarStyle, styles.contrast]} onPress={() => {router.back();}} />
       <View style={[styles.tabBarStyle, styles.content]}>
 
         <Fontisto name="email" size={100} style={[styles.contrast, {alignSelf: 'center'}]}/>
