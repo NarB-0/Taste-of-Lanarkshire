@@ -141,6 +141,7 @@ export default function SetupStep1() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Category</Text>
                 <Dropdown
+                  testID='category-dropdown'
                   data={categoryOptions}
                   labelField="label"
                   valueField="value"

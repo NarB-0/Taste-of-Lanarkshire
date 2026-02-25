@@ -46,9 +46,12 @@ const geocode = async (query: string) => {
     )}&format=jsonv2&limit=1`;
 
     const res = await fetch(url, {
-      headers: { 'TasteofLanarkshire': 'TasteofLanarkshire (sh01tasteoflanarkshire@gmail.com)' },
+      headers: {
+        'User-Agent': 'TasteofLanarkshire/1.0 (sh01tasteoflanarkshire@gmail.com)',
+        'Accept': 'application/json',
+      },
     });
-
+    
     if (!res.ok) {
       console.error('Geocoding failed:', res.status);
       return null;
@@ -258,6 +261,7 @@ const onFindOnMap = async () => {
                   value={value}
                   onChangeText={onChange}
                   onBlur={onBlur}
+                  autoCapitalize="none"
                 />
               </View>
             )}

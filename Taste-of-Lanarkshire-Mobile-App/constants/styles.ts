@@ -17,6 +17,7 @@ const dark_colors = {
     background_tab_bar  : '#111',
     foreground_tab_bar  : '#77aaff',
     highlight           : '#414141ff',
+    logo_background      : '#000000'
 }
 
 const light_colors = {
@@ -35,6 +36,7 @@ const light_colors = {
     background_tab_bar  : '#e1e1e1',
     foreground_tab_bar  : '#0055ff',
     highlight           : '#a2a2a2',
+    logo_background      : '#ccc'
 }
 
 function styleCreator(colors: any) {

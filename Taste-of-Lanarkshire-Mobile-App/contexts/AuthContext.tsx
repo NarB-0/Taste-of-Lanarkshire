@@ -10,8 +10,9 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/config/firebase';
+import { configureRevenueCat } from '@/lib/revenuecat';
 
 // Define the shape of our auth context
 type UserRole = 'business' | 'customer';
@@ -34,58 +35,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [isSetupComplete, setIsSetupComplete] = useState<boolean>(true);
+  const [isSetupComplete, setIsSetupComplete] = useState<boolean>(false);
 
   // Listen to auth state changes
   useEffect(() => {
-    let isMounted = true;
+    let unsubscribeUserDoc: (() => void) | null = null;
 
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (!isMounted) {
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+      if (!currentUser) {
+        setUser(null);
+        setRole(null);
+        setIsSetupComplete(true);
+        setLoading(false);
+        if (unsubscribeUserDoc) unsubscribeUserDoc();
         return;
       }
 
-      if (currentUser) {
-        setLoading(true);
-        setUser(currentUser);
-        setRole(null);
+      setUser(currentUser);
+      setLoading(true);
 
-        (async () => {
-          try {
-            const snapshot = await getDoc(doc(db, 'users', currentUser.uid));
-            if (!isMounted) {
-              return;
-            }
-            if (snapshot.exists()) {
-              const data = snapshot.data();
-              setRole((data.role as UserRole) ?? null);
-              setIsSetupComplete(data.isSetupComplete ?? true);
+      unsubscribeUserDoc = onSnapshot(
+        doc(db, 'users', currentUser.uid),
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.data();
+            const currentRole = (data?.role as UserRole) ?? null;
 
+            setRole(currentRole);
+            setIsSetupComplete(data?.isSetupComplete ?? false);
+
+            if (currentRole === 'business') {
+              configureRevenueCat(currentUser.uid);
             } else {
-              setIsSetupComplete(true);
+              configureRevenueCat(undefined);
             }
-          } catch (error) {
-            console.error('Fetch user role error:', error);
-            if (isMounted) {
-              setRole(null);
-            }
-          } finally {
-            if (isMounted) {
-              setLoading(false);
-            }
+          } else {
+            setRole(null);
+            setIsSetupComplete(false);
+            configureRevenueCat(undefined);
           }
-        })();
-      } else {
-        setUser(null);
-        setRole(null);
-        setLoading(false);
-      }
+
+          setLoading(false);
+        },
+        (error) => {
+          console.error('User snapshot error:', error);
+          setLoading(false);
+        }
+      );
     });
 
-    // Cleanup subscription on unmount
     return () => {
-      isMounted = false;
-      unsubscribe();
+      unsubscribeAuth();
+      if (unsubscribeUserDoc) unsubscribeUserDoc();
     };
   }, []);
 
@@ -121,6 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
       });
       setRole(role);
+      if (role === 'business') {
+        configureRevenueCat(firebaseUser.uid);
+      }
       // User state will be updated automatically via onAuthStateChanged
     } catch (error: any) {
       console.error('Sign up error:', error);
@@ -134,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signOut(auth);
       // User state will be updated automatically via onAuthStateChanged
       setRole(null);
+      configureRevenueCat(undefined);
     } catch (error: any) {
       console.error('Sign out error:', error);
       throw error;

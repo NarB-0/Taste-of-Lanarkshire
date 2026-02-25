@@ -30,7 +30,13 @@ export default function SetupLayout() {
           headerTitle: () => <ProgressDots currentStep={3} />,
           headerTitleAlign: 'center',
         }} />
-        
+
+      <Stack.Screen name="subscription"
+        options={{
+          headerTitle: () => "",
+          headerTitleAlign: 'center',
+        }} />
+
     </Stack>
   );
 }
