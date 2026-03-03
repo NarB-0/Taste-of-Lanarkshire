@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import MapView, { MapPressEvent, Marker } from 'react-native-maps';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Ionicons from '@expo/vector-icons/Ionicons';
 // @ts-ignore - slider types are provided via React Native community package
@@ -83,7 +83,14 @@ export default function MapScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
+  // logic to allow going from mini map to map view
+  const { businessId } = useLocalSearchParams<{ businessId?: string | string[] }>();
+  const resolvedBusinessId = useMemo(
+    () => (Array.isArray(businessId) ? businessId[0] : businessId),
+    [businessId],
+  );
   const mapRef = useRef<MapView>(null);
+  const lastFocusedIdRef = useRef<string | null>(null);
 
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [filteredBusinesses, setFilteredBusinesses] = useState<Business[]>([]);
@@ -195,6 +202,34 @@ export default function MapScreen() {
   useEffect(() => {
     fetchBusinesses();
   }, [fetchBusinesses]);
+
+  useEffect(() => {
+    if (!resolvedBusinessId || businesses.length === 0) {
+      return;
+    }
+
+    if (lastFocusedIdRef.current === resolvedBusinessId) {
+      return;
+    }
+
+    const target = businesses.find((b) => b.id === resolvedBusinessId);
+    const coords = target?.location?.coordinates;
+    if (!target || !coords) return;
+
+    lastFocusedIdRef.current = resolvedBusinessId;
+    setSelectedBusiness(target);
+    if (mapRef.current) {
+      mapRef.current.animateToRegion(
+        {
+          latitude: coords.lat,
+          longitude: coords.lng,
+          latitudeDelta: 0.02,
+          longitudeDelta: 0.02,
+        },
+        800,
+      );
+    }
+  }, [resolvedBusinessId, businesses]);
 
   // Debounce search query - only trigger auto-fit after 5 seconds of no typing
   useEffect(() => {

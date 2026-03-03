@@ -1,15 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Image,
+  Linking,
+  Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
   useColorScheme,
 } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { doc, getDoc } from 'firebase/firestore';
-import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
@@ -24,6 +32,10 @@ type BusinessDoc = {
     address?: string;
     town?: string;
     postcode?: string;
+    coordinates?: {
+      lat?: number;
+      lng?: number;
+    };
   };
   businessInfo?: {
     cuisine?: string[];
@@ -31,12 +43,29 @@ type BusinessDoc = {
     description?: string;
     phoneNumber?: string;
     website?: string;
-    openingHours?: Record<string, string>;
+    openingHours?: Record<string, DayHours>;
   };
   media?: {
+    logo?: string;
     photos?: string[];
   };
 };
+
+type DayHours = {
+  open: string;
+  close: string;
+  closed: boolean;
+};
+
+const DAYS = [
+  { key: 'sunday', label: 'Sunday' },
+  { key: 'monday', label: 'Monday' },
+  { key: 'tuesday', label: 'Tuesday' },
+  { key: 'wednesday', label: 'Wednesday' },
+  { key: 'thursday', label: 'Thursday' },
+  { key: 'friday', label: 'Friday' },
+  { key: 'saturday', label: 'Saturday' },
+];
 
 export default function BusinessDetailScreen() {
   const { businessId, returnTo } = useLocalSearchParams<{ 
@@ -51,7 +80,6 @@ export default function BusinessDetailScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
-  const segments = useSegments();
 
   const handleBack = () => {
     // If returnTo parameter is provided, navigate there (use replace to avoid adding to stack)
@@ -60,22 +88,16 @@ export default function BusinessDetailScreen() {
       return;
     }
     
-    // Check if we can go back in navigation history
-    // If we came from map (which is in tabs), navigate explicitly to map
-    const isFromMap = segments.includes('map') || segments.length === 2; // tabs/business/[id] means we're in tabs
-    
-    if (isFromMap || segments.length <= 2) {
-      // Navigate explicitly to map screen (use replace to avoid adding to navigation stack)
-      router.replace('/(tabs)/map');
-    } else {
-      // Otherwise use default back behavior
-      router.back();
-    }
+    router.back();
   };
 
   const [business, setBusiness] = useState<BusinessDoc | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showHours, setShowHours] = useState(false);
+  const [showImage, setShowImage] = useState(false);
+  const [showMapChoice, setShowMapChoice] = useState(false);
+  const imageScale = useRef(new Animated.Value(0.9)).current;
 
   useEffect(() => {
     let isMounted = true;
@@ -118,15 +140,133 @@ export default function BusinessDetailScreen() {
     };
   }, [resolvedBusinessId]);
 
-  const cuisines = business?.businessInfo?.cuisine?.join(', ') ?? '—';
+  const cuisines = business?.businessInfo?.cuisine ?? [];
   const description = business?.businessInfo?.description ?? 'Description coming soon.';
   const priceRange = business?.businessInfo?.priceRange ?? 'Not specified';
+  const coverImage = business?.media?.photos?.[0] ?? null;
+  const coords = business?.location?.coordinates;
+  const hasCoords = typeof coords?.lat === 'number' && typeof coords?.lng === 'number';
+
+  const dayIndex = new Date().getDay();
+  const today = DAYS[dayIndex];
+  const openingHours = business?.businessInfo?.openingHours ?? {};
+  const todayHours = today ? openingHours[today.key] : undefined;
+  const todayLabel = today
+    ? today.label
+    : 'Today';
+  const todaySummary = todayHours
+    ? (todayHours.closed
+        ? `Closed today (${todayLabel})`
+        : `Open ${todayHours.open} - ${todayHours.close} Today (${todayLabel})`)
+    : 'Opening hours not provided';
+
+  const tagItems = [
+    business?.type ? business.type.replace(/_/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : null,
+    ...cuisines,
+    priceRange,
+  ].filter(Boolean) as string[];
+
+  const handleOpenMapView = () => {
+    if (!resolvedBusinessId) return;
+    router.push({
+      pathname: '/(tabs)/map',
+      params: { businessId: resolvedBusinessId },
+    });
+  };
+
+  const handleOpenImage = () => {
+    if (!coverImage) return;
+    setShowImage(true);
+    imageScale.setValue(0.9);
+    Animated.spring(imageScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
+
+  const handleOpenDirections = () => {
+    const addressParts = [
+      business?.location?.address,
+      business?.location?.town,
+      business?.location?.postcode,
+    ].filter(Boolean);
+    const addressLabel = addressParts.join(', ');
+    const destination = hasCoords
+      ? `${coords?.lat},${coords?.lng}`
+      : addressLabel;
+
+    if (!destination) return;
+
+    if (Platform.OS === 'ios') {
+      setShowMapChoice(true);
+      return;
+    }
+
+    const url = Platform.select({
+      ios: `http://maps.apple.com/?daddr=${encodeURIComponent(destination)}`,
+      android: `geo:0,0?q=${encodeURIComponent(destination)}`,
+      default: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`,
+    });
+
+    if (url) {
+      Linking.openURL(url).catch((err) => console.error('Failed to open map app', err));
+    }
+  };
+
+  const openDirectionsInApp = async (app: 'apple' | 'google') => {
+    const addressParts = [
+      business?.location?.address,
+      business?.location?.town,
+      business?.location?.postcode,
+    ].filter(Boolean);
+    const addressLabel = addressParts.join(', ');
+    const destination = hasCoords
+      ? `${coords?.lat},${coords?.lng}`
+      : addressLabel;
+
+    if (!destination) return;
+
+    if (app === 'apple') {
+      const appleUrl = `http://maps.apple.com/?daddr=${encodeURIComponent(destination)}`;
+      Linking.openURL(appleUrl).catch((err) => console.error('Failed to open Apple Maps', err));
+      return;
+    }
+
+    const googleScheme = `comgooglemaps://?daddr=${encodeURIComponent(destination)}`;
+    const googleWeb = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+
+    try {
+      const canOpen = await Linking.canOpenURL(googleScheme);
+      const url = canOpen ? googleScheme : googleWeb;
+      await Linking.openURL(url);
+    } catch (err) {
+      console.error('Failed to open Google Maps', err);
+      Linking.openURL(googleWeb).catch((fallbackErr) =>
+        console.error('Failed to open Google Maps fallback', fallbackErr),
+      );
+    }
+  };
 
   return (
     <ScrollView style={themeStyles.container} contentContainerStyle={detailStyles.content}>
-      <TouchableOpacity style={detailStyles.closeButton} onPress={handleBack}>
-        <Text style={detailStyles.closeButtonText}>Back</Text>
-      </TouchableOpacity>
+      <View style={detailStyles.titleRow}>
+        <TouchableOpacity style={detailStyles.backIconButton} onPress={handleBack}>
+          <Ionicons name="arrow-back" size={24} color={themeStyles.text.color} />
+        </TouchableOpacity>
+        <Text
+          style={[
+            detailStyles.title,
+            detailStyles.titleCentered,
+            { color: themeStyles.text.color },
+          ]}
+          numberOfLines={1}
+        >
+          {business?.name}
+        </Text>
+        <View style={detailStyles.titleSpacer} />
+      </View>
 
       {loading && (
         <View style={detailStyles.centered}>
@@ -145,52 +285,261 @@ export default function BusinessDetailScreen() {
 
       {!loading && !error && business && (
         <>
-          <Text style={[detailStyles.title, { color: themeStyles.text.color }]}>
-            {business.name}
+
+          {coverImage ? (
+            <TouchableOpacity activeOpacity={0.9} onPress={handleOpenImage}>
+              <Image source={{ uri: coverImage }} style={detailStyles.coverImage} />
+            </TouchableOpacity>
+          ) : (
+            <View style={detailStyles.coverPlaceholder}>
+              <Text style={detailStyles.coverPlaceholderText}>Cover image unavailable</Text>
+            </View>
+          )}
+
+          {tagItems.length > 0 && (
+            <View style={detailStyles.tagsRow}>
+              {tagItems.slice(0, 6).map((tag, index) => (
+                <View key={`${tag}-${index}`} style={detailStyles.tagChip}>
+                  <Text style={detailStyles.tagText}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <Text style={[detailStyles.descriptionText, { color: themeStyles.subtitle.color }]}>
+            {description}
           </Text>
-          <Text style={detailStyles.subtitle}>
-            {(business.type ?? 'Restaurant').replace(/_/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase())}
-            {business.avgRating ? ` • ★ ${business.avgRating.toFixed(1)}` : ''}
-            {business.reviewCount ? ` (${business.reviewCount} reviews)` : ''}
-          </Text>
 
-          <View style={detailStyles.section}>
-            <Text style={detailStyles.sectionLabel}>Address</Text>
-            <Text style={detailStyles.sectionValue}>
-              {business.location?.address ?? 'Address coming soon'}
+          <TouchableOpacity
+            style={[
+              detailStyles.openingRow,
+              { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
+            ]}
+            onPress={() => setShowHours(true)}
+          >
+            <Text style={[detailStyles.openingLabel, { color: themeStyles.text.color }]}>
+              {todaySummary}
             </Text>
-            <Text style={detailStyles.sectionValue}>
-              {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
-                'Lanarkshire'}
+            <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
+          </TouchableOpacity>
+
+          <View style={detailStyles.ratingAddressRow}>
+            <View style={detailStyles.addressRow}>
+              <Ionicons name="location" size={18} color={themeStyles.subtitle.color} />
+              <View style={detailStyles.addressTextGroup}>
+                <Text style={[detailStyles.addressText, { color: themeStyles.text.color }]}>
+                  {business.location?.address ?? 'Address coming soon'}
+                </Text>
+                <Text style={[detailStyles.addressText, { color: themeStyles.subtitle.color }]}>
+                  {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
+                    'Lanarkshire'}
+                </Text>
+              </View>
+            </View>
+            {business?.avgRating ? (
+              <View style={detailStyles.ratingChip}>
+                <Ionicons name="star" size={14} color="#F59E0B" />
+                <Text style={detailStyles.ratingText}>
+                  {business.avgRating.toFixed(1)}{business.reviewCount ? ` (${business.reviewCount})` : ''}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <TouchableOpacity style={detailStyles.mapCard} activeOpacity={0.9} onPress={handleOpenMapView}>
+            {hasCoords ? (
+              <MapView
+                style={detailStyles.mapView}
+                pointerEvents="none"
+                initialRegion={{
+                  latitude: coords?.lat ?? 0,
+                  longitude: coords?.lng ?? 0,
+                  latitudeDelta: 0.003,
+                  longitudeDelta: 0.003,
+                }}
+              >
+                <Marker coordinate={{ latitude: coords?.lat ?? 0, longitude: coords?.lng ?? 0 }} />
+              </MapView>
+            ) : (
+              <View style={detailStyles.mapPlaceholder}>
+                <Text style={detailStyles.mapPlaceholderText}>Map unavailable</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              detailStyles.directionsButton,
+              { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
+            ]}
+            onPress={handleOpenDirections}
+          >
+            <Text style={[detailStyles.directionsText, { color: themeStyles.text.color }]}>
+              Navigate In Maps
             </Text>
-          </View>
+            <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
+          </TouchableOpacity>
 
-          <View style={detailStyles.section}>
-            <Text style={detailStyles.sectionLabel}>Cuisines</Text>
-            <Text style={detailStyles.sectionValue}>{cuisines}</Text>
-          </View>
-
-          <View style={detailStyles.section}>
-            <Text style={detailStyles.sectionLabel}>Price range</Text>
-            <Text style={detailStyles.sectionValue}>{priceRange}</Text>
-          </View>
-
-          <View style={detailStyles.section}>
-            <Text style={detailStyles.sectionLabel}>Description</Text>
-            <Text style={detailStyles.sectionValue}>{description}</Text>
-          </View>
-
-          <View style={detailStyles.section}>
-            <Text style={detailStyles.sectionLabel}>Contact</Text>
-            <Text style={detailStyles.sectionValue}>
-              {business.businessInfo?.phoneNumber ?? 'Phone not provided'}
-            </Text>
-            <Text style={detailStyles.sectionValue}>
-              {business.businessInfo?.website ?? 'Website not provided'}
-            </Text>
-          </View>
+          {(business.businessInfo?.phoneNumber || business.businessInfo?.website) ? (
+            <>
+              <View style={detailStyles.sectionHeaderRow}>
+                <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Contact</Text>
+              </View>
+            <View
+              style={[
+                detailStyles.contactCard,
+                { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
+              ]}
+            >
+              {business.businessInfo?.phoneNumber ? (
+                <View style={detailStyles.contactRow}>
+                  <Ionicons name="call" size={18} color={themeStyles.subtitle.color} />
+                  <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
+                    {business.businessInfo.phoneNumber}
+                  </Text>
+                </View>
+              ) : null}
+              {business.businessInfo?.website ? (
+                <View style={detailStyles.contactRow}>
+                  <Ionicons name="globe" size={18} color={themeStyles.subtitle.color} />
+                  <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
+                    {business.businessInfo.website}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            </>
+          ) : null}
         </>
       )}
+
+      <Modal transparent visible={showHours} animationType="fade" onRequestClose={() => setShowHours(false)}>
+        <View style={detailStyles.modalBackdrop}>
+          <View
+            style={[
+              detailStyles.modalCard,
+              { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' },
+            ]}
+          >
+            <View style={detailStyles.modalHeader}>
+              <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Opening Times</Text>
+              <TouchableOpacity onPress={() => setShowHours(false)}>
+                <Ionicons name="close" size={18} color={themeStyles.text.color} />
+              </TouchableOpacity>
+            </View>
+            {DAYS.map((day) => {
+              const hours = openingHours[day.key];
+              const isToday = day.key === today?.key;
+              const value = hours
+                ? (hours.closed ? '— closed —' : `${hours.open} - ${hours.close}`)
+                : '—';
+              return (
+                <View key={day.key} style={detailStyles.modalRow}>
+                  <Text
+                    style={[
+                      detailStyles.modalDay,
+                      { color: themeStyles.subtitle.color },
+                      isToday ? detailStyles.modalDayActive : null,
+                      isToday ? { color: themeStyles.text.color } : null,
+                    ]}
+                  >
+                    {day.label}
+                  </Text>
+                  <Text
+                    style={[
+                      detailStyles.modalTime,
+                      { color: themeStyles.subtitle.color },
+                      isToday ? detailStyles.modalDayActive : null,
+                      isToday ? { color: themeStyles.text.color } : null,
+                    ]}
+                  >
+                    {value}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
+
+      <Modal transparent visible={showImage} animationType="fade" onRequestClose={() => setShowImage(false)}>
+        <TouchableWithoutFeedback onPress={() => setShowImage(false)}>
+          <View
+            style={[
+              detailStyles.imageBackdrop,
+              { backgroundColor: colorScheme === 'dark' ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.8)' },
+            ]}
+          >
+            <TouchableOpacity
+              style={detailStyles.imageCloseButton}
+              onPress={() => setShowImage(false)}
+            >
+              <Ionicons name="close" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+            <TouchableWithoutFeedback>
+              <Animated.View style={[detailStyles.imageWrapper, { transform: [{ scale: imageScale }] }]}
+              >
+                <Image source={{ uri: coverImage ?? undefined }} style={detailStyles.fullscreenImage} />
+              </Animated.View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+
+      <Modal
+        transparent
+        visible={showMapChoice}
+        animationType="fade"
+        onRequestClose={() => setShowMapChoice(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setShowMapChoice(false)}>
+          <View style={detailStyles.modalBackdrop}>
+            <TouchableWithoutFeedback>
+              <View
+                style={[
+                  detailStyles.modalCard,
+                  { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' },
+                ]}
+              >
+                <View style={detailStyles.mapChoiceHeader}>
+                  <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Where would you like to open this?</Text>
+                  <TouchableOpacity
+                    style={detailStyles.mapChoiceCloseButton}
+                    onPress={() => setShowMapChoice(false)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons name="close" size={22} color={themeStyles.text.color} />
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity
+                  style={[
+                    detailStyles.mapChoiceButton,
+                    { backgroundColor: colorScheme === 'dark' ? '#2A2A2A' : '#F3F4F6' },
+                  ]}
+                  onPress={() => {
+                    setShowMapChoice(false);
+                    openDirectionsInApp('apple');
+                  }}
+                >
+                  <Text style={[detailStyles.mapChoiceText, { color: themeStyles.text.color }]}>Apple Maps</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    detailStyles.mapChoiceButton,
+                    { backgroundColor: colorScheme === 'dark' ? '#2A2A2A' : '#F3F4F6' },
+                  ]}
+                  onPress={() => {
+                    setShowMapChoice(false);
+                    openDirectionsInApp('google');
+                  }}
+                >
+                  <Text style={[detailStyles.mapChoiceText, { color: themeStyles.text.color }]}>Google Maps</Text>
+                </TouchableOpacity>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
     </ScrollView>
   );
 }
@@ -201,16 +550,35 @@ const detailStyles = StyleSheet.create({
     gap: 18,
     flexGrow: 1,
   },
-  closeButton: {
-    alignSelf: 'flex-start',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: '#E8ECF2',
-    marginBottom: 8,
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  closeButtonText: {
-    color: '#1F2933',
+  titleCentered: {
+    flex: 1,
+    textAlign: 'center',
+  },
+  titleSpacer: {
+    width: 34,
+  },
+  backIconButton: {
+    padding: 6,
+    borderRadius: 12,
+  },
+  ratingChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  ratingText: {
+    color: '#111827',
     fontWeight: '600',
   },
   centered: {
@@ -231,26 +599,220 @@ const detailStyles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '800',
   },
-  subtitle: {
-    fontSize: 15,
+  coverImage: {
+    width: '100%',
+    height: 190,
+    borderRadius: 18,
+    backgroundColor: '#E5E7EB',
+  },
+  coverPlaceholder: {
+    width: '100%',
+    height: 190,
+    borderRadius: 18,
+    backgroundColor: '#E5E7EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  coverPlaceholderText: {
     color: '#6B7280',
   },
-  section: {
-    padding: 16,
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'center',
+  },
+  tagChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 16,
-    backgroundColor: '#F5F7FA',
+    backgroundColor: '#F3F4F6',
   },
-  sectionLabel: {
-    fontSize: 13,
-    textTransform: 'uppercase',
-    color: '#6B7280',
-    marginBottom: 6,
-    letterSpacing: 0.5,
+  tagText: {
+    fontSize: 12,
+    color: '#374151',
+    fontWeight: '600',
   },
-  sectionValue: {
+  descriptionText: {
     fontSize: 15,
-    color: '#1F2933',
+    color: '#4B5563',
+    lineHeight: 22,
+  },
+  openingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: '#F3F4F6',
+  },
+  openingLabel: {
+    fontSize: 13,
+    color: '#111827',
+    fontWeight: '600',
+  },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  ratingAddressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  addressTextGroup: {
+    flex: 1,
+  },
+  addressText: {
+    fontSize: 14,
+    color: '#374151',
+  },
+  mapCard: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#F3F4F6',
+  },
+  mapView: {
+    height: 140,
+    width: '100%',
+  },
+  mapPlaceholder: {
+    height: 140,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapPlaceholderText: {
+    color: '#6B7280',
+  },
+  directionsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+  },
+  directionsText: {
+    fontWeight: '700',
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionHeader: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  sectionMeta: {
+    fontSize: 12,
+    color: '#6B7280',
+  },
+  contactCard: {
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#F3F4F6',
+    gap: 10,
+  },
+  contactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  contactText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    width: '100%',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    gap: 10,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  modalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  modalDay: {
+    fontSize: 15,
+    color: '#374151',
+  },
+  modalDayActive: {
+    fontWeight: '700',
+  },
+  modalTime: {
+    fontSize: 15,
+    color: '#374151',
+  },
+  imageBackdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  imageWrapper: {
+    width: '100%',
+    maxHeight: '75%',
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#000',
+  },
+  fullscreenImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'contain',
+  },
+  imageCloseButton: {
+    position: 'absolute',
+    top: 48,
+    right: 20,
+    padding: 10,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  mapChoiceButton: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+  },
+  mapChoiceText: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  mapChoiceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mapChoiceCloseButton: {
+    padding: 10,
+    borderRadius: 18,
   },
 });
 
