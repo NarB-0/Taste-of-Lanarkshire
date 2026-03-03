@@ -16,10 +16,10 @@ import {
 } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { doc, getDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { db } from '@/config/firebase';
+import { auth, db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
 
 type BusinessDoc = {
@@ -98,6 +98,9 @@ export default function BusinessDetailScreen() {
   const [showImage, setShowImage] = useState(false);
   const [showMapChoice, setShowMapChoice] = useState(false);
   const imageScale = useRef(new Animated.Value(0.9)).current;
+  const [isFavourite, setIsFavourite] = useState(false);
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const [toastText, setToastText] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -140,6 +143,31 @@ export default function BusinessDetailScreen() {
     };
   }, [resolvedBusinessId]);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadFavourite = async () => {
+      const currentUser = auth.currentUser;
+      if (!currentUser || !resolvedBusinessId) return;
+
+      try {
+        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        const favourites = (userDoc.data()?.favourites ?? []) as string[];
+        if (isMounted) {
+          setIsFavourite(favourites.includes(resolvedBusinessId));
+        }
+      } catch (err) {
+        console.error('Failed to load favourites', err);
+      }
+    };
+
+    loadFavourite();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [resolvedBusinessId]);
+
   const cuisines = business?.businessInfo?.cuisine ?? [];
   const description = business?.businessInfo?.description ?? 'Description coming soon.';
   const priceRange = business?.businessInfo?.priceRange ?? 'Not specified';
@@ -172,6 +200,44 @@ export default function BusinessDetailScreen() {
       pathname: '/(tabs)/map',
       params: { businessId: resolvedBusinessId },
     });
+  };
+
+  const showToast = (message: string) => {
+    setToastText(message);
+    toastOpacity.setValue(0);
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 400,
+        delay: 1200,
+        useNativeDriver: true,
+      }).start();
+    });
+  };
+
+  const handleToggleFavourite = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !resolvedBusinessId) return;
+
+    const userRef = doc(db, 'users', currentUser.uid);
+
+    try {
+      if (isFavourite) {
+        await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
+        setIsFavourite(false);
+        showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
+      } else {
+        await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
+        setIsFavourite(true);
+        showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
+      }
+    } catch (err) {
+      console.error('Failed to update favourites', err);
+    }
   };
 
   const handleOpenImage = () => {
@@ -250,7 +316,8 @@ export default function BusinessDetailScreen() {
   };
 
   return (
-    <ScrollView style={themeStyles.container} contentContainerStyle={detailStyles.content}>
+    <View style={themeStyles.container}>
+    <ScrollView style={detailStyles.scroll} contentContainerStyle={detailStyles.content}>
       <View style={detailStyles.titleRow}>
         <TouchableOpacity style={detailStyles.backIconButton} onPress={handleBack}>
           <Ionicons name="arrow-back" size={24} color={themeStyles.text.color} />
@@ -265,7 +332,18 @@ export default function BusinessDetailScreen() {
         >
           {business?.name}
         </Text>
-        <View style={detailStyles.titleSpacer} />
+        <TouchableOpacity
+          style={detailStyles.favouriteButton}
+          onPress={handleToggleFavourite}
+          testID="favourite-toggle"
+          accessibilityLabel="Toggle favourite"
+        >
+          <Ionicons
+            name={isFavourite ? 'heart' : 'heart-outline'}
+            size={26}
+            color={themeStyles.text.color}
+          />
+        </TouchableOpacity>
       </View>
 
       {loading && (
@@ -323,6 +401,10 @@ export default function BusinessDetailScreen() {
             <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
           </TouchableOpacity>
 
+          <View style={detailStyles.sectionHeaderRow}>
+            <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Location</Text>
+          </View>
+
           <View style={detailStyles.ratingAddressRow}>
             <View style={detailStyles.addressRow}>
               <Ionicons name="location" size={18} color={themeStyles.subtitle.color} />
@@ -377,7 +459,12 @@ export default function BusinessDetailScreen() {
             <Text style={[detailStyles.directionsText, { color: themeStyles.text.color }]}>
               Navigate In Maps
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={themeStyles.subtitle.color}
+              style={detailStyles.directionsIcon}
+            />
           </TouchableOpacity>
 
           {(business.businessInfo?.phoneNumber || business.businessInfo?.website) ? (
@@ -540,7 +627,15 @@ export default function BusinessDetailScreen() {
           </View>
         </TouchableWithoutFeedback>
       </Modal>
+
     </ScrollView>
+      <Animated.View
+        pointerEvents="none"
+        style={[detailStyles.toast, { opacity: toastOpacity }]}
+      >
+        <Text style={detailStyles.toastText}>{toastText}</Text>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -549,6 +644,9 @@ const detailStyles = StyleSheet.create({
     padding: 20,
     gap: 18,
     flexGrow: 1,
+  },
+  scroll: {
+    flex: 1,
   },
   titleRow: {
     flexDirection: 'row',
@@ -559,10 +657,11 @@ const detailStyles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
-  titleSpacer: {
-    width: 34,
-  },
   backIconButton: {
+    padding: 6,
+    borderRadius: 12,
+  },
+  favouriteButton: {
     padding: 6,
     borderRadius: 12,
   },
@@ -596,7 +695,7 @@ const detailStyles = StyleSheet.create({
     textAlign: 'center',
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '800',
   },
   coverImage: {
@@ -698,6 +797,9 @@ const detailStyles = StyleSheet.create({
   },
   directionsText: {
     fontWeight: '700',
+  },
+  directionsIcon: {
+    marginLeft: 10,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -813,6 +915,22 @@ const detailStyles = StyleSheet.create({
   mapChoiceCloseButton: {
     padding: 10,
     borderRadius: 18,
+  },
+  toast: {
+    position: 'absolute',
+    left: 24,
+    right: 24,
+    top: '45%',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    alignItems: 'center',
+  },
+  toastText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    textAlign: 'center',
   },
 });
 
