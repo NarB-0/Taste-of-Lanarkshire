@@ -13,6 +13,7 @@ import {
   Alert,
 } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { useState, useEffect } from 'react';
 import { useForm, Controller, reset } from 'react-hook-form';
@@ -42,13 +43,47 @@ interface BusinessDetailCardForm {
   category: string;
   cuisine: string[];
   description: string;
+  openingHours: Record<string, any>;
 }
+
+const daysOfWeek = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+];
+
 const businessDetailCardSchema = yup.object({
   businessName: yup.string().required('Business name is required'),
   category: yup.string().required('Please select a category'),
   cuisine: yup.array().of(yup.string().required()).min(1, 'Select at least one cuisine type').required('Cuisine is required'),
   description: yup.string().required('Please enter a short description').max(300, 'Max 300 characters'),
+  openingHours: yup.object().shape(
+    daysOfWeek.reduce((acc, day) => {
+      acc[day] = yup.object({
+        closed: yup.boolean(),
+        open: yup.string().when('closed', {
+          is: (val: boolean) => val === false,
+          then: (schema) => schema.required('Open time required'),
+        }),
+        close: yup.string().when('closed', {
+          is: (val: boolean) => val === false,
+          then: (schema) => schema.required('Close time required')
+              .test('after-open', 'Close time must be after open time', function (value) {
+                const { open, closed } = this.parent;
+                if (closed || !open || !value) return true;
+                return value > open;
+              }),
+        }),
+      });
+      return acc;
+    }, {} as Record<string, any>)
+  ),
 });
+
 const categoryOptions = [
   { label: 'Restaurant', value: 'restaurant' },
   { label: 'Cafe', value: 'cafe' },
@@ -66,6 +101,17 @@ const cuisineOptions = [
   { label: 'Mexican', value: 'Mexican' },
 ];
 
+// gets the time for the DateTimePicker
+function getTimeAsDate(timeString: string) {
+  const [hours, minutes] = timeString.split(':').map(Number);
+  const date = new Date();
+  date.setHours(hours);
+  date.setMinutes(minutes);
+  date.setSeconds(0);
+  date.setMilliseconds(0);
+  return date;
+}
+
 /*
  * Parameters
  * ... TODO do this later
@@ -80,12 +126,16 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   const [ showDetails, updateShowDetails ] = useState(false);
   const toggleShowDetails = () => updateShowDetails(p => !p);
   
+  const [showOpenPickerDay, setShowOpenPickerDay] = useState<string | null>(null);
+  const [showClosePickerDay, setShowClosePickerDay] = useState<string | null>(null);
+  
   const [newCuisine, setNewCuisine] = useState(undefined);
   
   const [currentBusinessName, setCurrentBusinessName] = useState(business.name);
   const [currentCategory, setCurrentCategory] = useState(business.type);
   const [currentCuisine, setCurrentCuisine] = useState(business.businessInfo?.cuisine);
   const [currentDescription, setCurrentDescription] = useState(business.businessInfo?.description);
+  const [currentOpeningHours, setCurrentOpeningHours] = useState(business.businessInfo?.openingHours);
   
   function getBusinessDefaults() {
     return {
@@ -93,6 +143,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
       category: currentCategory,
       cuisine: currentCuisine,
       description: currentDescription,
+      openingHours: currentOpeningHours,
     }
   };
   
@@ -115,6 +166,9 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
       reset(getBusinessDefaults());
     if (currentDescription === undefined)
       setCurrentDescription(business.businessInfo?.description);
+      reset(getBusinessDefaults());
+    if (currentOpeningHours === undefined)
+      setCurrentOpeningHours(business.businessInfo?.openingHours);
       reset(getBusinessDefaults());
   }, [reset, business, currentBusinessName, currentCategory, currentCuisine, currentDescription]);
   
@@ -143,7 +197,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
     );
   };
   
-  function makeDocFromFields(newName: string, newType: string, newCuisine: string[], newDescription: string, business) {
+  function makeDocFromFields(newName: string, newType: string, newCuisine: string[], newDescription: string, newOpeningHours: Record<string, any>, business) {
     return {
       ...business,
       name: newName,
@@ -152,6 +206,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
         ...business.businessInfo,
         cuisine: newCuisine,
         description: newDescription,
+        openingHours: newOpeningHours,
       },
     };
   }
@@ -170,8 +225,9 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
       setCurrentCategory(formData.category);
       setCurrentCuisine(formData.cuisine);
       setCurrentDescription(formData.description);
-      console.log(JSON.stringify(makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, business)));
-      await updateDoc(doc(db, 'businesses', docs[0].id), makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, business));
+      setCurrentOpeningHours(formData.openingHours);
+      console.log(JSON.stringify(makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, formData.openingHours, business)));
+      await updateDoc(doc(db, 'businesses', docs[0].id), makeDocFromFields(formData.businessName, formData.category, formData.cuisine, formData.description, formData.openingHours, business));
     } catch (error) {
       console.error('Error submitting business:', error);
       Alert.alert('Error', 'There was a problem submitting your business. Please try again.');
@@ -194,7 +250,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
         )}
         {business && (
           <>
-            <BusinessDetailCard business={makeDocFromFields(currentBusinessName, currentCategory, currentCuisine, currentDescription, business)} visible={showDetails} toggleVisible={toggleShowDetails}/>
+            <BusinessDetailCard business={makeDocFromFields(currentBusinessName, currentCategory, currentCuisine, currentDescription, currentOpeningHours, business)} visible={showDetails} toggleVisible={toggleShowDetails}/>
             <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
               <TouchableOpacity style={styles.button} onPress={handleSubmit(onSubmit)}>
                 <Text style={styles.text}>Apply</Text>
@@ -368,6 +424,98 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
             />
             </View>
 
+            <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Opening Hours</Text>
+            {daysOfWeek.map(day => {
+            const dayError = errors.openingHours?.[day];
+            const dayValue = watch(`openingHours.${day}`);
+
+            return (
+              <View key={day} style={{ marginBottom: 20 }}>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={styles.labelBold}>{day[0].toUpperCase() + day.slice(1)}</Text>
+                  <Controller
+                    control={control}
+                    name={`openingHours.${day}.closed`}
+                    render={({ field: { value, onChange } }) => (
+                      <TouchableOpacity
+                        onPress={() => {
+                          const newClosed = !value;
+                          onChange(newClosed);
+                          if (newClosed) {
+                            setValue(`openingHours.${day}.open`, '');
+                            setValue(`openingHours.${day}.close`, '');
+                          } else {
+                            setValue(`openingHours.${day}.open`, '09:00');
+                            setValue(`openingHours.${day}.close`, '17:00');
+                          }
+                        }}
+                        style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6,
+                          backgroundColor: value ? '#e4b1b1ff' : '#c8f0dc', }}
+                      >
+                        <Text style={{ textAlign: 'center' }}>{value ? 'Closed' : 'Open'}</Text>
+                      </TouchableOpacity>
+                    )}
+                  />
+                </View>
+
+                {/* Time Pickers */}
+                {!dayValue?.closed && (
+                  <>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+                      {/* Open */}
+                      <View style={{ flex: 1, marginRight: 4 }}>
+                        <Text style={styles.label}>Opens</Text>
+                        <TouchableOpacity
+                          style={styles.timeInput}
+                          onPress={() => { setShowOpenPickerDay(day); setShowClosePickerDay(null); }}
+                        >
+                          <Text style={styles.text}>{dayValue?.open || 'Select Open'}</Text>
+                        </TouchableOpacity>
+                        {dayError?.open && <Text style={styles.error}>{dayError.open.message}</Text>}
+
+                      </View>
+
+                      {/* Close */}
+                      <View style={{ flex: 1, marginLeft: 4 }}>
+                        <Text style={styles.label}>Closes</Text>
+                        <TouchableOpacity
+                          style={styles.timeInput}
+                          onPress={() => { setShowClosePickerDay(day); setShowOpenPickerDay(null); }}
+                        >
+                          <Text style={styles.text}>{dayValue?.close || 'Select Close'}</Text>
+                        </TouchableOpacity>
+                        {dayError?.close && <Text style={styles.error}>{dayError.close.message}</Text>}
+
+                      </View>
+                    </View>
+
+                    {(showOpenPickerDay === day || showClosePickerDay === day) && (
+                      <View style={[{ alignItems: 'center', marginTop: 8 }]}>
+                        <DateTimePicker
+                          value={getTimeAsDate(showOpenPickerDay === day ? dayValue.open || '09:00' : dayValue.close || '17:00')}
+                          mode="time"
+                          is24Hour
+                          display="default"
+                          onChange={(e, selectedTime) => {
+                            if (showOpenPickerDay === day) setShowOpenPickerDay(null);
+                            if (showClosePickerDay === day) setShowClosePickerDay(null);
+                            if (selectedTime) {
+                              const formatted = selectedTime.toTimeString().slice(0, 5);
+                              if (showOpenPickerDay === day) setValue(`openingHours.${day}.open`, formatted);
+                              if (showClosePickerDay === day) setValue(`openingHours.${day}.close`, formatted);
+                            }
+                          }}
+                        />
+                      </View>
+                    )}
+                  </>
+                )}
+              </View>
+            );
+          })}
+          </View>
             
           </>
         )}
