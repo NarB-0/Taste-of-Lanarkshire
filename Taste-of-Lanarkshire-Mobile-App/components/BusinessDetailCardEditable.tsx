@@ -202,9 +202,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
               <TouchableOpacity style={styles.button} onPress={() => reset(getBusinessDefaults())}>
                 <Text style={styles.text}>Reset</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => {
-                toggleShowDetails();
-              }}>
+              <TouchableOpacity style={styles.button} onPress={() => { toggleShowDetails(); }}>
                 <Text style={styles.text}>Preview</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.button} onPress={toggleVisible}>
@@ -219,7 +217,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                 image: business.media?.photos?.[0] || business.media?.logo || business.image || undefined,
                 location: business.location || undefined,
               }}
-              onTagPress={(tag) => {/* Pressing a tag should do nothing in the preview */}}
+              onTagPress={(tag) => { toggleShowDetails(); }}
+              onPress={() => { toggleShowDetails(); }}
             />
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Name & Type</Text>
@@ -231,8 +230,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                     <Text style={styles.label}>Business Name</Text>
                     <TextInput
                       style={styles.input}
-  //                       placeholder={business.name}
-  //                       placeholderTextColor="#666"
+                      placeholder="Business name"
+                      placeholderTextColor="#666"
                       autoCapitalize="none"
                       value={value}
                       onChangeText={onChange}
@@ -268,28 +267,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                 )}
               />
             </View>
-
-            <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Description</Text>
-            <Controller
-            control={control}
-            name="description"
-            render={({ field: { value, onChange, onBlur } }) => (
-              <View style={styles.inputContainer}>
-              <Text style={styles.label}>Short Description</Text>
-              <TextInput
-              style={styles.input}
-              autoCapitalize="none"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-              />
-              {errors.description && <Text style={styles.error}>{errors.description.message}</Text>}
-              </View>
-            )}
-            />
-            </View>
-
+            
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Cuisines</Text>
               <Controller
@@ -366,6 +344,31 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                 }}
               />
             </View>
+            
+            <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Description</Text>
+            <Controller
+            control={control}
+            name="description"
+            placeholder="Business description"
+            placeholderTextColor="#666"
+            render={({ field: { value, onChange, onBlur } }) => (
+              <View style={styles.inputContainer}>
+              <Text style={styles.label}>Short Description</Text>
+              <TextInput
+              style={styles.input}
+              autoCapitalize="none"
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              />
+              {errors.description && <Text style={styles.error}>{errors.description.message}</Text>}
+              </View>
+            )}
+            />
+            </View>
+
+            
           </>
         )}
       </ScrollView>
