@@ -451,7 +451,7 @@ export default function MapScreen() {
       }
 
       // Get current location
-      const location = await Location.getCurrentPositionAsync({
+      const location = await Location.getLastKnownPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
 
