@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
+import React, { forwardRef } from 'react';
+import { View, Text, Image, StyleSheet, TouchableOpacity, Pressable, useColorScheme } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getStyle } from '@/constants/styles';
 
@@ -19,15 +19,16 @@ export type Restaurant = {
   featured?: boolean;
 };
 
-export default function RestaurantCard({
-  restaurant,
-  onTagPress,
-  onPress,
-}: {
+interface RestaurantCardProps {
   restaurant: Restaurant;
   onTagPress?: (tag: string) => void;
   onPress?: () => void;
-}) {
+}
+
+const RestaurantCard = forwardRef<View, RestaurantCardProps>((
+  { restaurant, onTagPress, onPress },
+  ref
+) => {
   const scheme = useColorScheme() ?? 'light';
   const appStyles = getStyle(scheme);
 
@@ -148,7 +149,7 @@ export default function RestaurantCard({
     : null;
 
   return (
-    <TouchableOpacity activeOpacity={0.85} style={styles.wrapper} onPress={onPress}>
+    <Pressable ref={ref} onPress={onPress} style={({ pressed }) => [styles.wrapper, pressed && { opacity: 0.85 }]}>
       <Image
         source={restaurant.image ? { uri: restaurant.image } : require('../assets/images/icon.png')}
         style={styles.image}
@@ -167,8 +168,12 @@ export default function RestaurantCard({
               <TouchableOpacity
                 key={`${restaurant.id}-c-${i}`}
                 testID={`restaurant-tag-${restaurant.id}-${c}`}
-                onPress={() => onTagPress?.(c)}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  onTagPress?.(c);
+                }}
                 activeOpacity={0.8}
+                delayPressIn={50}
                 style={[styles.tag, { backgroundColor: colors.tagBg }]}
               >
                 <Text numberOfLines={1} style={styles.tagText}>{c}</Text>
@@ -210,6 +215,10 @@ export default function RestaurantCard({
           )}
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
-}
+});
+
+RestaurantCard.displayName = 'RestaurantCard';
+
+export default RestaurantCard;

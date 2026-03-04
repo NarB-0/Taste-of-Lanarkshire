@@ -3,6 +3,7 @@ import { View, FlatList, useColorScheme, ActivityIndicator, Text, ScrollView, To
 import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
+import { useRouter } from 'expo-router';
 
 // Firestore imports
 import { collection, query, where, getDocs, doc, getDoc, documentId, } from 'firebase/firestore';
@@ -11,6 +12,7 @@ import firebase, { auth, db } from '@/config/firebase';
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
+  const router = useRouter();
 
   const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
   const [loadingVisible, setLoadingVisible] = useState(false);
@@ -199,6 +201,15 @@ export default function TabTwoScreen() {
         renderItem={({ item }) => (
           <RestaurantCard
             restaurant={item}
+            onPress={() => {
+              router.push({
+                pathname: '/(tabs)/business/[businessId]',
+                params: {
+                  businessId: item.id,
+                  returnTo: '/(tabs)/profile/favourites',
+                },
+              });
+            }}
             onTagPress={(tag) => {
               // add tag to selected tags (avoid duplicates); keep the typed query so
               // users can search within the tag-filtered results

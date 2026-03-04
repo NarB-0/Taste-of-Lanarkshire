@@ -21,6 +21,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { auth, db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
+import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
 
 type BusinessDoc = {
   name: string;
@@ -80,6 +81,14 @@ export default function BusinessDetailScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
+  const { setActiveTabOverride } = useActiveTab();
+
+  // Set active tab highlight based on where user came from
+  useEffect(() => {
+    const tab = getTabFromReturnTo(returnTo);
+    setActiveTabOverride(tab);
+    return () => setActiveTabOverride(null);
+  }, [returnTo, setActiveTabOverride]);
 
   const handleBack = () => {
     // If returnTo parameter is provided, navigate there (use replace to avoid adding to stack)
