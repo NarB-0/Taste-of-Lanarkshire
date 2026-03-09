@@ -54,6 +54,18 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockUseRouter(),
 }));
 
+jest.mock('@/contexts/ActiveTabContext', () => ({
+  useActiveTab: () => ({
+    setActiveTabOverride: jest.fn(),
+  }),
+  getTabFromReturnTo: jest.fn((returnTo: string) => {
+    if (returnTo?.includes('list')) return 'list';
+    if (returnTo?.includes('map')) return 'map';
+    if (returnTo?.includes('home')) return 'home';
+    return null;
+  }),
+}));
+
 describe('BusinessDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -174,5 +186,231 @@ describe('BusinessDetailScreen', () => {
     });
 
     expect(getByText('Station Kitchen removed from Favourites.')).toBeTruthy();
+  });
+
+  // LOADING AND ERROR STATE TESTS
+
+  it('shows loading indicator while fetching data', () => {
+    mockGetDoc.mockReset();
+    mockGetDoc.mockImplementation(() => new Promise(() => {})); // Never resolves
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    expect(getByText('Loading restaurant…')).toBeTruthy();
+  });
+
+  it('shows error when business does not exist', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc.mockResolvedValueOnce({ exists: () => false });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Unable to load this business. Please try again later.')).toBeTruthy();
+    });
+  });
+
+  it('shows error when businessId is missing', async () => {
+    mockUseLocalSearchParams.mockReturnValue({ businessId: undefined });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Missing business identifier.')).toBeTruthy();
+    });
+  });
+
+  // OPENING HOURS TESTS
+
+  it('opens and displays opening hours modal', async () => {
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => expect(getByText('Station Kitchen')).toBeTruthy());
+
+    fireEvent.press(getByText(/Open 10:00 - 21:00 Today/));
+
+    await waitFor(() => {
+      expect(getByText('Opening Times')).toBeTruthy();
+      expect(getByText('Monday')).toBeTruthy();
+    });
+  });
+
+  it('shows fallback when opening hours are not provided', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'No Hours Place',
+          businessInfo: {},
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Opening hours not provided')).toBeTruthy();
+    });
+  });
+
+  // IMAGE AND PLACEHOLDER TESTS
+
+  it('shows placeholder when cover image is unavailable', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'No Image Restaurant',
+          location: { address: '123 Test St' },
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Cover image unavailable')).toBeTruthy();
+    });
+  });
+
+  // RATING 
+
+  it('does not show rating chip when avgRating is missing', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'Unrated Restaurant',
+          location: { address: '123 Main St' },
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText, queryByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => expect(getByText('Unrated Restaurant')).toBeTruthy());
+
+    expect(queryByText(/\d\.\d \(\d+\)/)).toBeNull();
+  });
+
+  // TAG RENDERING TESTS
+
+  it('renders all tag types including formatted business type', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'Tagged Place',
+          type: 'coffee_shop',
+          businessInfo: {
+            cuisine: ['Coffee', 'Pastries'],
+            priceRange: '£',
+          },
+          media: { photos: ['https://example.com/img.jpg'] },
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Coffee Shop')).toBeTruthy();
+      expect(getByText('Coffee')).toBeTruthy();
+      expect(getByText('Pastries')).toBeTruthy();
+      expect(getByText('£')).toBeTruthy();
+    });
+  });
+
+  // FAVOURITE STATE TESTS
+
+  it('shows filled heart and removes when business is already favourited', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ name: 'Fav Restaurant' }),
+      })
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ favourites: ['biz-1'] }),
+      });
+
+    const { getByTestId, getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => expect(getByText('Fav Restaurant')).toBeTruthy());
+
+    fireEvent.press(getByTestId('favourite-toggle'));
+
+    await waitFor(() => {
+      expect(mockUpdateDoc).toHaveBeenCalledWith('docRef', {
+        favourites: { type: 'arrayRemove', value: 'biz-1' },
+      });
+    });
+  });
+
+  // ADDRESS FALLBACK TESTS
+
+  it('shows fallback text when address details are missing', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'Mystery Place',
+          location: {},
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Address coming soon')).toBeTruthy();
+      expect(getByText('Lanarkshire')).toBeTruthy();
+    });
+  });
+
+  it('shows map placeholder when coordinates are missing', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'No Coords Restaurant',
+          location: { address: '123 Test St' },
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Map unavailable')).toBeTruthy();
+    });
+  });
+
+  // DESCRIPTION FALLBACK TEST
+
+  it('shows default description when not provided', async () => {
+    mockGetDoc.mockReset();
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          name: 'No Description Place',
+          businessInfo: {},
+        }),
+      })
+      .mockResolvedValueOnce({ exists: () => true, data: () => ({ favourites: [] }) });
+
+    const { getByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => {
+      expect(getByText('Description coming soon.')).toBeTruthy();
+    });
   });
 });

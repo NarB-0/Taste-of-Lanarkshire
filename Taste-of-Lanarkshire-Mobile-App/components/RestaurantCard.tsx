@@ -169,7 +169,7 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
                 key={`${restaurant.id}-c-${i}`}
                 testID={`restaurant-tag-${restaurant.id}-${c}`}
                 onPress={(e) => {
-                  e.stopPropagation();
+                  e?.stopPropagation?.();
                   onTagPress?.(c);
                 }}
                 activeOpacity={0.8}
