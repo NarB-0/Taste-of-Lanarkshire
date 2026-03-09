@@ -537,6 +537,7 @@ export default function MapScreen() {
 
     const isDefaultView =
       filters.maxDistanceMiles === 0 &&
+      filters.minRating === 0 &&
       !filters.openToday &&
       filters.priceRange.length === 0 &&
       filters.businessTypes.length === 0 &&
@@ -706,12 +707,6 @@ export default function MapScreen() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={themeStyles.container}>
-        <MapView
-          ref={mapRef}
-          style={styles.map}
-          initialRegion={INITIAL_REGION}
-          onRegionChangeComplete={(region) => setMapRegion(region)}
-          onPress={handleMapPress}
         >
 
           {/* User Location Marker (Blue Dot like Google Maps) */}
