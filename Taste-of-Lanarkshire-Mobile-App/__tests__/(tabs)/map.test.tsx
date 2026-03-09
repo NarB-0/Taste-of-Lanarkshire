@@ -519,11 +519,14 @@ describe('MapScreen', () => {
         expect(regionArg.longitude).toBeGreaterThanOrEqual(minLng);
         expect(regionArg.longitude).toBeLessThanOrEqual(maxLng);
 
-        // District-scale zoom: deltas should be between 0.15 and 0.5
-        expect(regionArg.latitudeDelta).toBeGreaterThanOrEqual(0.15);
-        expect(regionArg.latitudeDelta).toBeLessThanOrEqual(0.5);
-        expect(regionArg.longitudeDelta).toBeGreaterThanOrEqual(0.15);
-        expect(regionArg.longitudeDelta).toBeLessThanOrEqual(0.5);
+        // For the default (unfiltered) view we auto-fit all pins
+        // without clamping, so deltas should be at least as large
+        // as the full span of visible businesses.
+        const spanLat = maxLat - minLat;
+        const spanLng = maxLng - minLng;
+
+        expect(regionArg.latitudeDelta).toBeGreaterThanOrEqual(spanLat);
+        expect(regionArg.longitudeDelta).toBeGreaterThanOrEqual(spanLng);
 
         expect(durationArg).toBe(400);
       });
