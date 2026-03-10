@@ -91,6 +91,12 @@ describe('BusinessDetailScreen', () => {
             description: 'Fresh sushi and Japanese dishes.',
             openingHours: {
               monday: { open: '10:00', close: '21:00', closed: false },
+              tuesday: { open: '10:00', close: '21:00', closed: false },
+              wednesday: { open: '10:00', close: '21:00', closed: false },
+              thursday: { open: '10:00', close: '21:00', closed: false },
+              friday: { open: '10:00', close: '21:00', closed: false },
+              saturday: { open: '10:00', close: '21:00', closed: false },
+              sunday: { open: '10:00', close: '21:00', closed: false },
             },
           },
           media: { photos: ['https://example.com/cover.jpg'] },
