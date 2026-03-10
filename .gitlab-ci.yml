@@ -1,4 +1,5 @@
 stages:
+  - lint
   - test
 
 variables:
@@ -11,18 +12,34 @@ cache:
   paths:
     - $APP_DIR/node_modules/
 
-test_and_lint:
+lint:
   image: node:20.19.4-bullseye
-  stage: test
+  stage: lint
   before_script:
-    # switch into the mobile app directory and install
+    # switch into the mobile app directory and install dependencies
     - cd "$APP_DIR"
     - npm ci
   script:
-    # run CI tests and lint from inside the app directory
-    - npm run test:ci
+    # run lint from inside the app directory
     - npx expo lint
   artifacts:
     when: always
     paths:
       - $APP_DIR/node_modules/
+    expire_in: 1h
+
+test:
+  image: node:20.19.4-bullseye
+  stage: test
+  before_script:
+  # install dependencies
+    - cd "$APP_DIR"
+    - npm ci
+  script:
+    # run CI tests from inside app
+    - npm run test:ci
+  artifacts:
+    when: always
+    paths:
+      - $APP_DIR/node_modules/
+    expire_in: 1h

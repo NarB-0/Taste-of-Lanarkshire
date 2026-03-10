@@ -35,7 +35,6 @@ export default function Layout() {
           headerTitleAlign: 'center',
           headerBackVisible: false,
           animation: "none",
-          presentation: "transparentModal"
       }}>
       <Stack.Screen name="index"
           options={{

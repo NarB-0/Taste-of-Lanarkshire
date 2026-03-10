@@ -128,7 +128,8 @@ export default function SetupStep3() {
       });
 
       console.log('Business submitted with ID:', businessId);
-      router.push('/business/setup/subscription');
+      router.dismissAll()
+      router.replace('/(business)/business_home');
     } catch (error) {
       console.error('Error submitting business:', error);
       Alert.alert('Error', 'There was a problem submitting your business. Please try again.');
@@ -291,7 +292,7 @@ export default function SetupStep3() {
                 <Text style={styles.label}>Logo</Text>
                 <TouchableOpacity
                   onPress={() => pickImage('logo')}
-                  style={styles.pictureInput}
+                  style={[styles.pictureInput,{ width: 145, alignSelf: 'center'}]}
                 >
                   {logoImage ? <Image source={{ uri: logoImage }} style={{ width: 145, height: 145, borderRadius: 8 }} /> : <Text style={styles.text} >Upload Logo</Text>}
                 </TouchableOpacity>
@@ -318,13 +319,13 @@ export default function SetupStep3() {
             )}
           />
 
-          {/* Next Button */}
+          {/* Submit Button */}
           <TouchableOpacity
             style={[styles.button, isSubmitting && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={isSubmitting}
           >
-            {isSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Next</Text>}
+            {isSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Submit</Text>}
           </TouchableOpacity>
 
         </View>
@@ -346,10 +347,10 @@ async function uploadToCloudinary(image: string) {
         name: "upload.jpg",
       } as any);
       data.append("upload_preset", "TateofLanarkshire-image");
-      data.append("cloud_name", "dnoetonhp");
+      data.append("cloud_name", "dlizjqtu6");
 
       const res = await fetch(
-        "https://api.cloudinary.com/v1_1/dnoetonhp/image/upload",
+        "https://api.cloudinary.com/v1_1/dlizjqtu6/image/upload",
         { method: "POST", body: data }
       );
 

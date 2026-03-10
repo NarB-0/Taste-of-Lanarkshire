@@ -11,40 +11,52 @@ import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import { getStyle, getHeaderTintColor } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
-import {
-  collection,
-  doc,
-  getDoc,
-} from 'firebase/firestore';
-
-import { db } from '../../config/firebase.ts';
+import Purchases from 'react-native-purchases';
 
 
 export default function TabLayout() {
   const colorScheme = useColorScheme() ?? 'light';
   const styles = getStyle(colorScheme);
-  const { user, role, loading } = useAuth();
-  
-  const getOwnerData = async () => {
-    if (user && role == 'business' && !loading) {
-      const ownerDoc = await getDoc(doc(db, 'users', user.uid));
-      console.log("!: " + ownerDoc);
-      const isSetUp = ownerDoc.data().isSetupComplete;
-      if (!isSetUp) {
-        router.replace("/(auth)/business/setup/step1");
-      }
-      return { isSetUp: isSetUp, };
-    }
-  }
-  
-  useEffect(() => {
-    getOwnerData()
-    .catch(error => {
-      console.error(error);
-    });
-  }, [])
+  const { user, role, loading, isSetupComplete } = useAuth();
+  const [checkingAccess, setCheckingAccess] = useState(true);
 
-  if (loading) {
+  useEffect(() => {
+    const checkAccess = async () => {
+      if (!user || role !== 'business') {
+        setCheckingAccess(false);
+        return;
+      }
+
+      try {
+        const customerInfo = await Purchases.getCustomerInfo();
+        const entitlement = customerInfo.entitlements.all['Taste of Lanarkshire Pro'];
+        const isActive = entitlement?.isActive;
+
+        if (!isActive) {
+          router.replace('/(auth)/business/setup/subscription');
+          return;
+        }
+
+        if (isSetupComplete === false) {
+          router.replace('/(auth)/business/setup/step1');
+          return;
+        }
+
+      } catch (error) {
+        console.error('Subscription check failed:', error);
+        router.replace('/(auth)/business/setup/subscription');
+      } finally {
+        setCheckingAccess(false);
+      }
+    };
+
+    if (!loading) {
+      checkAccess();
+    }
+  }, [user, role, loading, isSetupComplete]);
+
+  // Show loading icon while verifying access
+  if (loading || checkingAccess) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={styles.text.color} />
