@@ -123,9 +123,6 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   const styles = getStyle(colorScheme);
   const { logOut } = useAuth();
   
-  const [ showDetails, updateShowDetails ] = useState(false);
-  const toggleShowDetails = () => updateShowDetails(p => !p);
-  
   const [showOpenPickerDay, setShowOpenPickerDay] = useState<string | null>(null);
   const [showClosePickerDay, setShowClosePickerDay] = useState<string | null>(null);
   
@@ -149,8 +146,8 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   
   const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
     resolver: yupResolver(businessDetailCardSchema),
-      mode: 'onChange',
-      reValidateMode: 'onChange',
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: getBusinessDefaults(),
   });
   
@@ -250,16 +247,12 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
         )}
         {business && (
           <>
-            <BusinessDetailCard business={makeDocFromFields(currentBusinessName, currentCategory, currentCuisine, currentDescription, currentOpeningHours, business)} visible={showDetails} toggleVisible={toggleShowDetails}/>
             <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
               <TouchableOpacity style={styles.button} onPress={handleSubmit(onSubmit)}>
                 <Text style={styles.text}>Apply</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.button} onPress={() => reset(getBusinessDefaults())}>
                 <Text style={styles.text}>Reset</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => { toggleShowDetails(); }}>
-                <Text style={styles.text}>Preview</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.button} onPress={toggleVisible}>
                 <Text style={styles.text}>Close</Text>
@@ -273,8 +266,6 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                 image: business.media?.photos?.[0] || business.media?.logo || business.image || undefined,
                 location: business.location || undefined,
               }}
-              onTagPress={(tag) => { toggleShowDetails(); }}
-              onPress={() => { toggleShowDetails(); }}
             />
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Name & Type</Text>
