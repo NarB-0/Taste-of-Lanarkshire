@@ -133,22 +133,6 @@ export default function HomeScreen() {
         contentContainerStyle={localStyles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={localStyles.headerBlock}>
-          <Text style={localStyles.greeting}>{greeting}</Text>
-        </View>
-
-        <SearchBar
-          value={queryText}
-          onChange={setQueryText}
-          onSubmit={handleSearchSubmit}
-          placeholder="What are you in the mood for?"
-          hasTags={false}
-          onClearAll={() => setQueryText('')}
-          containerStyle={localStyles.searchBarContainer}
-          inputWrapStyle={localStyles.searchBarWrap}
-          inputStyle={localStyles.searchBarInput}
-        />
-
         <View style={localStyles.quickActionsRow}>
           <TouchableOpacity
             style={localStyles.quickActionCardPrimary}
@@ -190,6 +174,22 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        <View style={localStyles.headerBlock}>
+          <Text style={localStyles.greeting}>{greeting}</Text>
+        </View>
+
+        <SearchBar
+          value={queryText}
+          onChange={setQueryText}
+          onSubmit={handleSearchSubmit}
+          placeholder="What are you in the mood for?"
+          hasTags={false}
+          onClearAll={() => setQueryText('')}
+          containerStyle={localStyles.searchBarContainer}
+          inputWrapStyle={localStyles.searchBarWrap}
+          inputStyle={localStyles.searchBarInput}
+        />
 
         <View style={localStyles.sectionHeaderRow}>
           <Text style={localStyles.sectionTitle}>Featured in Lanarkshire</Text>
@@ -297,17 +297,20 @@ function useLocalStyles(scheme: string) {
   return StyleSheet.create({
     scrollContent: {
       paddingHorizontal: 16,
-      paddingTop: 32,
+      paddingTop: 56,
       paddingBottom: 32,
     },
     headerBlock: {
-      marginBottom: 20,
+      marginTop: 8,
+      marginBottom: 12,
+      alignItems: 'center',
     },
     greeting: {
       fontSize: 28,
       fontWeight: '800',
       letterSpacing: 0.1,
       color: baseText,
+      textAlign: 'center',
     },
     subTitle: {
       marginTop: 6,
