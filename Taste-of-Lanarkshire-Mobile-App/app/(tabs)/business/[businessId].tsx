@@ -22,6 +22,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { auth, db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
 import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
+import { trackBusinessView } from '@/services/analyticsService';
 
 type BusinessDoc = {
   name: string;
@@ -69,13 +70,14 @@ const DAYS = [
 ];
 
 export default function BusinessDetailScreen() {
-  const { businessId, returnTo } = useLocalSearchParams<{ 
+  const { businessId, returnTo } = useLocalSearchParams<{
     businessId?: string | string[];
     returnTo?: string;
   }>();
+
   const resolvedBusinessId = useMemo(
     () => (Array.isArray(businessId) ? businessId[0] : businessId),
-    [businessId],
+    [businessId]
   );
 
   const colorScheme = useColorScheme() ?? 'light';
@@ -90,6 +92,12 @@ export default function BusinessDetailScreen() {
     return () => setActiveTabOverride(null);
   }, [returnTo, setActiveTabOverride]);
 
+  const [business, setBusiness] = useState<BusinessDoc | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const hasTrackedView = useRef(false);
+
   const handleBack = () => {
     // If returnTo parameter is provided, navigate there (use replace to avoid adding to stack)
     if (returnTo) {
@@ -100,9 +108,6 @@ export default function BusinessDetailScreen() {
     router.back();
   };
 
-  const [business, setBusiness] = useState<BusinessDoc | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [showHours, setShowHours] = useState(false);
   const [showImage, setShowImage] = useState(false);
   const [showMapChoice, setShowMapChoice] = useState(false);
@@ -175,6 +180,14 @@ export default function BusinessDetailScreen() {
     return () => {
       isMounted = false;
     };
+  }, [resolvedBusinessId]);
+
+  useEffect(() => {
+    if (!resolvedBusinessId || hasTrackedView.current) return;
+    hasTrackedView.current = true;
+    trackBusinessView(resolvedBusinessId).catch((err) => {
+      console.error('Failed to track business view:', err);
+    });
   }, [resolvedBusinessId]);
 
   const cuisines = business?.businessInfo?.cuisine ?? [];
@@ -942,5 +955,3 @@ const detailStyles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-
-
