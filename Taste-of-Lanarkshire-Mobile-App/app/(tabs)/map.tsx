@@ -102,10 +102,17 @@ export default function MapScreen() {
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
   // logic to allow going from mini map to map view
-  const { businessId } = useLocalSearchParams<{ businessId?: string | string[] }>();
+  const { businessId, focus } = useLocalSearchParams<{
+    businessId?: string | string[];
+    focus?: string | string[];
+  }>();
   const resolvedBusinessId = useMemo(
     () => (Array.isArray(businessId) ? businessId[0] : businessId),
     [businessId],
+  );
+  const focusIntent = useMemo(
+    () => (Array.isArray(focus) ? focus[0] : focus),
+    [focus],
   );
   const mapRef = useRef<MapView>(null);
   const lastFocusedIdRef = useRef<string | null>(null);
@@ -701,12 +708,26 @@ export default function MapScreen() {
   }, []);
 
   const previewCuisines = selectedBusiness
-  ? getCuisineArray(selectedBusiness.businessInfo?.cuisine)
-  : [];
+    ? getCuisineArray(selectedBusiness.businessInfo?.cuisine)
+    : [];
+
+  // If navigated with ?focus=user (e.g. from Home "Find food nearby"),
+  // automatically locate and zoom to the user when the map screen mounts.
+  useEffect(() => {
+    if (focusIntent === 'user') {
+      handleLocateUser();
+    }
+  }, [focusIntent, handleLocateUser]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={themeStyles.container}>
+        <MapView
+          ref={mapRef}
+          style={styles.map}
+          initialRegion={INITIAL_REGION}
+          onRegionChangeComplete={(region) => setMapRegion(region)}
+          onPress={handleMapPress}
         >
 
           {/* User Location Marker (Blue Dot like Google Maps) */}
