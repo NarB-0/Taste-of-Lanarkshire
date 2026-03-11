@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,8 +15,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { getColors, getStyle } from '@/constants/styles';
 import SearchBar from '@/components/SearchBar';
+import type { Restaurant } from '@/components/RestaurantCard';
 import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '@/config/firebase';
 
 export default function HomeScreen() {
   const scheme = useColorScheme() ?? 'light';
@@ -30,6 +35,9 @@ export default function HomeScreen() {
     setFilters,
     setTags,
   } = useRestaurantFilters();
+
+  const [featured, setFeatured] = useState<Restaurant[] | null>(null);
+  const [loadingFeatured, setLoadingFeatured] = useState(false);
 
   const displayName = useMemo(() => {
     if (!user) return null;
@@ -50,6 +58,52 @@ export default function HomeScreen() {
       'Good evening';
     return displayName ? `${base}, ${displayName}` : base;
   }, [displayName]);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchFeatured = async () => {
+      setLoadingFeatured(true);
+      try {
+        const q = query(
+          collection(db, 'businesses'),
+          where('status', '==', 'approved'),
+        );
+        const snapshot = await getDocs(q);
+        const items: Restaurant[] = snapshot.docs
+          .map((docSnapshot) => {
+            const data = docSnapshot.data() as any;
+            if (!data.featured) return null;
+            return {
+              id: docSnapshot.id,
+              name: data.name || data.businessInfo?.name || 'Unnamed',
+              type: data.type || undefined,
+              cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
+              priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
+              avgRating: typeof data.avgRating === 'number' ? data.avgRating : undefined,
+              reviewCount: typeof data.reviewCount === 'number' ? data.reviewCount : undefined,
+              image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
+              location: data.location || undefined,
+              featured: true,
+            } as Restaurant;
+          })
+          .filter(Boolean) as Restaurant[];
+
+        if (mounted) {
+          setFeatured(items.slice(0, 6));
+        }
+      } catch (err) {
+        console.warn('Failed to fetch featured businesses', err);
+        if (mounted) setFeatured([]);
+      } finally {
+        if (mounted) setLoadingFeatured(false);
+      }
+    };
+
+    fetchFeatured();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleSearchSubmit = () => {
     setFilters(() => ({
@@ -136,6 +190,97 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        <View style={localStyles.sectionHeaderRow}>
+          <Text style={localStyles.sectionTitle}>Featured in Lanarkshire</Text>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={handleQuickActionList}
+          >
+            <Text style={localStyles.sectionLink}>View all</Text>
+          </TouchableOpacity>
+        </View>
+
+        {loadingFeatured && (
+          <View style={localStyles.featuredLoading}>
+            <ActivityIndicator size="small" color={colors.foreground_default} />
+            <Text style={localStyles.loadingText}>Finding top picks near you…</Text>
+          </View>
+        )}
+
+        {!loadingFeatured && featured && featured.length === 0 && (
+          <Text style={localStyles.emptyText}>
+            Featured places will appear here as businesses join the app.
+          </Text>
+        )}
+
+        {!loadingFeatured && featured && featured.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={localStyles.featuredListHorizontal}
+          >
+            {featured.map((restaurant) => {
+              const primaryCuisine = Array.isArray(restaurant.cuisine)
+                ? restaurant.cuisine[0]
+                : restaurant.cuisine;
+
+              const ratingLabel =
+                typeof restaurant.avgRating === 'number'
+                  ? restaurant.avgRating.toFixed(1)
+                  : null;
+
+              return (
+                <TouchableOpacity
+                  key={restaurant.id}
+                  style={localStyles.featuredCard}
+                  activeOpacity={0.9}
+                  onPress={() => {
+                    router.push({
+                      pathname: '/(tabs)/business/[businessId]',
+                      params: {
+                        businessId: restaurant.id,
+                        returnTo: '/(tabs)/home',
+                      },
+                    });
+                  }}
+                >
+                  <Image
+                    source={
+                      restaurant.image
+                        ? { uri: restaurant.image }
+                        : require('../../assets/images/icon.png')
+                    }
+                    style={localStyles.featuredImage}
+                  />
+                  <View style={localStyles.featuredTextBlock}>
+                    <Text numberOfLines={1} style={localStyles.featuredName}>
+                      {restaurant.name}
+                    </Text>
+                    {primaryCuisine && (
+                      <Text numberOfLines={1} style={localStyles.featuredCuisine}>
+                        {primaryCuisine}
+                      </Text>
+                    )}
+                    <View style={localStyles.featuredMetaRow}>
+                      {ratingLabel && (
+                        <Text style={localStyles.featuredMetaText}>
+                          ★ {ratingLabel}
+                        </Text>
+                      )}
+                      {restaurant.priceRange && (
+                        <Text style={localStyles.featuredMetaText}>
+                          {ratingLabel ? ' • ' : ''}
+                          {restaurant.priceRange}
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -244,6 +389,79 @@ function useLocalStyles(scheme: string) {
       fontSize: 12,
       color: mutedText,
       marginTop: 2,
+    },
+    sectionHeaderRow: {
+      marginTop: 48,
+      marginBottom: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: baseText,
+    },
+    sectionLink: {
+      fontSize: 13,
+      fontWeight: '500',
+      color: mutedText,
+    },
+    featuredLoading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 8,
+    },
+    loadingText: {
+      marginLeft: 8,
+      fontSize: 13,
+      color: mutedText,
+    },
+    emptyText: {
+      marginTop: 8,
+      fontSize: 13,
+      color: mutedText,
+    },
+    featuredListHorizontal: {
+      paddingVertical: 4,
+      paddingRight: 8,
+    },
+    featuredCard: {
+      width: 220,
+      marginRight: 12,
+      borderRadius: 16,
+      backgroundColor: cardBg,
+      borderWidth: 1,
+      borderColor: cardBorder,
+      overflow: 'hidden',
+    },
+    featuredImage: {
+      width: '100%',
+      height: 110,
+      backgroundColor: '#D4D4D8',
+    },
+    featuredTextBlock: {
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      gap: 2,
+    },
+    featuredName: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: baseText,
+    },
+    featuredCuisine: {
+      fontSize: 12,
+      color: mutedText,
+    },
+    featuredMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 2,
+    },
+    featuredMetaText: {
+      fontSize: 12,
+      color: mutedText,
     },
   });
 }
