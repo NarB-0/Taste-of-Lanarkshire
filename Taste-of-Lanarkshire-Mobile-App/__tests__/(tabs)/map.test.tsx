@@ -5,6 +5,11 @@ import { RestaurantFiltersProvider } from '@/contexts/RestaurantFiltersContext';
 import * as Location from 'expo-location';
 import { getDocs } from 'firebase/firestore';
 
+// Shared mocks for MapView imperative methods so we can assert on them in tests.
+// Prefix with "mock" so Jest allows them to be referenced from within jest.mock factories.
+const mockFitToCoordinates = jest.fn();
+const mockAnimateToRegion = jest.fn();
+
 // MapScreen uses useRestaurantFilters() - must be wrapped in RestaurantFiltersProvider
 function renderMapScreen(props?: object) {
   return render(
@@ -20,10 +25,10 @@ jest.mock('react-native-maps', () => {
   const { View } = require('react-native');
   
   const MapViewComponent = React.forwardRef((props: any, ref: any) => {
-    // Expose methods via ref
+    // Expose methods via ref so auto-fit and clustering behaviour can be asserted
     React.useImperativeHandle(ref, () => ({
-      fitToCoordinates: jest.fn(),
-      animateToRegion: jest.fn(),
+      fitToCoordinates: mockFitToCoordinates,
+      animateToRegion: mockAnimateToRegion,
     }));
     
     return <View testID="map-view" {...props} />;
@@ -44,6 +49,8 @@ jest.mock('react-native-maps', () => {
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
+  // Map uses getLastKnownPositionAsync for "locate me" – include it so tests can customise it
+  getLastKnownPositionAsync: jest.fn(),
   Accuracy: {
     Balanced: 'balanced',
   },
@@ -125,6 +132,8 @@ describe('MapScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockFitToCoordinates.mockClear();
+    mockAnimateToRegion.mockClear();
     
     // Default mock implementations
     (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
@@ -472,6 +481,148 @@ describe('MapScreen', () => {
       } finally {
         consoleSpy.mockRestore();
       }
+    });
+  });
+
+  describe('Map auto-fit and clustering', () => {
+    it('auto-fits to multiple businesses using animateToRegion', async () => {
+      renderMapScreen();
+
+      await waitFor(() => {
+        expect(getDocs).toHaveBeenCalled();
+      });
+
+      await waitFor(() => {
+        expect(mockAnimateToRegion).toHaveBeenCalledTimes(1);
+        const [regionArg, durationArg] = mockAnimateToRegion.mock.calls[0];
+
+        // Should center somewhere between the two businesses
+        const minLat = Math.min(
+          mockBusinesses[0].location.coordinates.lat,
+          mockBusinesses[1].location.coordinates.lat,
+        );
+        const maxLat = Math.max(
+          mockBusinesses[0].location.coordinates.lat,
+          mockBusinesses[1].location.coordinates.lat,
+        );
+        const minLng = Math.min(
+          mockBusinesses[0].location.coordinates.lng,
+          mockBusinesses[1].location.coordinates.lng,
+        );
+        const maxLng = Math.max(
+          mockBusinesses[0].location.coordinates.lng,
+          mockBusinesses[1].location.coordinates.lng,
+        );
+
+        expect(regionArg.latitude).toBeGreaterThanOrEqual(minLat);
+        expect(regionArg.latitude).toBeLessThanOrEqual(maxLat);
+        expect(regionArg.longitude).toBeGreaterThanOrEqual(minLng);
+        expect(regionArg.longitude).toBeLessThanOrEqual(maxLng);
+
+        // For the default (unfiltered) view we auto-fit all pins
+        // without clamping, so deltas should be at least as large
+        // as the full span of visible businesses.
+        const spanLat = maxLat - minLat;
+        const spanLng = maxLng - minLng;
+
+        expect(regionArg.latitudeDelta).toBeGreaterThanOrEqual(spanLat);
+        expect(regionArg.longitudeDelta).toBeGreaterThanOrEqual(spanLng);
+
+        expect(durationArg).toBe(400);
+      });
+    });
+
+    it('does not auto-animate when only a single business is visible', async () => {
+      // Only return a single business from Firestore
+      (getDocs as jest.Mock).mockResolvedValueOnce({
+        docs: [
+          {
+            id: mockBusinesses[0].id,
+            data: () => mockBusinesses[0],
+          },
+        ],
+      });
+
+      renderMapScreen();
+
+      await waitFor(() => {
+        expect(getDocs).toHaveBeenCalled();
+      });
+
+      await waitFor(() => {
+        // Auto-fit on filters has been disabled, so the map
+        // should not call animateToRegion implicitly in this case.
+        expect(mockAnimateToRegion).not.toHaveBeenCalled();
+      });
+    });
+
+    it('clusters nearby businesses into a single marker when heavily zoomed out', async () => {
+      // Prevent user-location marker from rendering so marker counts are easier
+      (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+        status: 'denied',
+      });
+
+      // Three businesses that are geographically close enough to fall into one cluster
+      (getDocs as jest.Mock).mockResolvedValueOnce({
+        docs: [
+          {
+            id: 'c1',
+            data: () => ({
+              ...mockBusinesses[0],
+              id: 'c1',
+              location: {
+                ...mockBusinesses[0].location,
+                coordinates: { lat: 55.0, lng: -3.0 },
+              },
+            }),
+          },
+          {
+            id: 'c2',
+            data: () => ({
+              ...mockBusinesses[0],
+              id: 'c2',
+              location: {
+                ...mockBusinesses[0].location,
+                coordinates: { lat: 55.05, lng: -3.02 },
+              },
+            }),
+          },
+          {
+            id: 'c3',
+            data: () => ({
+              ...mockBusinesses[0],
+              id: 'c3',
+              location: {
+                ...mockBusinesses[0].location,
+                coordinates: { lat: 55.08, lng: -3.01 },
+              },
+            }),
+          },
+        ],
+      });
+
+      const { getByTestId, getAllByTestId } = renderMapScreen();
+
+      await waitFor(() => {
+        expect(getDocs).toHaveBeenCalled();
+        // At the default zoom level (longitudeDelta <= 0.5) there should be one marker per business
+        expect(getAllByTestId('marker-default').length).toBe(3);
+      });
+
+      const mapView = getByTestId('map-view');
+
+      // Simulate a region change to a much wider span (zoomed out)
+      fireEvent(mapView, 'regionChangeComplete', {
+        latitude: 55.0,
+        longitude: -3.0,
+        latitudeDelta: 1.0,
+        longitudeDelta: 1.0,
+      });
+
+      await waitFor(() => {
+        // The three nearby businesses should now be represented by a single clustered marker
+        expect(getAllByTestId('marker-default').length).toBe(1);
+      });
     });
   });
 });

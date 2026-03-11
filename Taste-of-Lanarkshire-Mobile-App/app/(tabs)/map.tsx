@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Keyboard,
   Modal,
   Platform,
@@ -13,7 +14,7 @@ import {
   View,
   useColorScheme,
 } from 'react-native';
-import MapView, { MapPressEvent, Marker } from 'react-native-maps';
+import MapView, { MapPressEvent, Marker, Region } from 'react-native-maps';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Location from 'expo-location';
@@ -40,6 +41,7 @@ type Business = {
   type?: string;
   featured?: boolean;
   avgRating?: number;
+   image?: string;
   location?: {
     town?: string;
     address?: string;
@@ -50,6 +52,7 @@ type Business = {
     priceRange?: string;
     description?: string;
   };
+  distanceKm?: number;
 };
 
 // Helper function to calculate distance between two coordinates (Haversine formula)
@@ -72,11 +75,11 @@ export function calculateDistance(
   return R * c; // Distance in km
 }
 
-const INITIAL_REGION = {
+const INITIAL_REGION: Region = {
   latitude: 55.652,
   longitude: -3.766,
-  latitudeDelta: 0.8,
-  longitudeDelta: 0.8,
+  latitudeDelta: 0.5,
+  longitudeDelta: 0.5,
 };
 
 export default function MapScreen() {
@@ -92,6 +95,7 @@ export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const lastFocusedIdRef = useRef<string | null>(null);
 
+  const [mapRegion, setMapRegion] = useState<Region>(INITIAL_REGION);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [filteredBusinesses, setFilteredBusinesses] = useState<Business[]>([]);
   const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(null);
@@ -163,24 +167,33 @@ export default function MapScreen() {
 
       const mappedBusinesses = snapshot.docs
         .map((docSnapshot) => {
-          const data = docSnapshot.data() as Business;
-          const coords = data.location?.coordinates;
+          const raw = docSnapshot.data() as any;
+          const coords = raw.location?.coordinates;
 
           if (!coords || typeof coords.lat !== 'number' || typeof coords.lng !== 'number') {
             return null;
           }
 
-          return {
-            ...data,
+          const image: string | undefined =
+            raw.media?.photos?.[0] ||
+            raw.media?.logo ||
+            raw.image ||
+            undefined;
+
+          const business: Business = {
+            ...raw,
             id: docSnapshot.id,
+            image,
             location: {
-              ...data.location,
+              ...raw.location,
               coordinates: {
                 lat: Number(coords.lat),
                 lng: Number(coords.lng),
               },
             },
-          } as Business;
+          };
+
+          return business;
         })
         .filter(Boolean) as Business[];
 
@@ -370,9 +383,84 @@ export default function MapScreen() {
     setFilteredBusinesses(uniqueFiltered);
   }, [businesses, filters, queryText, tags, userLocation]);
 
-  // Fit map to show all filtered businesses
-  // Only trigger when debounced search query changes (after 5 secs of no typing) or when filters change
-  // Don't trigger while user is actively typing
+  // Simple client-side clustering so that when *heavily* zoomed out,
+  // nearby markers are merged into a single existing pin.
+  // At normal / close zoom levels, we show all pins individually
+  // to keep behaviour predictable and avoid "jumping".
+  const clusters = useMemo(() => {
+    if (!filteredBusinesses.length) return [];
+
+    const zoomSpan = mapRegion.longitudeDelta;
+
+    // If we're not very zoomed out, don't cluster at all – just
+    // render each business as its own pin for consistency.
+    if (zoomSpan <= 0.5) {
+      return filteredBusinesses
+        .map((business) => {
+          const coords = business.location?.coordinates;
+          if (!coords) return null;
+          return {
+            latitude: coords.lat,
+            longitude: coords.lng,
+            businesses: [business],
+          };
+        })
+        .filter(Boolean) as {
+          latitude: number;
+          longitude: number;
+          businesses: Business[];
+        }[];
+    }
+
+    // When heavily zoomed out, use a fixed radius to merge
+    // pins that would clearly overlap.
+    const clusterRadius = 0.12; // rough "town-sized" bucket at regional zoom
+
+    type Cluster = {
+      latitude: number;
+      longitude: number;
+      businesses: Business[];
+    };
+
+    const result: Cluster[] = [];
+
+    filteredBusinesses.forEach((business) => {
+      const coords = business.location?.coordinates;
+      if (!coords) return;
+
+      const { lat, lng } = coords;
+
+      // Try to find an existing cluster that this business fits into
+      let targetCluster: Cluster | undefined;
+      for (const cluster of result) {
+        const latDiff = Math.abs(cluster.latitude - lat);
+        const lngDiff = Math.abs(cluster.longitude - lng);
+        if (latDiff <= clusterRadius && lngDiff <= clusterRadius) {
+          targetCluster = cluster;
+          break;
+        }
+      }
+
+      if (!targetCluster) {
+        result.push({
+          // Use the FIRST business in the cluster as the representative pin.
+          // This keeps the cluster pin anchored on a real business location,
+          // instead of a "fake" centroid that jumps around.
+          latitude: lat,
+          longitude: lng,
+          businesses: [business],
+        });
+      } else {
+        // Add to existing cluster (keep original anchor position)
+        targetCluster.businesses.push(business);
+      }
+    });
+
+    return result;
+  }, [filteredBusinesses, mapRegion]);
+
+  // Auto-fit map to show filtered businesses at a sensible "district" scale.
+  // This runs when filters settle (debounced query) and when filtered count changes.
   useEffect(() => {
     // Skip auto-fit if user manually located themselves
     if (skipAutoFitRef.current) {
@@ -386,30 +474,79 @@ export default function MapScreen() {
 
     if (filteredBusinesses.length === 0 || !mapRef.current) return;
 
-    const coordinates = filteredBusinesses
+    const coordsList = filteredBusinesses
       .map((business) => business.location?.coordinates)
-      .filter((coords): coords is Coordinates => 
-        coords !== undefined && 
-        typeof coords.lat === 'number' && 
-        typeof coords.lng === 'number'
-      )
-      .map((coords) => ({
-        latitude: coords.lat,
-        longitude: coords.lng,
-      }));
+      .filter(
+        (coords): coords is Coordinates =>
+          coords !== undefined &&
+          typeof coords.lat === 'number' &&
+          typeof coords.lng === 'number',
+      );
 
-    if (coordinates.length > 0) {
-      // Use fitToCoordinates with padding to ensure all markers are visible
-      mapRef.current.fitToCoordinates(coordinates, {
-        edgePadding: {
-          top: 100,
-          right: 50,
-          bottom: 200, // Extra space at bottom for the preview card
-          left: 50,
-        },
-        animated: true,
-      });
+    if (coordsList.length === 0) return;
+
+    // Compute bounding box of all visible businesses
+    let minLat = coordsList[0].lat;
+    let maxLat = coordsList[0].lat;
+    let minLng = coordsList[0].lng;
+    let maxLng = coordsList[0].lng;
+
+    coordsList.forEach(({ lat, lng }) => {
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+      if (lng < minLng) minLng = lng;
+      if (lng > maxLng) maxLng = lng;
+    });
+
+    const centerLat = (minLat + maxLat) / 2;
+    const centerLng = (minLng + maxLng) / 2;
+
+    const spanLat = Math.max(maxLat - minLat, 0.01); // avoid zero span
+    const spanLng = Math.max(maxLng - minLng, 0.01);
+
+    const isDefaultView =
+      filters.maxDistanceMiles === 0 &&
+      filters.minRating === 0 &&
+      !filters.openToday &&
+      filters.priceRange.length === 0 &&
+      filters.businessTypes.length === 0 &&
+      !filters.hasPromo &&
+      debouncedSearchQuery.trim().length === 0;
+
+    let latitudeDelta: number;
+    let longitudeDelta: number;
+
+    if (isDefaultView) {
+      // On initial load / after full reset, show ALL pins (UK-wide)
+      // without clamping so the user sees the full coverage area.
+      latitudeDelta = spanLat * 2.0;
+      longitudeDelta = spanLng * 2.0;
+    } else {
+      // District/neighbourhood zoom: clamp spans so we avoid both
+      // building-level zoom and full-region zoom. Biased a bit more
+      // toward zooming in for clearer pins.
+      const MIN_DELTA = 0.08;
+      const MAX_DELTA = 0.3;
+
+      latitudeDelta = Math.min(
+        Math.max(spanLat * 1.8, MIN_DELTA),
+        MAX_DELTA,
+      );
+      longitudeDelta = Math.min(
+        Math.max(spanLng * 1.8, MIN_DELTA),
+        MAX_DELTA,
+      );
     }
+
+    mapRef.current.animateToRegion(
+      {
+        latitude: centerLat,
+        longitude: centerLng,
+        latitudeDelta,
+        longitudeDelta,
+      },
+      400,
+    );
     // Only trigger when debouncedSearchQuery or filters change, not on every filteredBusinesses change
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -485,10 +622,13 @@ export default function MapScreen() {
         return;
       }
 
-      // Get current location
-      const location = await Location.getLastKnownPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      // Get last known location (faster than requesting a fresh fix)
+      const location = await Location.getLastKnownPositionAsync();
+      if (!location) {
+        console.log('No last known location available');
+        skipAutoFitRef.current = false;
+        return;
+      }
 
       const userCoords = {
         latitude: location.coords.latitude,
@@ -531,6 +671,7 @@ export default function MapScreen() {
         ref={mapRef}
         style={styles.map}
         initialRegion={INITIAL_REGION}
+        onRegionChangeComplete={(region) => setMapRegion(region)}
         onPress={handleMapPress}
       >
         
@@ -547,23 +688,116 @@ export default function MapScreen() {
           </Marker>
         )}
 
-        {filteredBusinesses.map((business) => {
-          const coords = business.location?.coordinates;
-          if (!coords) return null;
+        {clusters.map((cluster, index) => {
+          const { latitude, longitude, businesses: clusterBusinesses } = cluster;
+          if (clusterBusinesses.length === 0) return null;
 
-          // Use theme color for non-featured markers
-          // For non-featured, use a neutral color that works with the theme
-          const markerColor = business.featured 
-            ? '#E67E22' 
-            : (colorScheme === 'dark' ? '#888' : '#666');
+          // Render a single marker for individual businesses
+          if (clusterBusinesses.length === 1) {
+            const business = clusterBusinesses[0];
+            const coords = business.location?.coordinates;
+            if (!coords) return null;
 
+            const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+
+            return (
+              <Marker
+                key={business.id}
+                coordinate={{ latitude, longitude }}
+                onPress={() => handleMarkerPress(business)}
+                anchor={{ x: 0.5, y: 1 }}
+              >
+                <View style={styles.customMarkerContainer}>
+                  <View
+                    style={[
+                      styles.customMarkerCircle,
+                      { borderColor: markerColor },
+                    ]}
+                  >
+                    {typeof business.image === 'string' && business.image.length > 0 ? (
+                      <Image
+                        source={{ uri: business.image as string }}
+                        style={styles.customMarkerImage}
+                      />
+                    ) : (
+                      <View
+                        style={[
+                          styles.customMarkerPlaceholder,
+                          { backgroundColor: markerColor },
+                        ]}
+                      />
+                    )}
+                  </View>
+                  <View
+                    style={[
+                      styles.customMarkerTriangle,
+                      { borderTopColor: markerColor },
+                    ]}
+                  />
+                </View>
+              </Marker>
+            );
+          }
+
+          // Render a clustered pin using the same icon design.
+          // When tapped, zoom in towards the cluster instead of opening details.
           return (
             <Marker
-              key={business.id}
-              coordinate={{ latitude: coords.lat, longitude: coords.lng }}
-              pinColor={markerColor}
-              onPress={() => handleMarkerPress(business)}
-            />
+              key={`cluster-${index}`}
+              coordinate={{ latitude, longitude }}
+              anchor={{ x: 0.5, y: 1 }}
+              onPress={() => {
+                // Zoom in towards the cluster when tapped
+                if (mapRef.current) {
+                  mapRef.current.animateToRegion(
+                    {
+                      ...mapRegion,
+                      latitude,
+                      longitude,
+                      latitudeDelta: mapRegion.latitudeDelta / 2,
+                      longitudeDelta: mapRegion.longitudeDelta / 2,
+                    },
+                    300,
+                  );
+                }
+              }}
+            >
+              {(() => {
+                const business = clusterBusinesses[0];
+                const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+
+                return (
+                  <View style={styles.customMarkerContainer}>
+                    <View
+                      style={[
+                        styles.customMarkerCircle,
+                        { borderColor: markerColor },
+                      ]}
+                    >
+                      {typeof business.image === 'string' && business.image.length > 0 ? (
+                        <Image
+                          source={{ uri: business.image as string }}
+                          style={styles.customMarkerImage}
+                        />
+                      ) : (
+                        <View
+                          style={[
+                            styles.customMarkerPlaceholder,
+                            { backgroundColor: markerColor },
+                          ]}
+                        />
+                      )}
+                    </View>
+                    <View
+                      style={[
+                        styles.customMarkerTriangle,
+                        { borderTopColor: markerColor },
+                      ]}
+                    />
+                  </View>
+                );
+              })()}
+            </Marker>
           );
         })}
       </MapView>
@@ -1332,6 +1566,38 @@ const styles = StyleSheet.create({
   checkboxLabel: {
     fontSize: 14,
     fontWeight: '500',
+  },
+  customMarkerContainer: {
+    alignItems: 'center',
+  },
+  customMarkerCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  customMarkerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  customMarkerPlaceholder: {
+    width: '100%',
+    height: '100%',
+  },
+  customMarkerTriangle: {
+    width: 0,
+    height: 0,
+    marginTop: -2,
+    borderTopWidth: 9,
+    borderTopColor: '#FF0000', // overridden dynamically
+    borderLeftWidth: 7,
+    borderLeftColor: 'transparent',
+    borderRightWidth: 7,
+    borderRightColor: 'transparent',
   },
   userLocationDot: {
     width: 20,
