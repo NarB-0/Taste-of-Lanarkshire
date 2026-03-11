@@ -18,9 +18,8 @@ import { fetchBusinessTotals } from '@/services/analyticsService';
 
 interface BusinessAnalytics {
   views: number;
-  clicks: number;
+  actionClicks: number;
   favourites: number;
-  avgRating: number;
   viewsHistory?: number[];
 }
 
@@ -31,7 +30,6 @@ interface CustomDateFilter {
   month: string;
 }
 
-// Helper function to generate chart labels
 const getChartLabels = (timeFrame: TimeFrame) => {
   if (timeFrame === 'last7days') {
     const today = new Date();
@@ -99,11 +97,10 @@ export default function AnalyticsScreen() {
       const totals = await fetchBusinessTotals();
 
       setAnalytics({
-        views: totals.views,
-        clicks: totals.clicks,
-        favourites: totals.favourites,
-        avgRating: totals.avgRating,
-        viewsHistory: generateHistory(), // still mock history for now
+        views: totals.views ?? 0,
+        actionClicks: totals.actionClicks ?? totals.clicks ?? 0,
+        favourites: totals.favourites ?? totals.saves ?? 0,
+        viewsHistory: generateHistory(),
       });
     } catch (err: any) {
       console.error('Error loading analytics:', err);
@@ -240,29 +237,29 @@ export default function AnalyticsScreen() {
           )}
         </View>
 
-        {/* Summary Section */}
         <View style={analyticsStyles.section}>
           <Text style={[styles.text, analyticsStyles.sectionTitle]}>Summary</Text>
 
           <View style={analyticsStyles.statsGrid}>
             <View style={[analyticsStyles.statCard, styles.alternate]}>
               <Text style={[styles.text, analyticsStyles.statLabel]}>Profile Views</Text>
-              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.views.toLocaleString()}</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>
+                {analytics.views.toLocaleString()}
+              </Text>
             </View>
 
             <View style={[analyticsStyles.statCard, styles.alternate]}>
-              <Text style={[styles.text, analyticsStyles.statLabel]}>Clicks</Text>
-              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.clicks.toLocaleString()}</Text>
+              <Text style={[styles.text, analyticsStyles.statLabel]}>Action Clicks</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>
+                {analytics.actionClicks.toLocaleString()}
+              </Text>
             </View>
 
             <View style={[analyticsStyles.statCard, styles.alternate]}>
               <Text style={[styles.text, analyticsStyles.statLabel]}>Favourites</Text>
-              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.favourites.toLocaleString()}</Text>
-            </View>
-
-            <View style={[analyticsStyles.statCard, styles.alternate]}>
-              <Text style={[styles.text, analyticsStyles.statLabel]}>Average Rating</Text>
-              <Text style={[styles.text, analyticsStyles.statValue]}>{analytics.avgRating.toFixed(1)} / 5</Text>
+              <Text style={[styles.text, analyticsStyles.statValue]}>
+                {analytics.favourites.toLocaleString()}
+              </Text>
             </View>
           </View>
         </View>
@@ -320,7 +317,6 @@ export default function AnalyticsScreen() {
         </View>
       </ScrollView>
 
-      {/* Year Modal */}
       <Modal
         visible={yearModalVisible}
         transparent
@@ -332,7 +328,12 @@ export default function AnalyticsScreen() {
           activeOpacity={1}
           onPress={() => setYearModalVisible(false)}
         >
-          <View style={[analyticsStyles.modalContent, { backgroundColor: isDark ? '#1f2937' : '#ffffff' }]}>
+          <View
+            style={[
+              analyticsStyles.modalContent,
+              { backgroundColor: isDark ? '#1f2937' : '#ffffff' },
+            ]}
+          >
             <Text style={[styles.text, analyticsStyles.modalTitle]}>Select Year</Text>
             <ScrollView style={analyticsStyles.modalScroll}>
               {years.map((year) => (
@@ -349,7 +350,6 @@ export default function AnalyticsScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Month Modal */}
       <Modal
         visible={monthModalVisible}
         transparent
@@ -361,7 +361,12 @@ export default function AnalyticsScreen() {
           activeOpacity={1}
           onPress={() => setMonthModalVisible(false)}
         >
-          <View style={[analyticsStyles.modalContent, { backgroundColor: isDark ? '#1f2937' : '#ffffff' }]}>
+          <View
+            style={[
+              analyticsStyles.modalContent,
+              { backgroundColor: isDark ? '#1f2937' : '#ffffff' },
+            ]}
+          >
             <Text style={[styles.text, analyticsStyles.modalTitle]}>Select Month</Text>
             <ScrollView style={analyticsStyles.modalScroll}>
               {months.map((month) => (
@@ -377,7 +382,7 @@ export default function AnalyticsScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
-      {/* Expanded Chart Modal */}
+
       <Modal
         visible={chartExpanded}
         transparent
@@ -458,7 +463,12 @@ export default function AnalyticsScreen() {
 const analyticsStyles = StyleSheet.create({
   centered: { justifyContent: 'center', alignItems: 'center', padding: 20 },
   errorText: { color: '#ef4444', textAlign: 'center', marginBottom: 20 },
-  retryButton: { paddingHorizontal: 24, paddingVertical: 12, backgroundColor: '#2563eb', borderRadius: 16 },
+  retryButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    backgroundColor: '#2563eb',
+    borderRadius: 16,
+  },
 
   header: { padding: 16 },
   title: { fontSize: 24, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' },
