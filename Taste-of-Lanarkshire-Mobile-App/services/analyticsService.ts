@@ -1,70 +1,54 @@
-import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import { db, auth } from '@/config/firebase';
+import { collection, getDocs, query, where, doc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/config/firebase';
 
-export type BusinessTotals = {
+interface BusinessTotals {
   businessId: string;
   views: number;
-  clicks: number;
+  actionClicks: number;
   favourites: number;
-  avgRating: number;
-};
+}
 
-/**
- * Fetch totals for the first business owned by user.
- * - For app usage: call with no args (uses auth.currentUser).
- * - For integration tests / server-side: pass userId explicitly.
- */
-export async function fetchBusinessTotals(userId?: string): Promise<BusinessTotals> {
-  const resolvedUserId = userId ?? auth.currentUser?.uid;
-  if (!resolvedUserId) throw new Error('Not authenticated');
+export async function fetchBusinessTotals(ownerId?: string): Promise<BusinessTotals> {
+  if (!ownerId) {
+    throw new Error('Not authenticated');
+  }
 
-  const businessesQuery = query(
-    collection(db, 'businesses'),
-    where('ownerId', '==', resolvedUserId)
-  );
+  const businessesRef = collection(db, 'businesses');
+  const q = query(businessesRef, where('ownerId', '==', ownerId));
+  const snapshot = await getDocs(q);
 
-  const businessesSnapshot = await getDocs(businessesQuery);
-
-  if (!businessesSnapshot || businessesSnapshot.empty) {
+  if (snapshot.empty) {
     throw new Error('No business found for this account. Please register a business first.');
   }
 
-  const businessDoc = businessesSnapshot.docs[0];
-  const data = businessDoc.data() as any;
+  const businessDoc = snapshot.docs[0];
+  const data = businessDoc.data();
 
   return {
     businessId: businessDoc.id,
     views: data.analytics?.views ?? 0,
-    clicks: data.analytics?.clickThroughs ?? 0,
-    favourites: data.analytics?.saves ?? 0,
-    avgRating: data.avgRating ?? 0,
+    actionClicks: data.analytics?.actionClicks ?? 0,
+    favourites: data.analytics?.favourites ?? 0,
   };
 }
 
-export async function fetchViewsHistory(params: {
-  businessId: string;
-  timeFrame: 'last7days' | 'custom';
-}): Promise<number[]> {
-  const { businessId, timeFrame } = params;
+export async function trackBusinessView(businessId: string) {
+  await updateDoc(doc(db, 'businesses', businessId), {
+    'analytics.views': increment(1),
+    'analytics.lastUpdated': serverTimestamp(),
+  });
+}
 
-  if (timeFrame === 'last7days') {
-    const q = query(
-      collection(db, 'businesses', businessId, 'analytics_daily'),
-      orderBy('updatedAt', 'desc'),
-      limit(7)
-    );
-    const snap = await getDocs(q);
+export async function trackBusinessActionClick(businessId: string) {
+  await updateDoc(doc(db, 'businesses', businessId), {
+    'analytics.actionClicks': increment(1),
+    'analytics.lastUpdated': serverTimestamp(),
+  });
+}
 
-    const arr = snap.docs.map((d) => (d.data() as any).views ?? 0).reverse();
-    return arr.length ? arr : Array(7).fill(0);
-  }
-
-  const q = query(
-    collection(db, 'businesses', businessId, 'analytics_weekly'),
-    orderBy('updatedAt', 'desc'),
-    limit(30)
-  );
-  const snap = await getDocs(q);
-  const arr = snap.docs.map((d) => (d.data() as any).views ?? 0).reverse();
-  return arr.length ? arr : Array(7).fill(0);
+export async function trackBusinessFavourite(businessId: string) {
+  await updateDoc(doc(db, 'businesses', businessId), {
+    'analytics.favourites': increment(1),
+    'analytics.lastUpdated': serverTimestamp(),
+  });
 }
