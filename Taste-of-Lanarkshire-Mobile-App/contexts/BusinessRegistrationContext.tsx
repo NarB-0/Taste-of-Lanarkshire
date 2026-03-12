@@ -95,12 +95,11 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     ownerId: auth.currentUser.uid,
     subscriptionExpiry: null,
 
-    analytics: {
-      views: 0,
-      saves: 0,
-      clickThroughs: 0,
-      lastUpdated: serverTimestamp(),
-    },
+      analytics: {
+        views: 0,
+        favourites: 0,
+        lastUpdated: timestamp
+      },
 
     verified: false,
     featured: false,
