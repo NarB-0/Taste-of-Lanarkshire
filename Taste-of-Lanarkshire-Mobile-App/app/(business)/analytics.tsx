@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LineChart } from 'react-native-chart-kit';
 import { getStyle } from '@/constants/styles';
 import { fetchBusinessTotals } from '@/services/analyticsService';
+import { auth } from '@/config/firebase';
 
 interface BusinessAnalytics {
   views: number;
@@ -90,25 +91,33 @@ export default function AnalyticsScreen() {
   }, [timeFrame, customFilter]);
 
   const loadAnalytics = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  try {
+    setLoading(true);
+    setError(null);
 
-      const totals = await fetchBusinessTotals();
+    const currentUser = auth.currentUser;
 
-      setAnalytics({
-        views: totals.views ?? 0,
-        actionClicks: totals.actionClicks ?? totals.clicks ?? 0,
-        favourites: totals.favourites ?? totals.saves ?? 0,
-        viewsHistory: generateHistory(),
-      });
-    } catch (err: any) {
-      console.error('Error loading analytics:', err);
-      setError(err.message || 'Failed to load analytics');
-    } finally {
-      setLoading(false);
+    if (!currentUser) {
+      setError('Please sign in to view analytics.');
+      setAnalytics(null);
+      return;
     }
-  };
+
+    const totals = await fetchBusinessTotals(currentUser.uid);
+
+    setAnalytics({
+      views: totals.views,
+      actionClicks: totals.actionClicks,
+      favourites: totals.favourites,
+      viewsHistory: generateHistory(),
+    });
+  } catch (err: any) {
+    console.error('Error loading analytics:', err);
+    setError(err.message || 'Failed to load analytics');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleYearSelect = (year: string) => {
     setCustomFilter((prev) => ({ ...prev, year }));

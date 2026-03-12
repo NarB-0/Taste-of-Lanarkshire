@@ -1,4 +1,13 @@
-import { collection, getDocs, query, where, doc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
+import {
+  collection,
+  getDocs,
+  query,
+  where,
+  doc,
+  updateDoc,
+  increment,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { db } from '@/config/firebase';
 
 interface BusinessTotals {
@@ -8,17 +17,18 @@ interface BusinessTotals {
   favourites: number;
 }
 
-export async function fetchBusinessTotals(ownerId?: string): Promise<BusinessTotals> {
-  if (!ownerId) {
-    throw new Error('Not authenticated');
-  }
-
+export async function fetchBusinessTotals(ownerId: string): Promise<BusinessTotals> {
   const businessesRef = collection(db, 'businesses');
   const q = query(businessesRef, where('ownerId', '==', ownerId));
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) {
-    throw new Error('No business found for this account. Please register a business first.');
+    return {
+      businessId: '',
+      views: 0,
+      actionClicks: 0,
+      favourites: 0,
+    };
   }
 
   const businessDoc = snapshot.docs[0];
