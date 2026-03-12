@@ -24,6 +24,11 @@ import { getStyle } from '@/constants/styles';
 import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
 import { trackBusinessView } from '@/services/analyticsService';
 
+import {
+  incrementBusinessFavourite,
+  decrementBusinessFavourite,
+} from '@/services/analyticsService';
+
 type BusinessDoc = {
   name: string;
   type?: string;
@@ -104,7 +109,7 @@ export default function BusinessDetailScreen() {
       router.replace(returnTo as any);
       return;
     }
-    
+
     router.back();
   };
 
@@ -206,8 +211,8 @@ export default function BusinessDetailScreen() {
     : 'Today';
   const todaySummary = todayHours
     ? (todayHours.closed
-        ? `Closed today (${todayLabel})`
-        : `Open ${todayHours.open} - ${todayHours.close} Today (${todayLabel})`)
+      ? `Closed today (${todayLabel})`
+      : `Open ${todayHours.open} - ${todayHours.close} Today (${todayLabel})`)
     : 'Opening hours not provided';
 
   const tagItems = [
@@ -250,10 +255,12 @@ export default function BusinessDetailScreen() {
     try {
       if (isFavourite) {
         await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
+        await decrementBusinessFavourite(resolvedBusinessId);
         setIsFavourite(false);
         showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
       } else {
         await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
+        await incrementBusinessFavourite(resolvedBusinessId);
         setIsFavourite(true);
         showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
       }
@@ -339,318 +346,318 @@ export default function BusinessDetailScreen() {
 
   return (
     <View style={themeStyles.container}>
-    <ScrollView style={detailStyles.scroll} contentContainerStyle={detailStyles.content}>
-      <View style={detailStyles.titleRow}>
-        <TouchableOpacity style={detailStyles.backIconButton} onPress={handleBack}>
-          <Ionicons name="arrow-back" size={24} color={themeStyles.text.color} />
-        </TouchableOpacity>
-        <Text
-          style={[
-            detailStyles.title,
-            detailStyles.titleCentered,
-            { color: themeStyles.text.color },
-          ]}
-          numberOfLines={1}
-        >
-          {business?.name}
-        </Text>
-        <TouchableOpacity
-          style={detailStyles.favouriteButton}
-          onPress={handleToggleFavourite}
-          testID="favourite-toggle"
-          accessibilityLabel="Toggle favourite"
-        >
-          <Ionicons
-            name={isFavourite ? 'heart' : 'heart-outline'}
-            size={26}
-            color={themeStyles.text.color}
-          />
-        </TouchableOpacity>
-      </View>
-
-      {loading && (
-        <View style={detailStyles.centered}>
-          <ActivityIndicator size="large" color={themeStyles.text.color} />
-          <Text style={[detailStyles.statusText, { color: themeStyles.text.color }]}>
-            Loading restaurant…
-          </Text>
-        </View>
-      )}
-
-      {!loading && error && (
-        <View style={detailStyles.centered}>
-          <Text style={[detailStyles.errorText, { color: '#FF6B6B' }]}>{error}</Text>
-        </View>
-      )}
-
-      {!loading && !error && business && (
-        <>
-
-          {coverImage ? (
-            <TouchableOpacity activeOpacity={0.9} onPress={handleOpenImage}>
-              <Image source={{ uri: coverImage }} style={detailStyles.coverImage} />
-            </TouchableOpacity>
-          ) : (
-            <View style={detailStyles.coverPlaceholder}>
-              <Text style={detailStyles.coverPlaceholderText}>Cover image unavailable</Text>
-            </View>
-          )}
-
-          {tagItems.length > 0 && (
-            <View style={detailStyles.tagsRow}>
-              {tagItems.slice(0, 6).map((tag, index) => (
-                <View key={`${tag}-${index}`} style={detailStyles.tagChip}>
-                  <Text style={detailStyles.tagText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <Text style={[detailStyles.descriptionText, { color: themeStyles.subtitle.color }]}>
-            {description}
-          </Text>
-
-          <TouchableOpacity
-            style={[
-              detailStyles.openingRow,
-              { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
-            ]}
-            onPress={() => setShowHours(true)}
-          >
-            <Text style={[detailStyles.openingLabel, { color: themeStyles.text.color }]}>
-              {todaySummary}
-            </Text>
-            <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
+      <ScrollView style={detailStyles.scroll} contentContainerStyle={detailStyles.content}>
+        <View style={detailStyles.titleRow}>
+          <TouchableOpacity style={detailStyles.backIconButton} onPress={handleBack}>
+            <Ionicons name="arrow-back" size={24} color={themeStyles.text.color} />
           </TouchableOpacity>
-
-          <View style={detailStyles.sectionHeaderRow}>
-            <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Location</Text>
-          </View>
-
-          <View style={detailStyles.ratingAddressRow}>
-            <View style={detailStyles.addressRow}>
-              <Ionicons name="location" size={18} color={themeStyles.subtitle.color} />
-              <View style={detailStyles.addressTextGroup}>
-                <Text style={[detailStyles.addressText, { color: themeStyles.text.color }]}>
-                  {business.location?.address ?? 'Address coming soon'}
-                </Text>
-                <Text style={[detailStyles.addressText, { color: themeStyles.subtitle.color }]}>
-                  {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
-                    'Lanarkshire'}
-                </Text>
-              </View>
-            </View>
-            {business?.avgRating ? (
-              <View style={detailStyles.ratingChip}>
-                <Ionicons name="star" size={14} color="#F59E0B" />
-                <Text style={detailStyles.ratingText}>
-                  {business.avgRating.toFixed(1)}{business.reviewCount ? ` (${business.reviewCount})` : ''}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <TouchableOpacity style={detailStyles.mapCard} activeOpacity={0.9} onPress={handleOpenMapView}>
-            {hasCoords ? (
-              <MapView
-                style={detailStyles.mapView}
-                pointerEvents="none"
-                initialRegion={{
-                  latitude: coords?.lat ?? 0,
-                  longitude: coords?.lng ?? 0,
-                  latitudeDelta: 0.003,
-                  longitudeDelta: 0.003,
-                }}
-              >
-                <Marker coordinate={{ latitude: coords?.lat ?? 0, longitude: coords?.lng ?? 0 }} />
-              </MapView>
-            ) : (
-              <View style={detailStyles.mapPlaceholder}>
-                <Text style={detailStyles.mapPlaceholderText}>Map unavailable</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
+          <Text
             style={[
-              detailStyles.directionsButton,
-              { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
+              detailStyles.title,
+              detailStyles.titleCentered,
+              { color: themeStyles.text.color },
             ]}
-            onPress={handleOpenDirections}
+            numberOfLines={1}
           >
-            <Text style={[detailStyles.directionsText, { color: themeStyles.text.color }]}>
-              Navigate In Maps
-            </Text>
+            {business?.name}
+          </Text>
+          <TouchableOpacity
+            style={detailStyles.favouriteButton}
+            onPress={handleToggleFavourite}
+            testID="favourite-toggle"
+            accessibilityLabel="Toggle favourite"
+          >
             <Ionicons
-              name="chevron-forward"
-              size={18}
-              color={themeStyles.subtitle.color}
-              style={detailStyles.directionsIcon}
+              name={isFavourite ? 'heart' : 'heart-outline'}
+              size={26}
+              color={themeStyles.text.color}
             />
           </TouchableOpacity>
+        </View>
 
-          {(business.businessInfo?.phoneNumber || business.businessInfo?.website) ? (
-            <>
-              <View style={detailStyles.sectionHeaderRow}>
-                <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Contact</Text>
+        {loading && (
+          <View style={detailStyles.centered}>
+            <ActivityIndicator size="large" color={themeStyles.text.color} />
+            <Text style={[detailStyles.statusText, { color: themeStyles.text.color }]}>
+              Loading restaurant…
+            </Text>
+          </View>
+        )}
+
+        {!loading && error && (
+          <View style={detailStyles.centered}>
+            <Text style={[detailStyles.errorText, { color: '#FF6B6B' }]}>{error}</Text>
+          </View>
+        )}
+
+        {!loading && !error && business && (
+          <>
+
+            {coverImage ? (
+              <TouchableOpacity activeOpacity={0.9} onPress={handleOpenImage}>
+                <Image source={{ uri: coverImage }} style={detailStyles.coverImage} />
+              </TouchableOpacity>
+            ) : (
+              <View style={detailStyles.coverPlaceholder}>
+                <Text style={detailStyles.coverPlaceholderText}>Cover image unavailable</Text>
               </View>
-            <View
+            )}
+
+            {tagItems.length > 0 && (
+              <View style={detailStyles.tagsRow}>
+                {tagItems.slice(0, 6).map((tag, index) => (
+                  <View key={`${tag}-${index}`} style={detailStyles.tagChip}>
+                    <Text style={detailStyles.tagText}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            <Text style={[detailStyles.descriptionText, { color: themeStyles.subtitle.color }]}>
+              {description}
+            </Text>
+
+            <TouchableOpacity
               style={[
-                detailStyles.contactCard,
+                detailStyles.openingRow,
                 { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
               ]}
+              onPress={() => setShowHours(true)}
             >
-              {business.businessInfo?.phoneNumber ? (
-                <View style={detailStyles.contactRow}>
-                  <Ionicons name="call" size={18} color={themeStyles.subtitle.color} />
-                  <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
-                    {business.businessInfo.phoneNumber}
-                  </Text>
-                </View>
-              ) : null}
-              {business.businessInfo?.website ? (
-                <View style={detailStyles.contactRow}>
-                  <Ionicons name="globe" size={18} color={themeStyles.subtitle.color} />
-                  <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
-                    {business.businessInfo.website}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            </>
-          ) : null}
-        </>
-      )}
-
-      <Modal transparent visible={showHours} animationType="fade" onRequestClose={() => setShowHours(false)}>
-        <View style={detailStyles.modalBackdrop}>
-          <View
-            style={[
-              detailStyles.modalCard,
-              { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' },
-            ]}
-          >
-            <View style={detailStyles.modalHeader}>
-              <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Opening Times</Text>
-              <TouchableOpacity onPress={() => setShowHours(false)}>
-                <Ionicons name="close" size={18} color={themeStyles.text.color} />
-              </TouchableOpacity>
-            </View>
-            {DAYS.map((day) => {
-              const hours = openingHours[day.key];
-              const isToday = day.key === today?.key;
-              const value = hours
-                ? (hours.closed ? '— closed —' : `${hours.open} - ${hours.close}`)
-                : '—';
-              return (
-                <View key={day.key} style={detailStyles.modalRow}>
-                  <Text
-                    style={[
-                      detailStyles.modalDay,
-                      { color: themeStyles.subtitle.color },
-                      isToday ? detailStyles.modalDayActive : null,
-                      isToday ? { color: themeStyles.text.color } : null,
-                    ]}
-                  >
-                    {day.label}
-                  </Text>
-                  <Text
-                    style={[
-                      detailStyles.modalTime,
-                      { color: themeStyles.subtitle.color },
-                      isToday ? detailStyles.modalDayActive : null,
-                      isToday ? { color: themeStyles.text.color } : null,
-                    ]}
-                  >
-                    {value}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      </Modal>
-
-      <Modal transparent visible={showImage} animationType="fade" onRequestClose={() => setShowImage(false)}>
-        <TouchableWithoutFeedback onPress={() => setShowImage(false)}>
-          <View
-            style={[
-              detailStyles.imageBackdrop,
-              { backgroundColor: colorScheme === 'dark' ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.8)' },
-            ]}
-          >
-            <TouchableOpacity
-              style={detailStyles.imageCloseButton}
-              onPress={() => setShowImage(false)}
-            >
-              <Ionicons name="close" size={24} color="#FFFFFF" />
+              <Text style={[detailStyles.openingLabel, { color: themeStyles.text.color }]}>
+                {todaySummary}
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
             </TouchableOpacity>
-            <TouchableWithoutFeedback>
-              <Animated.View style={[detailStyles.imageWrapper, { transform: [{ scale: imageScale }] }]}
-              >
-                <Image source={{ uri: coverImage ?? undefined }} style={detailStyles.fullscreenImage} />
-              </Animated.View>
-            </TouchableWithoutFeedback>
-          </View>
-        </TouchableWithoutFeedback>
-      </Modal>
 
-      <Modal
-        transparent
-        visible={showMapChoice}
-        animationType="fade"
-        onRequestClose={() => setShowMapChoice(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setShowMapChoice(false)}>
-          <View style={detailStyles.modalBackdrop}>
-            <TouchableWithoutFeedback>
-              <View
-                style={[
-                  detailStyles.modalCard,
-                  { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' },
-                ]}
-              >
-                <View style={detailStyles.mapChoiceHeader}>
-                  <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Where would you like to open this?</Text>
-                  <TouchableOpacity
-                    style={detailStyles.mapChoiceCloseButton}
-                    onPress={() => setShowMapChoice(false)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <Ionicons name="close" size={22} color={themeStyles.text.color} />
-                  </TouchableOpacity>
+            <View style={detailStyles.sectionHeaderRow}>
+              <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Location</Text>
+            </View>
+
+            <View style={detailStyles.ratingAddressRow}>
+              <View style={detailStyles.addressRow}>
+                <Ionicons name="location" size={18} color={themeStyles.subtitle.color} />
+                <View style={detailStyles.addressTextGroup}>
+                  <Text style={[detailStyles.addressText, { color: themeStyles.text.color }]}>
+                    {business.location?.address ?? 'Address coming soon'}
+                  </Text>
+                  <Text style={[detailStyles.addressText, { color: themeStyles.subtitle.color }]}>
+                    {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
+                      'Lanarkshire'}
+                  </Text>
                 </View>
-                <TouchableOpacity
-                  style={[
-                    detailStyles.mapChoiceButton,
-                    { backgroundColor: colorScheme === 'dark' ? '#2A2A2A' : '#F3F4F6' },
-                  ]}
-                  onPress={() => {
-                    setShowMapChoice(false);
-                    openDirectionsInApp('apple');
+              </View>
+              {business?.avgRating ? (
+                <View style={detailStyles.ratingChip}>
+                  <Ionicons name="star" size={14} color="#F59E0B" />
+                  <Text style={detailStyles.ratingText}>
+                    {business.avgRating.toFixed(1)}{business.reviewCount ? ` (${business.reviewCount})` : ''}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            <TouchableOpacity style={detailStyles.mapCard} activeOpacity={0.9} onPress={handleOpenMapView}>
+              {hasCoords ? (
+                <MapView
+                  style={detailStyles.mapView}
+                  pointerEvents="none"
+                  initialRegion={{
+                    latitude: coords?.lat ?? 0,
+                    longitude: coords?.lng ?? 0,
+                    latitudeDelta: 0.003,
+                    longitudeDelta: 0.003,
                   }}
                 >
-                  <Text style={[detailStyles.mapChoiceText, { color: themeStyles.text.color }]}>Apple Maps</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                  <Marker coordinate={{ latitude: coords?.lat ?? 0, longitude: coords?.lng ?? 0 }} />
+                </MapView>
+              ) : (
+                <View style={detailStyles.mapPlaceholder}>
+                  <Text style={detailStyles.mapPlaceholderText}>Map unavailable</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                detailStyles.directionsButton,
+                { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
+              ]}
+              onPress={handleOpenDirections}
+            >
+              <Text style={[detailStyles.directionsText, { color: themeStyles.text.color }]}>
+                Navigate In Maps
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={themeStyles.subtitle.color}
+                style={detailStyles.directionsIcon}
+              />
+            </TouchableOpacity>
+
+            {(business.businessInfo?.phoneNumber || business.businessInfo?.website) ? (
+              <>
+                <View style={detailStyles.sectionHeaderRow}>
+                  <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Contact</Text>
+                </View>
+                <View
                   style={[
-                    detailStyles.mapChoiceButton,
-                    { backgroundColor: colorScheme === 'dark' ? '#2A2A2A' : '#F3F4F6' },
+                    detailStyles.contactCard,
+                    { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
                   ]}
-                  onPress={() => {
-                    setShowMapChoice(false);
-                    openDirectionsInApp('google');
-                  }}
                 >
-                  <Text style={[detailStyles.mapChoiceText, { color: themeStyles.text.color }]}>Google Maps</Text>
+                  {business.businessInfo?.phoneNumber ? (
+                    <View style={detailStyles.contactRow}>
+                      <Ionicons name="call" size={18} color={themeStyles.subtitle.color} />
+                      <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
+                        {business.businessInfo.phoneNumber}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {business.businessInfo?.website ? (
+                    <View style={detailStyles.contactRow}>
+                      <Ionicons name="globe" size={18} color={themeStyles.subtitle.color} />
+                      <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
+                        {business.businessInfo.website}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </>
+            ) : null}
+          </>
+        )}
+
+        <Modal transparent visible={showHours} animationType="fade" onRequestClose={() => setShowHours(false)}>
+          <View style={detailStyles.modalBackdrop}>
+            <View
+              style={[
+                detailStyles.modalCard,
+                { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' },
+              ]}
+            >
+              <View style={detailStyles.modalHeader}>
+                <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Opening Times</Text>
+                <TouchableOpacity onPress={() => setShowHours(false)}>
+                  <Ionicons name="close" size={18} color={themeStyles.text.color} />
                 </TouchableOpacity>
               </View>
-            </TouchableWithoutFeedback>
+              {DAYS.map((day) => {
+                const hours = openingHours[day.key];
+                const isToday = day.key === today?.key;
+                const value = hours
+                  ? (hours.closed ? '— closed —' : `${hours.open} - ${hours.close}`)
+                  : '—';
+                return (
+                  <View key={day.key} style={detailStyles.modalRow}>
+                    <Text
+                      style={[
+                        detailStyles.modalDay,
+                        { color: themeStyles.subtitle.color },
+                        isToday ? detailStyles.modalDayActive : null,
+                        isToday ? { color: themeStyles.text.color } : null,
+                      ]}
+                    >
+                      {day.label}
+                    </Text>
+                    <Text
+                      style={[
+                        detailStyles.modalTime,
+                        { color: themeStyles.subtitle.color },
+                        isToday ? detailStyles.modalDayActive : null,
+                        isToday ? { color: themeStyles.text.color } : null,
+                      ]}
+                    >
+                      {value}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
           </View>
-        </TouchableWithoutFeedback>
-      </Modal>
+        </Modal>
 
-    </ScrollView>
+        <Modal transparent visible={showImage} animationType="fade" onRequestClose={() => setShowImage(false)}>
+          <TouchableWithoutFeedback onPress={() => setShowImage(false)}>
+            <View
+              style={[
+                detailStyles.imageBackdrop,
+                { backgroundColor: colorScheme === 'dark' ? 'rgba(0,0,0,0.9)' : 'rgba(0,0,0,0.8)' },
+              ]}
+            >
+              <TouchableOpacity
+                style={detailStyles.imageCloseButton}
+                onPress={() => setShowImage(false)}
+              >
+                <Ionicons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+              <TouchableWithoutFeedback>
+                <Animated.View style={[detailStyles.imageWrapper, { transform: [{ scale: imageScale }] }]}
+                >
+                  <Image source={{ uri: coverImage ?? undefined }} style={detailStyles.fullscreenImage} />
+                </Animated.View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </Modal>
+
+        <Modal
+          transparent
+          visible={showMapChoice}
+          animationType="fade"
+          onRequestClose={() => setShowMapChoice(false)}
+        >
+          <TouchableWithoutFeedback onPress={() => setShowMapChoice(false)}>
+            <View style={detailStyles.modalBackdrop}>
+              <TouchableWithoutFeedback>
+                <View
+                  style={[
+                    detailStyles.modalCard,
+                    { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' },
+                  ]}
+                >
+                  <View style={detailStyles.mapChoiceHeader}>
+                    <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Where would you like to open this?</Text>
+                    <TouchableOpacity
+                      style={detailStyles.mapChoiceCloseButton}
+                      onPress={() => setShowMapChoice(false)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Ionicons name="close" size={22} color={themeStyles.text.color} />
+                    </TouchableOpacity>
+                  </View>
+                  <TouchableOpacity
+                    style={[
+                      detailStyles.mapChoiceButton,
+                      { backgroundColor: colorScheme === 'dark' ? '#2A2A2A' : '#F3F4F6' },
+                    ]}
+                    onPress={() => {
+                      setShowMapChoice(false);
+                      openDirectionsInApp('apple');
+                    }}
+                  >
+                    <Text style={[detailStyles.mapChoiceText, { color: themeStyles.text.color }]}>Apple Maps</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      detailStyles.mapChoiceButton,
+                      { backgroundColor: colorScheme === 'dark' ? '#2A2A2A' : '#F3F4F6' },
+                    ]}
+                    onPress={() => {
+                      setShowMapChoice(false);
+                      openDirectionsInApp('google');
+                    }}
+                  >
+                    <Text style={[detailStyles.mapChoiceText, { color: themeStyles.text.color }]}>Google Maps</Text>
+                  </TouchableOpacity>
+                </View>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
+        </Modal>
+
+      </ScrollView>
       <Animated.View
         pointerEvents="none"
         style={[detailStyles.toast, { opacity: toastOpacity }]}
