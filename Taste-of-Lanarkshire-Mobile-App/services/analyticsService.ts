@@ -13,7 +13,6 @@ import { db } from '@/config/firebase';
 interface BusinessTotals {
   businessId: string;
   views: number;
-  actionClicks: number;
   favourites: number;
 }
 
@@ -26,7 +25,6 @@ export async function fetchBusinessTotals(ownerId: string): Promise<BusinessTota
     return {
       businessId: '',
       views: 0,
-      actionClicks: 0,
       favourites: 0,
     };
   }
@@ -37,7 +35,6 @@ export async function fetchBusinessTotals(ownerId: string): Promise<BusinessTota
   return {
     businessId: businessDoc.id,
     views: data.analytics?.views ?? 0,
-    actionClicks: data.analytics?.actionClicks ?? 0,
     favourites: data.analytics?.favourites ?? 0,
   };
 }
@@ -49,16 +46,16 @@ export async function trackBusinessView(businessId: string) {
   });
 }
 
-export async function trackBusinessActionClick(businessId: string) {
+export async function incrementBusinessFavourite(businessId: string) {
   await updateDoc(doc(db, 'businesses', businessId), {
-    'analytics.actionClicks': increment(1),
+    'analytics.favourites': increment(1),
     'analytics.lastUpdated': serverTimestamp(),
   });
 }
 
-export async function trackBusinessFavourite(businessId: string) {
+export async function decrementBusinessFavourite(businessId: string) {
   await updateDoc(doc(db, 'businesses', businessId), {
-    'analytics.favourites': increment(1),
+    'analytics.favourites': increment(-1),
     'analytics.lastUpdated': serverTimestamp(),
   });
 }
