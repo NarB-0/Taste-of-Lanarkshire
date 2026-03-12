@@ -185,7 +185,7 @@ export default function BusinessDetailScreen() {
   useEffect(() => {
     if (!resolvedBusinessId || hasTrackedView.current) return;
     hasTrackedView.current = true;
-    trackBusinessView(resolvedBusinessId).catch((err) => {
+    trackBusinessView(resolvedBusinessId).catch((err: unknown) => {
       console.error('Failed to track business view:', err);
     });
   }, [resolvedBusinessId]);
