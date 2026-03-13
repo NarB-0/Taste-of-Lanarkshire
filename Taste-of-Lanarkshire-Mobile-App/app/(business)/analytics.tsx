@@ -7,9 +7,11 @@ import {
   ActivityIndicator,
   ScrollView,
   TouchableOpacity,
+  Dimensions,
 } from 'react-native';
+import { LineChart } from 'react-native-chart-kit';
 import { getStyle } from '@/constants/styles';
-import { fetchBusinessTotals } from '@/services/analyticsService';
+import { fetchBusinessTotals, fetchViewsLast7Days } from '@/services/analyticsService';
 import { auth } from '@/config/firebase';
 
 interface BusinessAnalytics {
@@ -17,10 +19,18 @@ interface BusinessAnalytics {
   favourites: number;
 }
 
+interface ChartPoint {
+  label: string;
+  views: number;
+  dateKey: string;
+}
+
 export default function AnalyticsScreen() {
   const styles = getStyle(useColorScheme());
+  const isDark = useColorScheme() === 'dark';
 
   const [analytics, setAnalytics] = useState<BusinessAnalytics | null>(null);
+  const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,15 +48,21 @@ export default function AnalyticsScreen() {
       if (!currentUser) {
         setError('Please sign in to view analytics.');
         setAnalytics(null);
+        setChartData([]);
         return;
       }
 
-      const totals = await fetchBusinessTotals(currentUser.uid);
+      const [totals, last7Days] = await Promise.all([
+        fetchBusinessTotals(currentUser.uid),
+        fetchViewsLast7Days(currentUser.uid),
+      ]);
 
       setAnalytics({
         views: totals.views,
         favourites: totals.favourites,
       });
+
+      setChartData(last7Days);
     } catch (err: any) {
       console.error('Error loading analytics:', err);
       setError(err.message || 'Failed to load analytics');
@@ -112,6 +128,55 @@ export default function AnalyticsScreen() {
           </View>
         </View>
       </View>
+
+      <View style={analyticsStyles.section}>
+        <Text style={[styles.text, analyticsStyles.sectionTitle]}>Engagement</Text>
+
+        <View style={[analyticsStyles.chartContainer, styles.alternate]}>
+          <Text style={[styles.text, analyticsStyles.chartLabel]}>Profile Views</Text>
+          <Text style={[styles.text, analyticsStyles.chartSubLabel]}>
+            {analytics.views.toLocaleString()}
+          </Text>
+          <Text style={analyticsStyles.chartChange}>Last 7 Days</Text>
+
+          <LineChart
+            data={{
+              labels: chartData.map((item) => item.label),
+              datasets: [
+                {
+                  data: chartData.map((item) => item.views),
+                },
+              ],
+            }}
+            width={Dimensions.get('window').width - 64}
+            height={220}
+            chartConfig={{
+              backgroundColor: isDark ? '#1f2937' : '#ffffff',
+              backgroundGradientFrom: isDark ? '#1f2937' : '#ffffff',
+              backgroundGradientTo: isDark ? '#1f2937' : '#ffffff',
+              decimalPlaces: 0,
+              color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
+              labelColor: (opacity = 1) =>
+                isDark
+                  ? `rgba(255, 255, 255, ${opacity})`
+                  : `rgba(0, 0, 0, ${opacity})`,
+              style: { borderRadius: 16 },
+              propsForBackgroundLines: {
+                strokeDasharray: '',
+                stroke: isDark ? '#374151' : '#e5e7eb',
+              },
+              propsForDots: {
+                r: '4',
+              },
+            }}
+            bezier
+            style={analyticsStyles.chart}
+            withInnerLines
+            withOuterLines={false}
+            withVerticalLines={false}
+          />
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -166,5 +231,28 @@ const analyticsStyles = StyleSheet.create({
   statValue: {
     fontSize: 24,
     fontWeight: 'bold',
+  },
+  chartContainer: {
+    padding: 16,
+    borderRadius: 18,
+    alignItems: 'center',
+  },
+  chartLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  chartSubLabel: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginVertical: 4,
+  },
+  chartChange: {
+    fontSize: 14,
+    color: '#059669',
+    marginBottom: 16,
+  },
+  chart: {
+    marginVertical: 8,
+    borderRadius: 16,
   },
 });
