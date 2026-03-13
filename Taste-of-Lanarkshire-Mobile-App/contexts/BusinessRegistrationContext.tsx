@@ -98,8 +98,9 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
       analytics: {
         views: 0,
         favourites: 0,
-        lastUpdated: timestamp
+        lastUpdated: serverTimestamp(),
       },
+      analyticsDaily: {},
 
     verified: false,
     featured: false,
@@ -144,12 +145,12 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
         photos: businessInfo.coverImage ? [...(businessDoc.data().media?.photos ?? []), businessInfo.coverImage] : businessDoc.data().media?.photos ?? [],
       },
 
-      analytics: businessDoc.data().analytics || {
-        views: 0,
-        saves: 0,
-        clickThroughs: 0,
+      analytics: {
+        views: businessDoc.data().analytics?.views ?? 0,
+        favourites: businessDoc.data().analytics?.favourites ?? 0,
         lastUpdated: serverTimestamp(),
       },
+      analyticsDaily: businessDoc.data().analyticsDaily ?? {},
       verified: businessDoc.data().verified ?? false,
       featured: businessDoc.data().featured ?? false,
       avgRating: businessDoc.data().avgRating ?? 0,
