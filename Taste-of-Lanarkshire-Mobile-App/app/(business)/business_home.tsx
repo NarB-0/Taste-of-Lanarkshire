@@ -144,7 +144,7 @@ export default function TabTwoScreen() {
               <Text style={[styles.text, {fontSize: 30}]}>150</Text>
             </View>
           </View>
-          <TouchableOpacity style={[styles.button, { width: '100%' }]} onPress={() => { toggleEditDetails() }}>
+          <TouchableOpacity testID="preview-button" style={[styles.button, { width: '100%' }]} onPress={() => { toggleEditDetails() }}>
             <Text style={styles.buttonText}>Preview & Edit Details</Text>
           </TouchableOpacity>
           <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
@@ -158,6 +158,7 @@ export default function TabTwoScreen() {
                 render={({ field: { value, onChange, onBlur } }) => (
                   <View style={styles.inputContainer}>
                   <TouchableOpacity
+                  testID="promotion-toggle"
                   style={styles.button}
                   onPress={ () => { onChange(!hasPromotion); toggleHasPromotion() } }
                   onBlur={onBlur}
