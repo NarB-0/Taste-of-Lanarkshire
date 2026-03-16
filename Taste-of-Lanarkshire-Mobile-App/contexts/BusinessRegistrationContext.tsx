@@ -151,6 +151,7 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
         lastUpdated: serverTimestamp(),
       },
       analyticsDaily: businessDoc.data().analyticsDaily ?? {},
+      
       verified: businessDoc.data().verified ?? false,
       featured: businessDoc.data().featured ?? false,
       avgRating: businessDoc.data().avgRating ?? 0,
