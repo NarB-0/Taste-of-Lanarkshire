@@ -13,6 +13,7 @@ import { LineChart } from 'react-native-chart-kit';
 import { getStyle } from '@/constants/styles';
 import { fetchBusinessTotals, fetchViewsLast7Days } from '@/services/analyticsService';
 import { auth } from '@/config/firebase';
+import { LogoImageCropped } from '@/components/logo_image_cropped';
 
 interface BusinessAnalytics {
   views: number;
@@ -26,8 +27,10 @@ interface ChartPoint {
 }
 
 export default function AnalyticsScreen() {
-  const styles = getStyle(useColorScheme());
-  const isDark = useColorScheme() === 'dark';
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
+  const localStyles = getLocalStyles(scheme);
+  const isDark = scheme === 'dark';
 
   const [analytics, setAnalytics] = useState<BusinessAnalytics | null>(null);
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
@@ -36,7 +39,6 @@ export default function AnalyticsScreen() {
 
   const rawViews = chartData.map((item) => item.views);
   const rawMax = Math.max(...rawViews, 0);
-
   // round max up to a clean number
   const niceMax =
     rawMax <= 10
@@ -84,23 +86,23 @@ export default function AnalyticsScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.container, analyticsStyles.centered]}>
-        <ActivityIndicator size="large" color="#2563eb" />
-        <Text style={[styles.text, { marginTop: 10 }]}>Loading analytics...</Text>
+      <View style={[styles.container, localStyles.centered]}>
+        <ActivityIndicator size="large" color={scheme === 'dark' ? '#fff' : '#000'} />
+        <Text style={localStyles.helperText}>Loading analytics...</Text>
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.container, analyticsStyles.centered]}>
-        <Text style={[styles.text, analyticsStyles.errorText]}>{error}</Text>
+      <View style={[styles.container, localStyles.centered]}>
+        <Text style={localStyles.errorText}>{error}</Text>
         <TouchableOpacity
           testID="retry-button"
-          style={analyticsStyles.retryButton}
+          style={localStyles.retryButton}
           onPress={loadAnalytics}
         >
-          <Text style={[styles.text, { color: '#ffffff' }]}>Retry</Text>
+          <Text style={localStyles.retryButtonText}>Retry</Text>
         </TouchableOpacity>
       </View>
     );
@@ -108,173 +110,236 @@ export default function AnalyticsScreen() {
 
   if (!analytics) {
     return (
-      <View style={[styles.container, analyticsStyles.centered]}>
-        <Text style={styles.text}>No analytics data available</Text>
+      <View style={[styles.container, localStyles.centered]}>
+        <Text style={localStyles.emptyText}>No analytics data available</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={analyticsStyles.header}>
-        <Text style={[styles.text, analyticsStyles.title]}>Business Insights</Text>
+    <View style={styles.container}>
+      <View style={localStyles.banner}>
+        <LogoImageCropped style={localStyles.bannerLogo} />
       </View>
 
-      <View style={analyticsStyles.section}>
-        <Text style={[styles.text, analyticsStyles.sectionTitle]}>Summary</Text>
+      <ScrollView
+        contentContainerStyle={localStyles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={localStyles.titleRow}>
+          <Text style={localStyles.titleText}>Business Insights</Text>
+        </View>
 
-        <View style={analyticsStyles.statsGrid}>
-          <View style={[analyticsStyles.statCard, styles.alternate]}>
-            <Text style={[styles.text, analyticsStyles.statLabel]}>Profile Views</Text>
-            <Text style={[styles.text, analyticsStyles.statValue]}>
+        <View style={localStyles.section}>
+          <Text style={localStyles.sectionTitle}>Summary</Text>
+
+          <View style={localStyles.statsGrid}>
+            <View style={localStyles.card}>
+              <Text style={localStyles.statLabel}>Profile Views</Text>
+              <Text style={localStyles.statValue}>
+                {analytics.views.toLocaleString()}
+              </Text>
+            </View>
+
+            <View style={localStyles.card}>
+              <Text style={localStyles.statLabel}>Favourites</Text>
+              <Text style={localStyles.statValue}>
+                {analytics.favourites.toLocaleString()}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={localStyles.section}>
+          <Text style={localStyles.sectionTitle}>Engagement</Text>
+
+          <View style={localStyles.chartCard}>
+            <Text style={localStyles.chartLabel}>Profile Views</Text>
+            <Text style={localStyles.chartValue}>
               {analytics.views.toLocaleString()}
             </Text>
-          </View>
+            <Text style={localStyles.chartSubText}>Last 7 Days</Text>
 
-          <View style={[analyticsStyles.statCard, styles.alternate]}>
-            <Text style={[styles.text, analyticsStyles.statLabel]}>Favourites</Text>
-            <Text style={[styles.text, analyticsStyles.statValue]}>
-              {analytics.favourites.toLocaleString()}
-            </Text>
+            <LineChart
+              data={{
+                labels: chartData.map((item) => item.label),
+                datasets: [
+                  {
+                    data: rawViews.length > 0 ? rawViews : [0],
+                    color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
+                    strokeWidth: 2,
+                  },
+                  {
+                    data: Array(rawViews.length > 0 ? rawViews.length : 1).fill(niceMax),
+                    color: () => 'rgba(0,0,0,0)',
+                    strokeWidth: 0,
+                  },
+                ],
+              }}
+              width={Dimensions.get('window').width - 32}
+              height={220}
+              fromZero
+              segments={5}
+              formatYLabel={(value) => `${Math.round(Number(value))}`}
+              chartConfig={{
+                backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF',
+                backgroundGradientFrom: isDark ? '#1E1E1E' : '#FFFFFF',
+                backgroundGradientTo: isDark ? '#1E1E1E' : '#FFFFFF',
+                decimalPlaces: 0,
+                color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
+                labelColor: (opacity = 1) =>
+                  isDark
+                    ? `rgba(255, 255, 255, ${opacity})`
+                    : `rgba(17, 17, 17, ${opacity})`,
+                style: { borderRadius: 12 },
+                propsForBackgroundLines: {
+                  strokeDasharray: '',
+                  stroke: isDark ? '#333' : '#E5E5E5',
+                },
+                propsForDots: {
+                  r: '4',
+                },
+              }}
+              bezier
+              style={localStyles.chart}
+              withInnerLines
+              withOuterLines={false}
+              withVerticalLines={false}
+            />
           </View>
         </View>
-      </View>
-
-      <View style={analyticsStyles.section}>
-        <Text style={[styles.text, analyticsStyles.sectionTitle]}>Engagement</Text>
-
-        <View style={[analyticsStyles.chartContainer, styles.alternate]}>
-          <Text style={[styles.text, analyticsStyles.chartLabel]}>Profile Views</Text>
-          <Text style={[styles.text, analyticsStyles.chartSubLabel]}>
-            {analytics.views.toLocaleString()}
-          </Text>
-          <Text style={analyticsStyles.chartChange}>Last 7 Days</Text>
-
-          <LineChart
-            data={{
-              labels: chartData.map((item) => item.label),
-              datasets: [
-                {
-                  data: rawViews,
-                  color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
-                  strokeWidth: 2,
-                },
-                {
-                  // invisible guide dataset to force a cleaner Y-axis max
-                  data: Array(rawViews.length).fill(niceMax),
-                  color: () => 'rgba(0,0,0,0)',
-                  strokeWidth: 0,
-                },
-              ],
-            }}
-            width={Dimensions.get('window').width - 64}
-            height={220}
-            fromZero
-            segments={5}
-            formatYLabel={(value) => `${Math.round(Number(value))}`}
-            chartConfig={{
-              backgroundColor: isDark ? '#1f2937' : '#ffffff',
-              backgroundGradientFrom: isDark ? '#1f2937' : '#ffffff',
-              backgroundGradientTo: isDark ? '#1f2937' : '#ffffff',
-              decimalPlaces: 0,
-              color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
-              labelColor: (opacity = 1) =>
-                isDark
-                  ? `rgba(255, 255, 255, ${opacity})`
-                  : `rgba(0, 0, 0, ${opacity})`,
-              style: { borderRadius: 16 },
-              propsForBackgroundLines: {
-                strokeDasharray: '',
-                stroke: isDark ? '#374151' : '#e5e7eb',
-              },
-              propsForDots: {
-                r: '4',
-              },
-            }}
-            bezier
-            style={analyticsStyles.chart}
-            withInnerLines
-            withOuterLines={false}
-            withVerticalLines={false}
-          />
-        </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
-const analyticsStyles = StyleSheet.create({
-  centered: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    flex: 1,
-  },
-  errorText: {
-    color: '#ef4444',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  retryButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: '#2563eb',
-    borderRadius: 16,
-  },
-  header: {
-    padding: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  section: {
-    padding: 16,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  statsGrid: {
-    gap: 12,
-  },
-  statCard: {
-    padding: 16,
-    borderRadius: 18,
-  },
-  statLabel: {
-    fontSize: 14,
-    opacity: 0.7,
-    marginBottom: 4,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  chartContainer: {
-    padding: 16,
-    borderRadius: 18,
-    alignItems: 'center',
-  },
-  chartLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  chartSubLabel: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    marginVertical: 4,
-  },
-  chartChange: {
-    fontSize: 14,
-    color: '#059669',
-    marginBottom: 16,
-  },
-  chart: {
-    marginVertical: 8,
-    borderRadius: 16,
-  },
-});
+function getLocalStyles(scheme: string) {
+  const dark = scheme === 'dark';
+
+  return StyleSheet.create({
+    centered: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      padding: 20,
+    },
+    helperText: {
+      marginTop: 10,
+      fontSize: 14,
+      color: dark ? '#fff' : '#000',
+    },
+    errorText: {
+      color: '#ef4444',
+      textAlign: 'center',
+      marginBottom: 20,
+      fontSize: 14,
+    },
+    retryButton: {
+      height: 44,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    retryButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: dark ? '#111' : '#fff',
+    },
+    emptyText: {
+      fontSize: 14,
+      color: dark ? '#fff' : '#000',
+    },
+    banner: {
+      height: 84,
+      backgroundColor: dark ? '#111' : '#e1e1e1',
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+      paddingBottom: 18,
+    },
+    bannerLogo: {
+      width: 300,
+      height: 22,
+      resizeMode: 'contain',
+    },
+    scrollContent: {
+      paddingBottom: 24,
+    },
+    titleRow: {
+      paddingHorizontal: 16,
+      paddingTop: 22,
+      paddingBottom: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    titleText: {
+      fontSize: 26,
+      fontWeight: '700',
+      color: dark ? '#fff' : '#000',
+      textAlign: 'center',
+    },
+    section: {
+      paddingHorizontal: 16,
+      paddingBottom: 16,
+    },
+    sectionTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: dark ? '#fff' : '#111',
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
+      marginBottom: 12,
+    },
+    statsGrid: {
+      gap: 12,
+    },
+    card: {
+      padding: 16,
+      borderRadius: 16,
+      backgroundColor: dark ? '#1E1E1E' : '#F7F7F7',
+      borderWidth: 1,
+      borderColor: dark ? '#333' : '#DDD',
+    },
+    statLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: dark ? '#CCC' : '#666',
+      marginBottom: 4,
+    },
+    statValue: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: dark ? '#fff' : '#111',
+    },
+    chartCard: {
+      padding: 16,
+      borderRadius: 16,
+      backgroundColor: dark ? '#1E1E1E' : '#F7F7F7',
+      borderWidth: 1,
+      borderColor: dark ? '#333' : '#DDD',
+      alignItems: 'center',
+    },
+    chartLabel: {
+      fontSize: 16,
+      fontWeight: '600',
+      color: dark ? '#fff' : '#111',
+    },
+    chartValue: {
+      fontSize: 28,
+      fontWeight: '700',
+      color: dark ? '#fff' : '#111',
+      marginTop: 4,
+    },
+    chartSubText: {
+      fontSize: 13,
+      color: dark ? '#CCC' : '#666',
+      marginTop: 4,
+      marginBottom: 12,
+    },
+    chart: {
+      marginTop: 8,
+      borderRadius: 12,
+    },
+  });
+}
