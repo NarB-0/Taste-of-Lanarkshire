@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor, act } from '@testing-library/react-native';
+import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
 import TabTwoScreen from '@/app/(business)/business_home';
 
 import getCurrentBusiness from '@/helpers/business-home-helper'
@@ -14,7 +14,7 @@ jest.mock('@/config/firebase', () => ({
 
 jest.mock('@/helpers/business-home-helper', () => () => new Promise ((resolve,reject) => {
     resolve({
-        promotion: "20% off on Tuesdays!",
+        promotion: "",
         promotionExists: false,
         promotionEndDate: new Date(),
     })
@@ -27,7 +27,7 @@ describe('BusinessHome', () => {
     });
     
     it('Renders page correctly', async () => {
-        const { getByText } = render(<TabTwoScreen />);
+        const { getByText, queryByText } = render(<TabTwoScreen />);
         await waitFor(() => {
             expect(getByText('Home')).toBeTruthy();
             expect(getByText('Preview & Edit Details')).toBeTruthy();
@@ -36,6 +36,37 @@ describe('BusinessHome', () => {
             expect(getByText('No')).toBeTruthy();
             expect(getByText('Apply')).toBeTruthy();
             expect(getByText('Reset')).toBeTruthy();
+            
+            expect(queryByText('End Date')).toBeNull();
+        });
+    });
+       
+    it('Displays promotion toggle correctly', async () => {
+        const { getByText, getByTestId, queryByText } = render(<TabTwoScreen />);
+        
+        await waitFor(() => {
+            expect(queryByText('End Date')).toBeNull();
+        });
+        // Toggle promotion on
+        fireEvent.press(getByTestId('promotion-toggle'));
+        await waitFor(() => {
+            expect(getByText('End Date')).toBeTruthy();
+        });
+        // Toggle promotion off
+        fireEvent.press(getByTestId('promotion-toggle'));
+        await waitFor(() => {
+            expect(queryByText('End Date')).toBeNull();
+        });
+    });
+    
+    it('Displays editable business card correctly', async () => {
+        const { getByText, getByTestId } = render(<TabTwoScreen />);
+        
+        fireEvent.press(getByTestId('preview-button'));
+        await waitFor(() => {
+            expect(getByText('Name & Type')).toBeTruthy();
+            expect(getByText('Cuisines')).toBeTruthy();
+            expect(getByText('Opening Hours')).toBeTruthy();
         });
     });
 });
