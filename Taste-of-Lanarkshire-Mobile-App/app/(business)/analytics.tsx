@@ -34,6 +34,17 @@ export default function AnalyticsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const rawViews = chartData.map((item) => item.views);
+  const rawMax = Math.max(...rawViews, 0);
+
+  // round max up to a clean number
+  const niceMax =
+    rawMax <= 10
+      ? 10
+      : rawMax <= 50
+        ? Math.ceil(rawMax / 5) * 5
+        : Math.ceil(rawMax / 10) * 10;
+
   useEffect(() => {
     loadAnalytics();
   }, []);
@@ -144,12 +155,23 @@ export default function AnalyticsScreen() {
               labels: chartData.map((item) => item.label),
               datasets: [
                 {
-                  data: chartData.map((item) => item.views),
+                  data: rawViews,
+                  color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
+                  strokeWidth: 2,
+                },
+                {
+                  // invisible guide dataset to force a cleaner Y-axis max
+                  data: Array(rawViews.length).fill(niceMax),
+                  color: () => 'rgba(0,0,0,0)',
+                  strokeWidth: 0,
                 },
               ],
             }}
             width={Dimensions.get('window').width - 64}
             height={220}
+            fromZero
+            segments={5}
+            formatYLabel={(value) => `${Math.round(Number(value))}`}
             chartConfig={{
               backgroundColor: isDark ? '#1f2937' : '#ffffff',
               backgroundGradientFrom: isDark ? '#1f2937' : '#ffffff',

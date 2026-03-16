@@ -53,10 +53,12 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
 
     if (!auth.currentUser) throw new Error('User must be logged in');
 
+    console.log('CURRENT USER UID:', auth.currentUser.uid);
   // Check if business doc already exists
   const businessQuery = await getDocs(
     query(collection(db, 'businesses'), where('ownerId', '==', auth.currentUser.uid))
   );
+  console.log('EXISTING BUSINESS COUNT:', businessQuery.size);
 
   let businessDocRef;
   let businessId;
@@ -66,6 +68,7 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     const businessData = {
     name: businessInfo.businessName || '',
     type: businessInfo.category || '',
+    schemaVersion: 2,
     status: 'pending',
 
     location: {
@@ -111,11 +114,13 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     updatedAt: serverTimestamp(),
   };
   const docRef = await addDoc(collection(db, 'businesses'), businessData);
+  console.log('CREATED BUSINESS DOC ID:', docRef.id);
   businessDocRef = docRef;
   businessId = docRef.id;
 
   }else{    // (Will always use this) Existing business - merge new setup info
     const businessDoc = businessQuery.docs[0];
+    console.log('UPDATING EXISTING BUSINESS DOC ID:', businessDoc.id);
     businessDocRef = businessDoc.ref;
     businessId = businessDoc.id;
 
