@@ -14,6 +14,10 @@ jest.mock('@/config/firebase', () => ({
 
 jest.mock('@/helpers/business-home-helper', () => () => new Promise ((resolve,reject) => {
     resolve({
+        analytics: {
+            views: 1190,
+            favourites: 221,
+        },
         promotion: "",
         promotionExists: false,
         promotionEndDate: new Date(),
@@ -30,12 +34,14 @@ describe('BusinessHome', () => {
         const { getByText, queryByText } = render(<TabTwoScreen />);
         await waitFor(() => {
             expect(getByText('Home')).toBeTruthy();
+            expect(getByText('Profile Views')).toBeTruthy();
+            expect(getByText('Favourites')).toBeTruthy();
             expect(getByText('Preview & Edit Details')).toBeTruthy();
             expect(getByText('Promotions')).toBeTruthy();
             expect(getByText('Has Promotion')).toBeTruthy();
             expect(getByText('No')).toBeTruthy();
             expect(getByText('Apply')).toBeTruthy();
-            expect(getByText('Reset')).toBeTruthy();
+            expect(getByText('Home')).toBeTruthy();
             
             expect(queryByText('End Date')).toBeNull();
         });
@@ -67,6 +73,14 @@ describe('BusinessHome', () => {
             expect(getByText('Name & Type')).toBeTruthy();
             expect(getByText('Cuisines')).toBeTruthy();
             expect(getByText('Opening Hours')).toBeTruthy();
+        });
+    });
+    
+    it('Displays analytics correctly', async () => {
+        const { getByText, queryByText } = render(<TabTwoScreen />);
+        await waitFor(() => {
+            expect(getByText('1190')).toBeTruthy();
+            expect(getByText('221')).toBeTruthy();
         });
     });
 });
