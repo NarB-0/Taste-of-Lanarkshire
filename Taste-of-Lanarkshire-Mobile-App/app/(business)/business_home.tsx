@@ -6,6 +6,7 @@ import React, {
 import { useRouter } from 'expo-router';
 
 import {
+  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -134,22 +135,24 @@ export default function TabTwoScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
           <Text style={styles.title}>Home</Text>
-          <View flexDirection='row' justifyContent='space-between' height='15%' width='100%'>
-            <View style={styles.card} width='47%' height='100%'>
-              <Text style={styles.sectionTitle}>Analytic 1</Text>
-              <Text style={[styles.text, {fontSize: 30}]}>600</Text>
+          <Text style={[styles.text, customStyles.subtitle]}>Analytics</Text>
+          <View flexDirection='row' width='100%' gap='12'>
+            <View style={[styles.card, {flexGrow: 1}]} height='100%'>
+              <Text style={[styles.sectionTitle, {fontSize: 14}]}>Profile Views</Text>
+              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics.views}</Text>
             </View>
-            <View style={styles.card} width='47%' height='100%'>
-              <Text style={styles.sectionTitle}>Analytic 2</Text>
-              <Text style={[styles.text, {fontSize: 30}]}>150</Text>
+            <View style={[styles.card, {flexGrow: 1}]} height='100%'>
+              <Text style={[styles.sectionTitle, {fontSize: 14}]}>Favourites</Text>
+              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics.favourites}</Text>
             </View>
           </View>
+          <Text style={[styles.text, customStyles.subtitle]}>Business Details</Text>
           <TouchableOpacity testID="preview-button" style={[styles.button, { width: '100%' }]} onPress={() => { toggleEditDetails() }}>
             <Text style={styles.buttonText}>Preview & Edit Details</Text>
           </TouchableOpacity>
           <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
+          <Text style={[styles.text, customStyles.subtitle]}>Promotions</Text>
           <View style={styles.card} marginTop='10' width='100%'>
-            <Text style={[styles.title, {fontSize: 24}]}>Promotions</Text>
             <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
               <Text style={styles.sectionTitle}>Has Promotion</Text>
               <Controller
@@ -226,3 +229,7 @@ export default function TabTwoScreen() {
     </KeyboardAvoidingView>
   );
 }
+
+const customStyles = StyleSheet.create({
+  subtitle: {fontSize: 18, fontWeight: 'bold', alignSelf: 'left', marginBottom: 12, marginTop: 32}
+});
