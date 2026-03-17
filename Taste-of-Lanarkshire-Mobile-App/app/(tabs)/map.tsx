@@ -31,6 +31,7 @@ import {
 } from '@/contexts/RestaurantFiltersContext';
 import { trackBusinessView } from '@/services/analyticsService';
 
+
 type Coordinates = {
   lat: number;
   lng: number;
@@ -42,14 +43,14 @@ type Business = {
   type?: string;
   featured?: boolean;
   avgRating?: number;
-   image?: string;
+  image?: string;
   location?: {
     town?: string;
     address?: string;
     coordinates?: Coordinates;
   };
   businessInfo?: {
-    cuisine?: string[];
+    cuisine?: string[] | string;
     priceRange?: string;
     description?: string;
   };
@@ -276,8 +277,8 @@ export default function MapScreen() {
       filtered = filtered.filter(
         (b) =>
           b.name.toLowerCase().includes(queryLower) ||
-          b.location?.town?.toLowerCase().includes(queryLower) ||
-          b.businessInfo?.cuisine?.some((c) => c.toLowerCase().includes(queryLower)),
+          (b.location?.town?.toLowerCase() ?? '').includes(queryLower) ||
+          (b.businessInfo?.cuisine ?? []).some((c) => c.toLowerCase().includes(queryLower)),
       );
     }
 
@@ -477,24 +478,12 @@ export default function MapScreen() {
 
     const coordsList = filteredBusinesses
       .map((business) => business.location?.coordinates)
-<<<<<<< HEAD
       .filter(
         (coords): coords is Coordinates =>
           coords !== undefined &&
           typeof coords.lat === 'number' &&
           typeof coords.lng === 'number',
       );
-=======
-      .filter((coords): coords is Coordinates =>
-        coords !== undefined &&
-        typeof coords.lat === 'number' &&
-        typeof coords.lng === 'number'
-      )
-      .map((coords) => ({
-        latitude: coords.lat,
-        longitude: coords.lng,
-      }));
->>>>>>> 2b1dc31 (feat: reintroduce business view tracking in map screen interactions)
 
     if (coordsList.length === 0) return;
 
@@ -684,107 +673,46 @@ export default function MapScreen() {
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={themeStyles.container}>
-<<<<<<< HEAD
-      <MapView
-        ref={mapRef}
-        style={styles.map}
-        initialRegion={INITIAL_REGION}
-        onRegionChangeComplete={(region) => setMapRegion(region)}
-        onPress={handleMapPress}
-      >
-        
-        {/* User Location Marker (Blue Dot like Google Maps) */}
-        {userLocation && (
-          <Marker
-            coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }}
-            identifier="user-location"
-            anchor={{ x: 0.5, y: 0.5 }}
-          >
-            <View style={styles.userLocationDot}>
-              <View style={styles.userLocationPulse} />
-            </View>
-          </Marker>
-        )}
+        <MapView
+          ref={mapRef}
+          style={styles.map}
+          initialRegion={INITIAL_REGION}
+          onRegionChangeComplete={(region) => setMapRegion(region)}
+          onPress={handleMapPress}
+        >
 
-        {clusters.map((cluster, index) => {
-          const { latitude, longitude, businesses: clusterBusinesses } = cluster;
-          if (clusterBusinesses.length === 0) return null;
-
-          // Render a single marker for individual businesses
-          if (clusterBusinesses.length === 1) {
-            const business = clusterBusinesses[0];
-            const coords = business.location?.coordinates;
-            if (!coords) return null;
-
-            const markerColor = colorScheme === 'dark' ? '#888' : '#666';
-
-            return (
-              <Marker
-                key={business.id}
-                coordinate={{ latitude, longitude }}
-                onPress={() => handleMarkerPress(business)}
-                anchor={{ x: 0.5, y: 1 }}
-              >
-                <View style={styles.customMarkerContainer}>
-                  <View
-                    style={[
-                      styles.customMarkerCircle,
-                      { borderColor: markerColor },
-                    ]}
-                  >
-                    {typeof business.image === 'string' && business.image.length > 0 ? (
-                      <Image
-                        source={{ uri: business.image as string }}
-                        style={styles.customMarkerImage}
-                      />
-                    ) : (
-                      <View
-                        style={[
-                          styles.customMarkerPlaceholder,
-                          { backgroundColor: markerColor },
-                        ]}
-                      />
-                    )}
-                  </View>
-                  <View
-                    style={[
-                      styles.customMarkerTriangle,
-                      { borderTopColor: markerColor },
-                    ]}
-                  />
-                </View>
-              </Marker>
-            );
-          }
-
-          // Render a clustered pin using the same icon design.
-          // When tapped, zoom in towards the cluster instead of opening details.
-          return (
+          {/* User Location Marker (Blue Dot like Google Maps) */}
+          {userLocation && (
             <Marker
-              key={`cluster-${index}`}
-              coordinate={{ latitude, longitude }}
-              anchor={{ x: 0.5, y: 1 }}
-              onPress={() => {
-                // Zoom in towards the cluster when tapped
-                if (mapRef.current) {
-                  mapRef.current.animateToRegion(
-                    {
-                      ...mapRegion,
-                      latitude,
-                      longitude,
-                      latitudeDelta: mapRegion.latitudeDelta / 2,
-                      longitudeDelta: mapRegion.longitudeDelta / 2,
-                    },
-                    300,
-                  );
-                }
-              }}
+              coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }}
+              identifier="user-location"
+              anchor={{ x: 0.5, y: 0.5 }}
             >
-              {(() => {
-                const business = clusterBusinesses[0];
-                const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+              <View style={styles.userLocationDot}>
+                <View style={styles.userLocationPulse} />
+              </View>
+            </Marker>
+          )}
 
-                return (
+          {clusters.map((cluster, index) => {
+            const { latitude, longitude, businesses: clusterBusinesses } = cluster;
+            if (clusterBusinesses.length === 0) return null;
+
+            // Render a single marker for individual businesses
+            if (clusterBusinesses.length === 1) {
+              const business = clusterBusinesses[0];
+              const coords = business.location?.coordinates;
+              if (!coords) return null;
+
+              const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+
+              return (
+                <Marker
+                  key={business.id}
+                  coordinate={{ latitude, longitude }}
+                  onPress={() => handleMarkerPress(business)}
+                  anchor={{ x: 0.5, y: 1 }}
+                >
                   <View style={styles.customMarkerContainer}>
                     <View
                       style={[
@@ -813,92 +741,69 @@ export default function MapScreen() {
                       ]}
                     />
                   </View>
-                );
-              })()}
-            </Marker>
-          );
-        })}
-      </MapView>
+                </Marker>
+              );
+            }
 
-      {/* Floating Search Bar - tap outside to dismiss keyboard */}
-      <View style={styles.searchContainer} pointerEvents="box-none">
-        <View style={styles.searchInputWrapper}>
-          <TextInput
-            style={[styles.searchInput, { 
-              color: themeStyles.text.color, 
-              backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF',
-              paddingRight: queryText ? 40 : 12,
-            }]}
-            placeholder="Search restaurants..."
-            placeholderTextColor={colorScheme === 'dark' ? '#888' : '#999'}
-            value={queryText}
-            onChangeText={setQueryText}
-            returnKeyType="search"
-            blurOnSubmit={true}
-            onSubmitEditing={() => Keyboard.dismiss()}
-          />
-          {queryText.length > 0 && (
-            <TouchableOpacity
-              style={styles.clearButton}
-              onPress={() => {
-                setQueryText('');
-                Keyboard.dismiss();
-              }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Ionicons 
-                name="close-circle" 
-                size={20} 
-                color={colorScheme === 'dark' ? '#888' : '#999'} 
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-        <TouchableOpacity
-          style={[styles.filterButton, { backgroundColor: themeStyles.button.backgroundColor }]}
-          onPress={() => {
-            Keyboard.dismiss();
-            handleOpenFilters();
-          }}
-=======
-        <MapView
-          ref={mapRef}
-          style={styles.map}
-          initialRegion={INITIAL_REGION}
-          onPress={handleMapPress}
->>>>>>> 2b1dc31 (feat: reintroduce business view tracking in map screen interactions)
-        >
-
-          {/* User Location Marker (Blue Dot like Google Maps) */}
-          {userLocation && (
-            <Marker
-              coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }}
-              identifier="user-location"
-              anchor={{ x: 0.5, y: 0.5 }}
-            >
-              <View style={styles.userLocationDot}>
-                <View style={styles.userLocationPulse} />
-              </View>
-            </Marker>
-          )}
-
-          {filteredBusinesses.map((business) => {
-            const coords = business.location?.coordinates;
-            if (!coords) return null;
-
-            // Use theme color for non-featured markers
-            // For non-featured, use a neutral color that works with the theme
-            const markerColor = business.featured
-              ? '#E67E22'
-              : (colorScheme === 'dark' ? '#888' : '#666');
-
+            // Render a clustered pin using the same icon design.
+            // When tapped, zoom in towards the cluster instead of opening details.
             return (
               <Marker
-                key={business.id}
-                coordinate={{ latitude: coords.lat, longitude: coords.lng }}
-                pinColor={markerColor}
-                onPress={() => handleMarkerPress(business)}
-              />
+                key={`cluster-${index}`}
+                coordinate={{ latitude, longitude }}
+                anchor={{ x: 0.5, y: 1 }}
+                onPress={() => {
+                  // Zoom in towards the cluster when tapped
+                  if (mapRef.current) {
+                    mapRef.current.animateToRegion(
+                      {
+                        ...mapRegion,
+                        latitude,
+                        longitude,
+                        latitudeDelta: mapRegion.latitudeDelta / 2,
+                        longitudeDelta: mapRegion.longitudeDelta / 2,
+                      },
+                      300,
+                    );
+                  }
+                }}
+              >
+                {(() => {
+                  const business = clusterBusinesses[0];
+                  const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+
+                  return (
+                    <View style={styles.customMarkerContainer}>
+                      <View
+                        style={[
+                          styles.customMarkerCircle,
+                          { borderColor: markerColor },
+                        ]}
+                      >
+                        {typeof business.image === 'string' && business.image.length > 0 ? (
+                          <Image
+                            source={{ uri: business.image as string }}
+                            style={styles.customMarkerImage}
+                          />
+                        ) : (
+                          <View
+                            style={[
+                              styles.customMarkerPlaceholder,
+                              { backgroundColor: markerColor },
+                            ]}
+                          />
+                        )}
+                      </View>
+                      <View
+                        style={[
+                          styles.customMarkerTriangle,
+                          { borderTopColor: markerColor },
+                        ]}
+                      />
+                    </View>
+                  );
+                })()}
+              </Marker>
             );
           })}
         </MapView>

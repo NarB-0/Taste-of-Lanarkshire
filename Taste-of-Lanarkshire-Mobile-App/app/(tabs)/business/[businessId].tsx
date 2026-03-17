@@ -22,7 +22,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { auth, db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
 import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
-import { trackBusinessView } from '@/services/analyticsService';
 
 import {
   incrementBusinessFavourite,
@@ -101,7 +100,6 @@ export default function BusinessDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const hasTrackedView = useRef(false);
 
   const handleBack = () => {
     // If returnTo parameter is provided, navigate there (use replace to avoid adding to stack)
@@ -187,13 +185,7 @@ export default function BusinessDetailScreen() {
     };
   }, [resolvedBusinessId]);
 
-  useEffect(() => {
-    if (!resolvedBusinessId || hasTrackedView.current) return;
-    hasTrackedView.current = true;
-    trackBusinessView(resolvedBusinessId).catch((err: unknown) => {
-      console.error('Failed to track business view:', err);
-    });
-  }, [resolvedBusinessId]);
+
 
   const cuisines = business?.businessInfo?.cuisine ?? [];
   const description = business?.businessInfo?.description ?? 'Description coming soon.';
