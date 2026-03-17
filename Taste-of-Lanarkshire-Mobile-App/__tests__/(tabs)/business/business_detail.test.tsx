@@ -123,14 +123,13 @@ describe('BusinessDetailScreen', () => {
       });
   });
 
-  it('renders business details and rating chip', async () => {
+  it('renders business details without showing rating info', async () => {
     const { getByText } = render(<BusinessDetailScreen />);
 
     await waitFor(() => {
       expect(getByText('Station Kitchen')).toBeTruthy();
     });
 
-    expect(getByText('4.5 (18)')).toBeTruthy();
     expect(getByText('89 Victoria Street')).toBeTruthy();
     expect(getByText('East Kilbride, G74 3XX')).toBeTruthy();
     expect(getByText('Navigate In Maps')).toBeTruthy();
@@ -305,9 +304,17 @@ describe('BusinessDetailScreen', () => {
     });
   });
 
-  // RATING
+  // RATING REMOVED
 
-  it('does not show rating chip when avgRating is missing', async () => {
+  it('does not show rating text even when rating data exists', async () => {
+    const { getByText, queryByText } = render(<BusinessDetailScreen />);
+
+    await waitFor(() => expect(getByText('Station Kitchen')).toBeTruthy());
+
+    expect(queryByText('4.5 (18)')).toBeNull();
+  });
+
+  it('does not show rating text when avgRating is missing', async () => {
     mockGetDoc.mockReset();
     mockGetDoc
       .mockResolvedValueOnce({

@@ -83,7 +83,7 @@ export default function TabTwoScreen() {
             lng: location.coords.longitude,
           });
         }
-      } catch (err) {
+      } catch {
         console.log('Location permission denied or unavailable');
       }
     })();
@@ -288,7 +288,6 @@ export default function TabTwoScreen() {
     const reset: RestaurantFilters = {
       priceRange: [],
       maxDistanceMiles: 0,
-      minRating: 0,
       openToday: false,
       area: '',
       businessTypes: [],
@@ -368,143 +367,8 @@ export default function TabTwoScreen() {
                       </TouchableOpacity>
                     </View>
                   </View>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Cuisine Type</Text>
-                    <View style={localStyles.tagsWrap}>
-                      {availableCuisines.length === 0 && (
-                        <Text style={localStyles.filterValue}>No cuisines available</Text>
-                      )}
-                      {availableCuisines.map((c) => {
-                        const selected = draftTags.includes(c);
-                        return (
-                          <TouchableOpacity
-                            key={c}
-                            testID={`cuisine-chip-${c}`}
-                            style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
-                            onPress={() =>
-                              setDraftTags((prev) =>
-                                prev.includes(c)
-                                  ? prev.filter((t) => t !== c)
-                                  : [...prev, c]
-                              )
-                            }
-                          >
-                            <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
-                              {c}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Price & quality */}
-            <View style={localStyles.accordionBlock}>
-              <TouchableOpacity
-                style={localStyles.accordionHeader}
-                onPress={() => toggleSection('price')}
-                activeOpacity={0.7}
-              >
-                <Text style={localStyles.accordionTitle}>Price & quality</Text>
-                <Ionicons
-                  name={expandedSections.price ? 'chevron-down' : 'chevron-forward'}
-                  size={20}
-                  color={scheme === 'dark' ? '#ccc' : '#666'}
-                />
-              </TouchableOpacity>
-              {expandedSections.price && (
-                <View style={localStyles.accordionContent}>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Cost</Text>
-                    <View style={localStyles.priceRangeContainer}>
-                      {(['£', '££', '£££'] as const).map((price) => {
-                        const isSelected = draftFilters.priceRange.includes(price);
-                        return (
-                          <TouchableOpacity
-                            key={price}
-                            testID={`price-range-${price}`}
-                            style={[
-                              localStyles.priceButton,
-                              isSelected && localStyles.priceButtonSelected,
-                            ]}
-                            onPress={() =>
-                              setDraftFilters((prev) => ({
-                                ...prev,
-                                priceRange: isSelected
-                                  ? prev.priceRange.filter((value) => value !== price)
-                                  : [...prev.priceRange, price],
-                              }))
-                            }
-                          >
-                            <Text style={[
-                              localStyles.priceButtonText,
-                              isSelected && localStyles.priceButtonTextSelected,
-                            ]}>
-                              {price}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Availability */}
-            <View style={localStyles.accordionBlock}>
-              <TouchableOpacity
-                style={localStyles.accordionHeader}
-                onPress={() => toggleSection('availability')}
-                activeOpacity={0.7}
-              >
-                <Text style={localStyles.accordionTitle}>Availability</Text>
-                <Ionicons
-                  name={expandedSections.availability ? 'chevron-down' : 'chevron-forward'}
-                  size={20}
-                  color={scheme === 'dark' ? '#ccc' : '#666'}
-                />
-              </TouchableOpacity>
-              {expandedSections.availability && (
-                <View style={localStyles.accordionContent}>
-                  <View style={localStyles.filterSection}>
-                    <TouchableOpacity
-                      testID="filters-open-today"
-                      style={localStyles.checkboxRow}
-                      onPress={() =>
-                        setDraftFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
-                      }
-                    >
-                      <Ionicons
-                        name={draftFilters.openToday ? 'checkbox' : 'square-outline'}
-                        size={20}
-                        color={scheme === 'dark' ? '#fff' : '#111'}
-                      />
-                      <Text style={localStyles.checkboxLabel}>Open today</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <View style={localStyles.filterSection}>
-                    <TouchableOpacity
-                      testID="filters-has-promo"
-                      style={localStyles.checkboxRow}
-                      onPress={() =>
-                        setDraftFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
-                      }
-                    >
-                      <Ionicons
-                        name={draftFilters.hasPromo ? 'checkbox' : 'square-outline'}
-                        size={20}
-                        color={scheme === 'dark' ? '#fff' : '#111'}
-                      />
-                      <Text style={localStyles.checkboxLabel}>Has active promotion</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-            </View>
+                );
+              })}
             </ScrollView>
           </View>
         )}
@@ -734,27 +598,6 @@ export default function TabTwoScreen() {
                             })}
                           </View>
                         </View>
-                        <View style={localStyles.filterSection}>
-                          <Text style={localStyles.filterLabel}>Minimum rating</Text>
-                          <Text style={localStyles.filterValue}>
-                            {draftFilters.minRating > 0
-                              ? `At least ${draftFilters.minRating.toFixed(1)} ★`
-                              : 'Any rating'}
-                          </Text>
-                          <Slider
-                            testID="min-rating-slider"
-                            minimumValue={0}
-                            maximumValue={5}
-                            step={0.5}
-                            value={draftFilters.minRating}
-                            onValueChange={(value) =>
-                              setDraftFilters((prev) => ({ ...prev, minRating: value }))
-                            }
-                            minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                            maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
-                            thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                          />
-                        </View>
                       </View>
                     )}
                   </View>
@@ -804,7 +647,7 @@ export default function TabTwoScreen() {
                               size={20}
                               color={scheme === 'dark' ? '#fff' : '#111'}
                             />
-                            <Text style={localStyles.checkboxLabel}>Has promo</Text>
+                            <Text style={localStyles.checkboxLabel}>Has active promotion</Text>
                           </TouchableOpacity>
                         </View>
                       </View>

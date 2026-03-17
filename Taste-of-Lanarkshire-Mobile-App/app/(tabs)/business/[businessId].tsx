@@ -35,8 +35,6 @@ type BusinessDoc = {
   promotion?: string;
   promotionExists?: boolean;
   promotionEndDate?: any;
-  avgRating?: number;
-  reviewCount?: number;
   location?: {
     address?: string;
     town?: string;
@@ -446,110 +444,22 @@ export default function BusinessDetailScreen() {
             </Text>
             <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
           </TouchableOpacity>
-          <Text
-            style={[
-              detailStyles.title,
-              detailStyles.titleCentered,
-              { color: themeStyles.text.color },
-            ]}
-            numberOfLines={1}
-          >
-            {business?.name}
-          </Text>
-          <TouchableOpacity
-            style={detailStyles.favouriteButton}
-            onPress={handleToggleFavourite}
-            testID="favourite-toggle"
-            accessibilityLabel="Toggle favourite"
-          >
-            <Ionicons
-              name={isFavourite ? 'heart' : 'heart-outline'}
-              size={26}
-              color={themeStyles.text.color}
-            />
-          </TouchableOpacity>
-        </View>
-
-        {loading && (
-          <View style={detailStyles.centered}>
-            <ActivityIndicator size="large" color={themeStyles.text.color} />
-            <Text style={[detailStyles.statusText, { color: themeStyles.text.color }]}>
-              Loading restaurant…
-            </Text>
-          </View>
-        )}
-
-        {!loading && error && (
-          <View style={detailStyles.centered}>
-            <Text style={[detailStyles.errorText, { color: '#FF6B6B' }]}>{error}</Text>
-          </View>
-        )}
-
-        {!loading && !error && business && (
-          <>
-
-            {coverImage ? (
-              <TouchableOpacity activeOpacity={0.9} onPress={handleOpenImage}>
-                <Image source={{ uri: coverImage }} style={detailStyles.coverImage} />
-              </TouchableOpacity>
-            ) : (
-              <View style={detailStyles.coverPlaceholder}>
-                <Text style={detailStyles.coverPlaceholderText}>Cover image unavailable</Text>
-              </View>
-            )}
-
-            {tagItems.length > 0 && (
-              <View style={detailStyles.tagsRow}>
-                {tagItems.slice(0, 6).map((tag, index) => (
-                  <View key={`${tag}-${index}`} style={detailStyles.tagChip}>
-                    <Text style={detailStyles.tagText}>{tag}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <Text style={[detailStyles.descriptionText, { color: themeStyles.subtitle.color }]}>
-              {description}
-            </Text>
-
-            <TouchableOpacity
-              style={[
-                detailStyles.openingRow,
-                { backgroundColor: (themeStyles.input as any)?.backgroundColor ?? '#F3F4F6' },
-              ]}
-              onPress={() => setShowHours(true)}
-            >
-              <Text style={[detailStyles.openingLabel, { color: themeStyles.text.color }]}>
-                {todaySummary}
-              </Text>
-              <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
-            </TouchableOpacity>
 
             <View style={detailStyles.sectionHeaderRow}>
               <Text style={[detailStyles.sectionHeader, { color: themeStyles.text.color }]}>Location</Text>
             </View>
 
-            <View style={detailStyles.ratingAddressRow}>
-              <View style={detailStyles.addressRow}>
-                <Ionicons name="location" size={18} color={themeStyles.subtitle.color} />
-                <View style={detailStyles.addressTextGroup}>
-                  <Text style={[detailStyles.addressText, { color: themeStyles.text.color }]}>
-                    {business.location?.address ?? 'Address coming soon'}
-                  </Text>
-                  <Text style={[detailStyles.addressText, { color: themeStyles.subtitle.color }]}>
-                    {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
-                      'Lanarkshire'}
-                  </Text>
-                </View>
+            <View style={detailStyles.addressRow}>
+              <Ionicons name="location" size={18} color={themeStyles.subtitle.color} />
+              <View style={detailStyles.addressTextGroup}>
+                <Text style={[detailStyles.addressText, { color: themeStyles.text.color }]}>
+                  {business.location?.address ?? 'Address coming soon'}
+                </Text>
+                <Text style={[detailStyles.addressText, { color: themeStyles.subtitle.color }]}>
+                  {[business.location?.town, business.location?.postcode].filter(Boolean).join(', ') ||
+                    'Lanarkshire'}
+                </Text>
               </View>
-              {business?.avgRating ? (
-                <View style={detailStyles.ratingChip}>
-                  <Ionicons name="star" size={14} color="#F59E0B" />
-                  <Text style={detailStyles.ratingText}>
-                    {business.avgRating.toFixed(1)}{business.reviewCount ? ` (${business.reviewCount})` : ''}
-                  </Text>
-                </View>
-              ) : null}
             </View>
 
             <TouchableOpacity style={detailStyles.mapCard} activeOpacity={0.9} onPress={handleOpenMapView}>
@@ -789,21 +699,6 @@ const detailStyles = StyleSheet.create({
     padding: 6,
     borderRadius: 12,
   },
-  ratingChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  ratingText: {
-    color: '#111827',
-    fontWeight: '600',
-  },
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -887,12 +782,6 @@ const detailStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
-  },
-  ratingAddressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
   },
   addressTextGroup: {
     flex: 1,
