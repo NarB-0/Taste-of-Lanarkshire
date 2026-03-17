@@ -27,6 +27,9 @@ type BusinessDoc = {
   name: string;
   type?: string;
   featured?: boolean;
+  promotion?: string;
+  promotionExists?: boolean;
+  promotionEndDate?: any;
   avgRating?: number;
   reviewCount?: number;
   location?: {
@@ -183,6 +186,22 @@ export default function BusinessDetailScreen() {
   const coverImage = business?.media?.photos?.[0] ?? null;
   const coords = business?.location?.coordinates;
   const hasCoords = typeof coords?.lat === 'number' && typeof coords?.lng === 'number';
+
+  const promotionText = typeof business?.promotion === 'string' ? business.promotion.trim() : '';
+  const rawPromotionEndDate = business?.promotionEndDate;
+  let promotionExpiryMs: number | null = null;
+  if (rawPromotionEndDate instanceof Date) {
+    promotionExpiryMs = rawPromotionEndDate.getTime();
+  } else if (typeof rawPromotionEndDate?.toDate === 'function') {
+    promotionExpiryMs = rawPromotionEndDate.toDate().getTime();
+  } else if (typeof rawPromotionEndDate === 'string' || typeof rawPromotionEndDate === 'number') {
+    const parsedDate = new Date(rawPromotionEndDate);
+    promotionExpiryMs = Number.isNaN(parsedDate.getTime()) ? null : parsedDate.getTime();
+  }
+  const isPromotionActive =
+    promotionText.length > 0 &&
+    business?.promotionExists !== false &&
+    (promotionExpiryMs === null || promotionExpiryMs >= Date.now());
 
   const dayIndex = new Date().getDay();
   const today = DAYS[dayIndex];
@@ -396,6 +415,12 @@ export default function BusinessDetailScreen() {
           <Text style={[detailStyles.descriptionText, { color: themeStyles.subtitle.color }]}>
             {description}
           </Text>
+
+          {isPromotionActive && (
+            <Text style={detailStyles.promotionText}>
+              {promotionText}
+            </Text>
+          )}
 
           <TouchableOpacity
             style={[
@@ -745,6 +770,13 @@ const detailStyles = StyleSheet.create({
     fontSize: 15,
     color: '#4B5563',
     lineHeight: 22,
+  },
+  promotionText: {
+    fontSize: 15,
+    fontStyle: 'italic',
+    color: '#0A84FF',
+    textAlign: 'center',
+    marginVertical: 4,
   },
   openingRow: {
     flexDirection: 'row',
