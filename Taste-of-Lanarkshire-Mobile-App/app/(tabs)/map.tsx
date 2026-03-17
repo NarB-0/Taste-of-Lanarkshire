@@ -273,14 +273,16 @@ export default function MapScreen() {
 
     // Apply search query filter
     if (queryText.trim()) {
-      const queryLower = queryText.toLowerCase();
-      filtered = filtered.filter(
-        (b) =>
-          b.name.toLowerCase().includes(queryLower) ||
-          (b.location?.town?.toLowerCase() ?? '').includes(queryLower) ||
-          (b.businessInfo?.cuisine ?? []).some((c) => c.toLowerCase().includes(queryLower)),
-      );
-    }
+  const queryLower = queryText.toLowerCase();
+  filtered = filtered.filter((b) => {
+    const cuisines = getCuisineArray(b.businessInfo?.cuisine);
+    return (
+      b.name.toLowerCase().includes(queryLower) ||
+      (b.location?.town?.toLowerCase() ?? '').includes(queryLower) ||
+      cuisines.some((c) => c.toLowerCase().includes(queryLower))
+    );
+  });
+}
 
     // Apply area filter (location.town / address)
     if (filters.area.trim()) {
@@ -557,6 +559,9 @@ export default function MapScreen() {
     filters.minRating,
     filters.openToday,
     filters.priceRange,
+    filters.businessTypes,
+    filters.hasPromo,
+    filters.area,
     filteredBusinesses.length,
   ]);
 
