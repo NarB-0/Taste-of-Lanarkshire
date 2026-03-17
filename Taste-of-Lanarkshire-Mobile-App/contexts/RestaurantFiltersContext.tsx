@@ -21,7 +21,7 @@ export type RestaurantFilters = {
   area: string;
   /** Filter by business type (restaurant, cafe, coffee_shop, pub, bar, takeaway). */
   businessTypes: string[];
-  /** When true, show only businesses with an active promo. Currently maps to featured flag; replace with real promo field when added. */
+  /** When true, show only businesses with an active promotion. */
   hasPromo: boolean;
 };
 

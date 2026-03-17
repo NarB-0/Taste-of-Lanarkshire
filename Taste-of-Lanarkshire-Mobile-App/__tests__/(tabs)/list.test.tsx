@@ -462,4 +462,65 @@ describe('List screen', () => {
 
     jest.useRealTimers();
   });
+
+  it('filters by has active promotion', async () => {
+    (getDocs as jest.Mock).mockResolvedValue({
+      docs: [
+        {
+          id: '1',
+          data: () => ({
+            name: 'Active Promo Cafe',
+            type: 'cafe',
+            businessInfo: { cuisine: ['Coffee'], priceRange: '£' },
+            promotion: 'Half price coffee',
+            promotionExists: true,
+            promotionEndDate: new Date('2999-03-20T12:00:00Z'),
+            location: { coordinates: { lat: 0, lng: 0.1 } },
+          }),
+        },
+        {
+          id: '2',
+          data: () => ({
+            name: 'Expired Promo Bistro',
+            type: 'restaurant',
+            businessInfo: { cuisine: ['French'], priceRange: '££' },
+            promotion: 'Old deal',
+            promotionExists: true,
+            promotionEndDate: new Date('2000-03-10T12:00:00Z'),
+            location: { coordinates: { lat: 0, lng: 0.2 } },
+          }),
+        },
+        {
+          id: '3',
+          data: () => ({
+            name: 'No Promo Deli',
+            type: 'cafe',
+            businessInfo: { cuisine: ['Sandwiches'], priceRange: '£' },
+            promotion: 'Not active',
+            promotionExists: false,
+            location: { coordinates: { lat: 0, lng: 0.3 } },
+          }),
+        },
+      ],
+    });
+
+    const { getByText, getByTestId, queryByText } = renderListScreen();
+
+    await waitFor(() => {
+      expect(getByText('Active Promo Cafe')).toBeTruthy();
+      expect(getByText('Expired Promo Bistro')).toBeTruthy();
+      expect(getByText('No Promo Deli')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('filters-button'));
+    expect(getByText('Has active promotion')).toBeTruthy();
+    fireEvent.press(getByTestId('filters-has-promo'));
+    fireEvent.press(getByTestId('filters-apply'));
+
+    await waitFor(() => {
+      expect(getByText('Active Promo Cafe')).toBeTruthy();
+      expect(queryByText('Expired Promo Bistro')).toBeNull();
+      expect(queryByText('No Promo Deli')).toBeNull();
+    });
+  });
 });

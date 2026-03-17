@@ -151,4 +151,19 @@ describe('RestaurantCard', () => {
 		expect(promoNode.props.numberOfLines).toBe(1);
 		expect(promoNode.props.ellipsizeMode).toBe('tail');
 	});
+
+	it('does not render promotion when promotion has expired', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: 'Expired offer',
+			promotionEndDate: new Date('2000-01-01T00:00:00Z'),
+		};
+		const { queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(queryByText('Expired offer')).toBeNull();
+	});
 });

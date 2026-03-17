@@ -40,6 +40,9 @@ type Business = {
   name: string;
   type?: string;
   featured?: boolean;
+  promotion?: string;
+  promotionExists?: boolean;
+  promotionEndDate?: any;
   avgRating?: number;
    image?: string;
   location?: {
@@ -297,9 +300,27 @@ export default function MapScreen() {
       );
     }
 
-    // Apply has promo filter (currently maps to featured)
+    // Apply has active promotion filter
     if (filters.hasPromo) {
-      filtered = filtered.filter((b) => b.featured === true);
+      filtered = filtered.filter((b) => {
+        const promoText = typeof b.promotion === 'string' ? b.promotion.trim() : '';
+        if (!b.promotionExists || promoText.length === 0) return false;
+
+        const rawEndDate = b.promotionEndDate;
+        if (!rawEndDate) return true;
+
+        let endDate: Date | null = null;
+        if (rawEndDate instanceof Date) {
+          endDate = rawEndDate;
+        } else if (typeof rawEndDate?.toDate === 'function') {
+          endDate = rawEndDate.toDate();
+        } else if (typeof rawEndDate === 'string' || typeof rawEndDate === 'number') {
+          const parsed = new Date(rawEndDate);
+          endDate = Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        return endDate ? endDate.getTime() >= Date.now() : true;
+      });
     }
 
     // Apply price range filter (shared with list)
@@ -309,11 +330,6 @@ export default function MapScreen() {
           ? filters.priceRange.includes(b.businessInfo.priceRange as any)
           : false,
       );
-    }
-
-    // Apply rating filter
-    if (filters.minRating > 0) {
-      filtered = filtered.filter((b) => (b.avgRating ?? 0) >= filters.minRating);
     }
 
     // Apply "open today" filter
@@ -552,7 +568,6 @@ export default function MapScreen() {
   }, [
     debouncedSearchQuery,
     filters.maxDistanceMiles,
-    filters.minRating,
     filters.openToday,
     filters.priceRange,
     filteredBusinesses.length,
@@ -1090,26 +1105,6 @@ export default function MapScreen() {
                       })}
                     </View>
                   </View>
-                  <View style={styles.filterSection}>
-                    <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Minimum rating</Text>
-                    <Text style={{ color: themeStyles.subtitle.color, marginBottom: 8 }}>
-                      {draftFilters.minRating > 0
-                        ? `At least ${draftFilters.minRating.toFixed(1)} ★`
-                        : 'Any rating'}
-                    </Text>
-                    <Slider
-                      minimumValue={0}
-                      maximumValue={5}
-                      step={0.5}
-                      value={draftFilters.minRating}
-                      onValueChange={(value: number) =>
-                        setDraftFilters((prev) => ({ ...prev, minRating: value }))
-                      }
-                      minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                      maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
-                      thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                    />
-                  </View>
                 </View>
               )}
             </View>
@@ -1160,7 +1155,7 @@ export default function MapScreen() {
                         color={themeStyles.text.color}
                       />
                       <Text style={[styles.checkboxLabel, { color: themeStyles.text.color }]}>
-                        Has promo
+                        Has active promotion
                       </Text>
                     </TouchableOpacity>
                   </View>

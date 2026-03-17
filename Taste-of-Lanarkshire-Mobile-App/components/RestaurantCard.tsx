@@ -17,6 +17,7 @@ export type Restaurant = {
   location?: any;
   promotion?: string;
   promotionExists?: boolean;
+  promotionEndDate?: any;
   /** Promoted/featured business (used for "Has promo" filter until dedicated promo field exists). */
   featured?: boolean;
 };
@@ -156,7 +157,18 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
     : null;
 
   const promotionText = typeof restaurant.promotion === 'string' ? restaurant.promotion.trim() : '';
-  const showPromotion = promotionText.length > 0 && restaurant.promotionExists !== false;
+  const rawPromotionEndDate = restaurant.promotionEndDate;
+  let promotionExpiryMs: number | null = null;
+  if (rawPromotionEndDate instanceof Date) {
+    promotionExpiryMs = rawPromotionEndDate.getTime();
+  } else if (typeof rawPromotionEndDate?.toDate === 'function') {
+    promotionExpiryMs = rawPromotionEndDate.toDate().getTime();
+  } else if (typeof rawPromotionEndDate === 'string' || typeof rawPromotionEndDate === 'number') {
+    const parsedDate = new Date(rawPromotionEndDate);
+    promotionExpiryMs = Number.isNaN(parsedDate.getTime()) ? null : parsedDate.getTime();
+  }
+  const isPromotionUnexpired = promotionExpiryMs === null || promotionExpiryMs >= Date.now();
+  const showPromotion = promotionText.length > 0 && restaurant.promotionExists !== false && isPromotionUnexpired;
 
   return (
     <TouchableOpacity activeOpacity={0.85} style={styles.wrapper} onPress={onPress} ref={ref}>
