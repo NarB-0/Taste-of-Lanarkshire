@@ -38,6 +38,7 @@ export default function HomeScreen() {
 
   const [featured, setFeatured] = useState<Restaurant[] | null>(null);
   const [loadingFeatured, setLoadingFeatured] = useState(false);
+  const [cuisineTags, setCuisineTags] = useState<string[]>([]);
 
   const displayName = useMemo(() => {
     if (!user) return null;
@@ -64,10 +65,7 @@ export default function HomeScreen() {
     const fetchFeatured = async () => {
       setLoadingFeatured(true);
       try {
-        const q = query(
-          collection(db, 'businesses'),
-          where('status', '==', 'approved'),
-        );
+        const q = query(collection(db, 'businesses'), where('status', '==', 'approved'));
         const snapshot = await getDocs(q);
         const items: Restaurant[] = snapshot.docs
           .map((docSnapshot) => {
@@ -105,6 +103,40 @@ export default function HomeScreen() {
     };
   }, []);
 
+  // Build cuisine tags from all approved businesses (not just featured)
+  useEffect(() => {
+    let mounted = true;
+    const fetchCuisines = async () => {
+      try {
+        const q = query(collection(db, 'businesses'), where('status', '==', 'approved'));
+        const snapshot = await getDocs(q);
+        const set = new Set<string>();
+        snapshot.docs.forEach((docSnapshot) => {
+          const data = docSnapshot.data() as any;
+          const rawCuisine = data.businessInfo?.cuisine ?? data.cuisine;
+          const values = Array.isArray(rawCuisine)
+            ? rawCuisine
+            : (typeof rawCuisine === 'string' ? rawCuisine.split(',') : []);
+          values
+            .map((v: string) => v.trim())
+            .filter(Boolean)
+            .forEach((v: string) => set.add(v));
+        });
+        if (mounted) {
+          setCuisineTags(Array.from(set).sort((a, b) => a.localeCompare(b)));
+        }
+      } catch (err) {
+        console.warn('Failed to fetch cuisines for tags', err);
+        if (mounted) setCuisineTags([]);
+      }
+    };
+
+    fetchCuisines();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const handleSearchSubmit = () => {
     setFilters(() => ({
       priceRange: [],
@@ -124,6 +156,23 @@ export default function HomeScreen() {
   };
 
   const handleQuickActionList = () => {
+    router.push('/(tabs)/list');
+  };
+
+  const handleCuisineTagPress = (tag: string) => {
+    // apply a simple cuisine tag filter and navigate to the list screen
+    setFilters((prev) => ({
+      ...prev,
+      priceRange: [],
+      maxDistanceMiles: 0,
+      minRating: 0,
+      openToday: false,
+      area: '',
+      businessTypes: [],
+      hasPromo: false,
+    }));
+    setTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+    setQueryText('');
     router.push('/(tabs)/list');
   };
 
@@ -190,6 +239,25 @@ export default function HomeScreen() {
           inputWrapStyle={localStyles.searchBarWrap}
           inputStyle={localStyles.searchBarInput}
         />
+
+        {cuisineTags.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={localStyles.cuisineTagsRow}
+          >
+            {cuisineTags.map((tag) => (
+              <TouchableOpacity
+                key={tag}
+                style={localStyles.cuisineTagChip}
+                activeOpacity={0.8}
+                onPress={() => handleCuisineTagPress(tag)}
+              >
+                <Text style={localStyles.cuisineTagText}>{tag}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
 
         <View style={localStyles.sectionHeaderRow}>
           <Text style={localStyles.sectionTitle}>Featured in Lanarkshire</Text>
@@ -328,6 +396,25 @@ function useLocalStyles(scheme: string) {
     },
     searchBarInput: {
       fontSize: 15,
+    },
+    cuisineTagsRow: {
+      paddingTop: 0,
+      paddingBottom: 8,
+      paddingRight: 8,
+    },
+    cuisineTagChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 16,
+      marginRight: 8,
+      borderWidth: 1,
+      borderColor: mutedText,
+      backgroundColor: dark ? '#18181B' : '#F3F4F6',
+    },
+    cuisineTagText: {
+      fontSize: 13,
+      fontWeight: '500',
+      color: baseText,
     },
     quickActionsRow: {
       flexDirection: 'row',
