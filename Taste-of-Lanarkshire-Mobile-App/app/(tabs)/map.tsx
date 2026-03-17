@@ -76,6 +76,16 @@ export function calculateDistance(
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c; // Distance in km
 }
+function getCuisineArray(cuisine?: string[] | string): string[] {
+  if (Array.isArray(cuisine)) return cuisine;
+  if (typeof cuisine === 'string') {
+    return cuisine
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
 
 const INITIAL_REGION: Region = {
   latitude: 55.652,
@@ -273,16 +283,17 @@ export default function MapScreen() {
 
     // Apply search query filter
     if (queryText.trim()) {
-  const queryLower = queryText.toLowerCase();
-  filtered = filtered.filter((b) => {
-    const cuisines = getCuisineArray(b.businessInfo?.cuisine);
-    return (
-      b.name.toLowerCase().includes(queryLower) ||
-      (b.location?.town?.toLowerCase() ?? '').includes(queryLower) ||
-      cuisines.some((c) => c.toLowerCase().includes(queryLower))
-    );
-  });
-}
+      const queryLower = queryText.toLowerCase();
+      filtered = filtered.filter((b) => {
+        const cuisines = getCuisineArray(b.businessInfo?.cuisine);
+
+        return (
+          b.name.toLowerCase().includes(queryLower) ||
+          (b.location?.town?.toLowerCase() ?? '').includes(queryLower) ||
+          cuisines.some((c) => c.toLowerCase().includes(queryLower))
+        );
+      });
+    }
 
     // Apply area filter (location.town / address)
     if (filters.area.trim()) {
@@ -674,6 +685,10 @@ export default function MapScreen() {
       skipAutoFitRef.current = false; // Reset on error
     }
   }, []);
+
+  const previewCuisines = selectedBusiness
+  ? getCuisineArray(selectedBusiness.businessInfo?.cuisine)
+  : [];
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -1225,8 +1240,8 @@ export default function MapScreen() {
               </Text>
               <Text style={[styles.previewMeta, { color: themeStyles.subtitle.color }]} numberOfLines={1}>
                 {(selectedBusiness.type ?? 'Restaurant').replace(/_/g, ' ').replace(/(^|\s)\S/g, (c: string) => c.toUpperCase())}
-                {selectedBusiness.businessInfo?.cuisine?.length
-                  ? ` • ${selectedBusiness.businessInfo.cuisine.slice(0, 2).join(', ')}`
+                {previewCuisines.length
+                  ? ` • ${previewCuisines.slice(0, 2).join(', ')}`
                   : ''}
               </Text>
               <Text style={[styles.previewMeta, { color: themeStyles.subtitle.color }]} numberOfLines={1}>
