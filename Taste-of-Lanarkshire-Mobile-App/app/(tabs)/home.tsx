@@ -399,7 +399,7 @@ function useLocalStyles(scheme: string) {
     },
     cuisineTagsRow: {
       paddingTop: 0,
-      paddingBottom: 8,
+      paddingBottom: 12,
       paddingRight: 8,
     },
     cuisineTagChip: {
@@ -408,13 +408,13 @@ function useLocalStyles(scheme: string) {
       borderRadius: 16,
       marginRight: 8,
       borderWidth: 1,
-      borderColor: mutedText,
-      backgroundColor: dark ? '#18181B' : '#F3F4F6',
+      borderColor: primary,
+      backgroundColor: primary,
     },
     cuisineTagText: {
       fontSize: 13,
       fontWeight: '500',
-      color: baseText,
+      color: dark ? '#111827' : '#F9FAFB',
     },
     quickActionsRow: {
       flexDirection: 'row',
