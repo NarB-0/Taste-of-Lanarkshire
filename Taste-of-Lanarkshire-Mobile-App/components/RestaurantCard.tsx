@@ -58,13 +58,13 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
       borderWidth: 1,
       borderColor: colors.cardBorder,
       backgroundColor: colors.cardBg,
-      padding: 12,
+      padding: 10,
       flexDirection: 'row',
       alignItems: 'center',
     },
     image: {
-      width: 72,
-      height: 72,
+      width: 84,
+      height: 84,
       borderRadius: 8,
       backgroundColor: '#ccc',
     },
@@ -137,13 +137,6 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
     ? restaurant.distanceKm * 0.621371
     : null;
 
-  const ratingLabel = typeof restaurant.avgRating === 'number'
-    ? restaurant.avgRating.toFixed(1)
-    : null;
-
-  const reviewsLabel = restaurant.reviewCount ? `(${restaurant.reviewCount})` : null;
-  const hasReviews = ratingLabel !== null;
-
   const typeLabel = typeof restaurant.type === 'string' && restaurant.type.trim().length > 0
     ? restaurant.type.trim().replace(/_/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase())
     : null;
@@ -183,22 +176,6 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
         )}
 
         <View style={styles.metaRow}>
-          {hasReviews ? (
-            <View style={styles.metaItem}>
-              <Ionicons name="star" size={14} color={metaText} />
-              <Text style={[styles.metaText, { marginLeft: 4 }]}>
-                {ratingLabel}{reviewsLabel ? ` ${reviewsLabel}` : ''}
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.metaItem}>
-              <Ionicons name="star-outline" size={14} color={metaText} />
-              <Text style={[styles.metaText, { marginLeft: 4 }]}>No Reviews Yet</Text>
-            </View>
-          )}
-          {(distanceMiles !== null || restaurant.priceRange) && (
-            <Text style={styles.bulletText}>•</Text>
-          )}
           {distanceMiles !== null && (
             <View style={styles.metaItem}>
               <Ionicons name="location" size={14} color={metaText} />

@@ -113,7 +113,6 @@ describe('List screen', () => {
 
     await waitFor(() => {
       expect(getByText('69.1 miles away')).toBeTruthy();
-      expect(getByText('4.7 (12)')).toBeTruthy();
       expect(getByText('££')).toBeTruthy();
     });
   });
@@ -311,7 +310,6 @@ describe('List screen', () => {
     fireEvent.press(getByTestId('filters-button'));
     fireEvent.press(getByTestId('price-range-££'));
     fireEvent.press(getByTestId('cuisine-chip-French'));
-    fireEvent(getByTestId('min-rating-slider'), 'valueChange', 4.5);
     fireEvent.press(getByTestId('filters-reset'));
     fireEvent.press(getByTestId('filters-apply'));
 
@@ -398,51 +396,6 @@ describe('List screen', () => {
     await waitFor(() => {
       expect(getByText('Nearby Cafe')).toBeTruthy();
       expect(queryByText('Far Bistro')).toBeNull();
-    });
-  });
-
-  it('filters by minimum rating', async () => {
-    (getDocs as jest.Mock).mockResolvedValue({
-      docs: [
-        {
-          id: '1',
-          data: () => ({
-            name: 'Good Eats',
-            type: 'restaurant',
-            businessInfo: { cuisine: ['British'], priceRange: '££' },
-            avgRating: 4.2,
-            reviewCount: 8,
-            location: { coordinates: { lat: 0, lng: 0.1 } },
-          }),
-        },
-        {
-          id: '2',
-          data: () => ({
-            name: 'Top Rated',
-            type: 'restaurant',
-            businessInfo: { cuisine: ['Italian'], priceRange: '£££' },
-            avgRating: 4.8,
-            reviewCount: 22,
-            location: { coordinates: { lat: 0, lng: 0.2 } },
-          }),
-        },
-      ],
-    });
-
-    const { getByText, queryByText, getByTestId } = renderListScreen();
-
-    await waitFor(() => {
-      expect(getByText('Good Eats')).toBeTruthy();
-      expect(getByText('Top Rated')).toBeTruthy();
-    });
-
-    fireEvent.press(getByTestId('filters-button'));
-    fireEvent(getByTestId('min-rating-slider'), 'valueChange', 4.5);
-    fireEvent.press(getByTestId('filters-apply'));
-
-    await waitFor(() => {
-      expect(getByText('Top Rated')).toBeTruthy();
-      expect(queryByText('Good Eats')).toBeNull();
     });
   });
 

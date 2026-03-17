@@ -52,13 +52,6 @@ describe('RestaurantCard', () => {
 		expect(queryByText('Cafe')).toBeNull();
 	});
 
-	it('renders review fallback when there are no reviews', () => {
-		const restaurant = { id: '1', name: 'Quiet Spot', cuisine: 'British', image: '' };
-		const { getByText, queryByText } = render(<RestaurantCard restaurant={restaurant} />);
-
-		expect(getByText('No Reviews Yet')).toBeTruthy();
-		expect(queryByText(/\d\.\d/)).toBeNull();
-	});
 
 	it('omits distance and price when missing', () => {
 		const restaurant = { id: '1', name: 'Hidden Gem', cuisine: 'Thai', image: '' };
@@ -68,7 +61,7 @@ describe('RestaurantCard', () => {
 		expect(queryByText('£')).toBeNull();
 	});
 
-	it('renders rating, distance, and price when provided', () => {
+	it('renders distance and price when provided', () => {
 		const restaurant = {
 			id: '1',
 			name: 'Rating House',
@@ -79,9 +72,10 @@ describe('RestaurantCard', () => {
 			distanceKm: 1.60934,
 			priceRange: '£££',
 		};
-		const { getByText } = render(<RestaurantCard restaurant={restaurant} />);
+		const { getByText, queryByText } = render(<RestaurantCard restaurant={restaurant} />);
 
-		expect(getByText('4.7 (12)')).toBeTruthy();
+		expect(queryByText('4.7 (12)')).toBeNull();
+		expect(queryByText('No Reviews Yet')).toBeNull();
 		expect(getByText('1.0 miles away')).toBeTruthy();
 		expect(getByText('£££')).toBeTruthy();
 	});
