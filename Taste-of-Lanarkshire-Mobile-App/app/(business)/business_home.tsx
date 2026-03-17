@@ -139,11 +139,11 @@ export default function TabTwoScreen() {
           <View flexDirection='row' width='100%' gap='12'>
             <View style={[styles.card, {flexGrow: 1}]} height='100%'>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Profile Views</Text>
-              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics.views}</Text>
+              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics?.views}</Text>
             </View>
             <View style={[styles.card, {flexGrow: 1}]} height='100%'>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Favourites</Text>
-              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics.favourites}</Text>
+              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics?.favourites}</Text>
             </View>
           </View>
           <Text style={[styles.text, customStyles.subtitle]}>Business Details</Text>
