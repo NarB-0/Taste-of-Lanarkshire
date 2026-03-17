@@ -6,534 +6,271 @@ admin.initializeApp({
 });
 
 const db = admin.firestore();
+const ts = admin.firestore.FieldValue.serverTimestamp();
 
+const users = {
+  owner_uid_001: {
+    email: "owner1@test.com",
+    displayName: "Mario Rossi",
+    role: "business",
+    favourites: [],
+    createdAt: ts,
+  },
+  owner_uid_002: {
+    email: "owner2@test.com",
+    displayName: "Aisha Khan",
+    role: "business",
+    favourites: [],
+    createdAt: ts,
+  },
+  customer_uid_001: {
+    email: "customer1@test.com",
+    displayName: "Jane Tourist",
+    role: "customer",
+    favourites: ["business_001", "business_003"],
+    createdAt: ts,
+  },
+  customer_uid_002: {
+    email: "customer2@test.com",
+    displayName: "John Local",
+    role: "customer",
+    favourites: ["business_002"],
+    createdAt: ts,
+  },
+  admin_uid_001: {
+    email: "admin@tasteoflanarkshire.com",
+    displayName: "Admin User",
+    role: "admin",
+    favourites: [],
+    createdAt: ts,
+  },
+};
 
-// ===== MOCK DATA =====
-const mockBusinesses = [
-  {
-    name: "The Highland Haggis",
-    type: "restaurant",
-    status: "approved",
-    location: {
-      address: "123 Main Street",
-      town: "Lanark",
-      postcode: "ML11 9XX",
-      coordinates: { lat: 55.6742, lng: -3.7778 }
-    },
-    businessInfo: {
-      cuisine: ["Scottish", "Traditional"],
-      priceRange: "££",
-      description: "Authentic Scottish cuisine with locally sourced ingredients. Family-friendly atmosphere.",
-      phoneNumber: "01555 123456",
-      website: "https://example.com"
-    },
-    media: {
-      logo: "https://placehold.co/200x200/2563eb/white?text=HH",
-      photos: [
-        "https://placehold.co/800x600/2563eb/white?text=Restaurant",
-        "https://placehold.co/800x600/2563eb/white?text=Food"
-      ]
-    },
-    ownerId: "owner_001",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-    ),
-    analytics: {
-      views: 142,
-      saves: 23,
-      clickThroughs: 15,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: true,
-    avgRating: 4.5,
-    reviewCount: 8,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "Bella Italia Ristorante",
-    type: "restaurant",
-    status: "approved",
-    location: {
-      address: "45 High Street",
-      town: "Hamilton",
-      postcode: "ML3 6XX",
-      coordinates: { lat: 55.7781, lng: -4.0364 }
-    },
-    businessInfo: {
-      cuisine: ["Italian", "Pizza", "Pasta"],
-      priceRange: "££",
-      description: "Wood-fired pizzas and homemade pasta. Cozy Italian dining experience.",
-      phoneNumber: "01698 234567",
-      website: null
-    },
-    media: {
-      logo: "https://placehold.co/200x200/dc2626/white?text=BI",
-      photos: [
-        "https://placehold.co/800x600/dc2626/white?text=Pizza",
-        "https://placehold.co/800x600/dc2626/white?text=Interior"
-      ]
-    },
-    ownerId: "owner_002",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)
-    ),
-    analytics: {
-      views: 89,
-      saves: 12,
-      clickThroughs: 7,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: false,
-    avgRating: 4.2,
-    reviewCount: 5,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "The Cozy Corner Cafe",
+const businesses = {
+  business_001: {
+    ownerId: "owner_uid_001",
+    name: "Lanarkshire Coffee House",
     type: "cafe",
     status: "approved",
-    location: {
-      address: "78 Park Avenue",
-      town: "East Kilbride",
-      postcode: "G74 1XX",
-      coordinates: { lat: 55.7644, lng: -4.1770 }
-    },
-    businessInfo: {
-      cuisine: ["Cafe", "British", "Breakfast"],
-      priceRange: "£",
-      description: "Local cafe serving breakfast, lunch, and specialty coffee. Perfect spot for a morning meetup.",
-      phoneNumber: "01355 345678",
-      website: "https://example.com/cozy"
-    },
-    media: {
-      logo: "https://placehold.co/200x200/059669/white?text=CC",
-      photos: [
-        "https://placehold.co/800x600/059669/white?text=Cafe",
-        "https://placehold.co/800x600/059669/white?text=Coffee"
-      ]
-    },
-    ownerId: "owner_003",
-    subscriptionExpiry: null,
-    analytics: {
-      views: 56,
-      saves: 8,
-      clickThroughs: 4,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: false,
-    avgRating: 4.7,
-    reviewCount: 12,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "Dragon Palace Chinese",
-    type: "restaurant",
-    status: "approved",
-    location: {
-      address: "92 Station Road",
-      town: "Lanark",
-      postcode: "ML11 7XX",
-      coordinates: { lat: 55.6750, lng: -3.7800 }
-    },
-    businessInfo: {
-      cuisine: ["Chinese", "Asian"],
-      priceRange: "££",
-      description: "Traditional Chinese cuisine with takeaway and dine-in options. Family recipes passed down generations.",
-      phoneNumber: "01555 456789",
-      website: null
-    },
-    media: {
-      logo: "https://placehold.co/200x200/ca8a04/white?text=DP",
-      photos: [
-        "https://placehold.co/800x600/ca8a04/white?text=Chinese",
-        "https://placehold.co/800x600/ca8a04/white?text=Dining"
-      ]
-    },
-    ownerId: "owner_004",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)
-    ),
-    analytics: {
-      views: 103,
-      saves: 15,
-      clickThroughs: 22,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: false,
-    avgRating: 4.3,
-    reviewCount: 9,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "The Oak & Thistle Pub",
-    type: "pub",
-    status: "approved",
-    location: {
-      address: "15 Bridge Street",
-      town: "Hamilton",
-      postcode: "ML3 7XX",
-      coordinates: { lat: 55.7790, lng: -4.0380 }
-    },
-    businessInfo: {
-      cuisine: ["Pub Food", "British"],
-      priceRange: "££",
-      description: "Traditional Scottish pub with live music on weekends. Wide selection of local ales and whiskies.",
-      phoneNumber: "01698 567890",
-      website: "https://example.com/oakandthistle"
-    },
-    media: {
-      logo: "https://placehold.co/200x200/7c3aed/white?text=OT",
-      photos: [
-        "https://placehold.co/800x600/7c3aed/white?text=Pub",
-        "https://placehold.co/800x600/7c3aed/white?text=Bar"
-      ]
-    },
-    ownerId: "owner_005",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-    ),
-    analytics: {
-      views: 178,
-      saves: 31,
-      clickThroughs: 19,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
     featured: true,
-    avgRating: 4.6,
-    reviewCount: 14,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "Spice Route Indian Kitchen",
-    type: "restaurant",
-    status: "approved",
+    verified: true,
     location: {
-      address: "34 Market Street",
-      town: "East Kilbride",
-      postcode: "G74 2XX",
-      coordinates: { lat: 55.7650, lng: -4.1750 }
+      address: "8 Quarry Street",
+      town: "Hamilton",
+      postcode: "ML3 7AA",
+      coordinates: { lat: 55.7772, lng: -4.0378 },
     },
     businessInfo: {
-      cuisine: ["Indian", "Curry", "Asian"],
+      cuisine: ["Coffee", "Bakery"],
       priceRange: "££",
-      description: "Authentic Indian cuisine with chef's specials. Vegetarian and vegan options available.",
-      phoneNumber: "01355 678901",
-      website: "https://example.com/spiceroute"
+      description: "Specialty coffee and homemade pastries.",
+      phoneNumber: "01698 111111",
+      website: "https://lanarkshirecoffee.test",
+      openingHours: {
+        sunday: { open: "09:00", close: "16:00", closed: false },
+        monday: { open: "08:00", close: "17:00", closed: false },
+        tuesday: { open: "08:00", close: "17:00", closed: false },
+        wednesday: { open: "08:00", close: "17:00", closed: false },
+        thursday: { open: "08:00", close: "17:00", closed: false },
+        friday: { open: "08:00", close: "18:00", closed: false },
+        saturday: { open: "09:00", close: "18:00", closed: false },
+      },
+    },
+    media: {
+      logo: "https://placehold.co/200x200/2563eb/white?text=LC",
+      photos: [
+        "https://placehold.co/800x600/2563eb/white?text=Coffee+Shop",
+        "https://placehold.co/800x600/2563eb/white?text=Pastries",
+      ],
+    },
+    analytics: {
+      views: 0,
+      favourites: 2,
+      lastUpdated: ts,
+    },
+    createdAt: ts,
+    updatedAt: ts,
+  },
+
+  business_002: {
+    ownerId: "owner_uid_001",
+    name: "Burger Barn",
+    type: "restaurant",
+    status: "approved",
+    featured: false,
+    verified: true,
+    location: {
+      address: "30 Bothwell Road",
+      town: "Hamilton",
+      postcode: "ML3 0AY",
+      coordinates: { lat: 55.7764, lng: -4.0369 },
+    },
+    businessInfo: {
+      cuisine: ["Burgers", "Fast Food"],
+      priceRange: "£",
+      description: "Classic burgers with locally sourced beef.",
+      phoneNumber: "01698 222222",
+      website: "https://burgerbarn.test",
+      openingHours: {
+        sunday: { open: "11:00", close: "21:00", closed: false },
+        monday: { open: "11:00", close: "21:00", closed: false },
+        tuesday: { open: "11:00", close: "21:00", closed: false },
+        wednesday: { open: "11:00", close: "21:00", closed: false },
+        thursday: { open: "11:00", close: "21:00", closed: false },
+        friday: { open: "11:00", close: "22:00", closed: false },
+        saturday: { open: "11:00", close: "22:00", closed: false },
+      },
+    },
+    media: {
+      logo: "https://placehold.co/200x200/ef4444/white?text=BB",
+      photos: [
+        "https://placehold.co/800x600/ef4444/white?text=Burgers",
+        "https://placehold.co/800x600/ef4444/white?text=Fries",
+      ],
+    },
+    analytics: {
+      views: 0,
+      favourites: 1,
+      lastUpdated: ts,
+    },
+    createdAt: ts,
+    updatedAt: ts,
+  },
+
+  business_003: {
+    ownerId: "owner_uid_002",
+    name: "Spice Route",
+    type: "restaurant",
+    status: "approved",
+    featured: true,
+    verified: true,
+    location: {
+      address: "21 Brandon Street",
+      town: "Motherwell",
+      postcode: "ML1 1RB",
+      coordinates: { lat: 55.7811, lng: -4.0419 },
+    },
+    businessInfo: {
+      cuisine: ["Indian", "Curry"],
+      priceRange: "££",
+      description: "Indian curries and traditional tandoori dishes.",
+      phoneNumber: "01698 333333",
+      website: "https://spiceroute.test",
+      openingHours: {
+        sunday: { open: "12:00", close: "22:00", closed: false },
+        monday: { open: "12:00", close: "22:00", closed: false },
+        tuesday: { open: "12:00", close: "22:00", closed: false },
+        wednesday: { open: "12:00", close: "22:00", closed: false },
+        thursday: { open: "12:00", close: "22:00", closed: false },
+        friday: { open: "12:00", close: "23:00", closed: false },
+        saturday: { open: "12:00", close: "23:00", closed: false },
+      },
     },
     media: {
       logo: "https://placehold.co/200x200/ea580c/white?text=SR",
       photos: [
-        "https://placehold.co/800x600/ea580c/white?text=Indian",
-        "https://placehold.co/800x600/ea580c/white?text=Curry"
-      ]
+        "https://placehold.co/800x600/ea580c/white?text=Indian+Food",
+      ],
     },
-    ownerId: "owner_006",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)
-    ),
-    analytics: {
-      views: 95,
-      saves: 18,
-      clickThroughs: 11,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: false,
-    avgRating: 4.4,
-    reviewCount: 11,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "The Burger Shack",
-    type: "restaurant",
-    status: "approved",
-    location: {
-      address: "67 Commerce Street",
-      town: "Lanark",
-      postcode: "ML11 8XX",
-      coordinates: { lat: 55.6730, lng: -3.7760 }
-    },
-    businessInfo: {
-      cuisine: ["American", "Burgers", "Fast Food"],
-      priceRange: "£",
-      description: "Gourmet burgers made with locally sourced beef. Milkshakes and loaded fries.",
-      phoneNumber: "01555 789012",
-      website: null
-    },
-    media: {
-      logo: "https://placehold.co/200x200/ef4444/white?text=BS",
-      photos: [
-        "https://placehold.co/800x600/ef4444/white?text=Burger",
-        "https://placehold.co/800x600/ef4444/white?text=Fries"
-      ]
-    },
-    ownerId: "owner_007",
-    subscriptionExpiry: null,
-    analytics: {
-      views: 67,
-      saves: 9,
-      clickThroughs: 6,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: false,
-    avgRating: 4.1,
-    reviewCount: 7,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    name: "New Venture Bistro",
-    type: "restaurant",
-    status: "pending", // FOR TESTING ADMIN APPROVAL
-    location: {
-      address: "23 Queen Street",
-      town: "Hamilton",
-      postcode: "ML3 8XX",
-      coordinates: { lat: 55.7800, lng: -4.0400 }
-    },
-    businessInfo: {
-      cuisine: ["Modern European", "Fusion"],
-      priceRange: "£££",
-      description: "Contemporary bistro with seasonal menu. Recently opened and awaiting approval.",
-      phoneNumber: "01698 890123",
-      website: "https://example.com/newventure"
-    },
-    media: {
-      logo: "https://placehold.co/200x200/8b5cf6/white?text=NV",
-      photos: [
-        "https://placehold.co/800x600/8b5cf6/white?text=Bistro",
-        "https://placehold.co/800x600/8b5cf6/white?text=Dish"
-      ]
-    },
-    ownerId: "owner_008",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-    ),
     analytics: {
       views: 0,
-      saves: 0,
-      clickThroughs: 0,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+      favourites: 1,
+      lastUpdated: ts,
     },
-    verified: false, // NOT YET APPROVED
-    featured: false,
-    avgRating: 0,
-    reviewCount: 0,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    createdAt: ts,
+    updatedAt: ts,
   },
-  {
-    name: "Sushi Express",
-    type: "restaurant",
+
+  business_004: {
+    ownerId: "owner_uid_002",
+    name: "The Bakehouse",
+    type: "bakery",
     status: "approved",
+    featured: false,
+    verified: true,
     location: {
-      address: "89 Victoria Street",
-      town: "East Kilbride",
-      postcode: "G74 3XX",
-      coordinates: { lat: 55.7660, lng: -4.1780 }
+      address: "6 Regent Way",
+      town: "Hamilton",
+      postcode: "ML3 7DZ",
+      coordinates: { lat: 55.7776, lng: -4.0391 },
     },
     businessInfo: {
-      cuisine: ["Japanese", "Sushi", "Asian"],
-      priceRange: "££",
-      description: "Fresh sushi and Japanese dishes. Takeaway and delivery available.",
-      phoneNumber: "01355 901234",
-      website: "https://example.com/sushiexpress"
+      cuisine: ["Bakery", "Desserts"],
+      priceRange: "£",
+      description: "Fresh bread, cakes and pastries baked daily.",
+      phoneNumber: "01698 444444",
+      website: "https://thebakehouse.test",
+      openingHours: {
+        sunday: { open: "08:00", close: "15:00", closed: false },
+        monday: { open: "07:00", close: "16:00", closed: false },
+        tuesday: { open: "07:00", close: "16:00", closed: false },
+        wednesday: { open: "07:00", close: "16:00", closed: false },
+        thursday: { open: "07:00", close: "16:00", closed: false },
+        friday: { open: "07:00", close: "16:00", closed: false },
+        saturday: { open: "08:00", close: "16:00", closed: false },
+      },
     },
     media: {
-      logo: "https://placehold.co/200x200/ec4899/white?text=SE",
+      logo: "https://placehold.co/200x200/f59e0b/white?text=TB",
       photos: [
-        "https://placehold.co/800x600/ec4899/white?text=Sushi",
-        "https://placehold.co/800x600/ec4899/white?text=Roll"
-      ]
+        "https://placehold.co/800x600/f59e0b/white?text=Bakery",
+      ],
     },
-    ownerId: "owner_009",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-    ),
     analytics: {
-      views: 134,
-      saves: 27,
-      clickThroughs: 18,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
+      views: 0,
+      favourites: 0,
+      lastUpdated: ts,
     },
-    verified: true,
-    featured: true,
-    avgRating: 4.8,
-    reviewCount: 16,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    createdAt: ts,
+    updatedAt: ts,
   },
-  {
-    name: "The French Table",
-    type: "restaurant",
-    status: "approved",
-    location: {
-      address: "12 Castle Street",
-      town: "Lanark",
-      postcode: "ML11 9XX",
-      coordinates: { lat: 55.6745, lng: -3.7785 }
-    },
-    businessInfo: {
-      cuisine: ["French", "Fine Dining", "European"],
-      priceRange: "£££",
-      description: "Classic French cuisine in an intimate setting. Perfect for special occasions.",
-      phoneNumber: "01555 012345",
-      website: "https://example.com/frenchtable"
-    },
-    media: {
-      logo: "https://placehold.co/200x200/0891b2/white?text=FT",
-      photos: [
-        "https://placehold.co/800x600/0891b2/white?text=French",
-        "https://placehold.co/800x600/0891b2/white?text=Dining"
-      ]
-    },
-    ownerId: "owner_010",
-    subscriptionExpiry: admin.firestore.Timestamp.fromDate(
-      new Date(Date.now() + 180 * 24 * 60 * 60 * 1000)
-    ),
-    analytics: {
-      views: 78,
-      saves: 14,
-      clickThroughs: 9,
-      lastUpdated: admin.firestore.FieldValue.serverTimestamp()
-    },
-    verified: true,
-    featured: false,
-    avgRating: 4.7,
-    reviewCount: 6,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  }
-];
+};
 
-const mockUsers = [
-  {
-    email: "tourist@example.com",
-    displayName: "Jane Tourist",
-    role: "customer",
-    preferences: {
-      dietaryRestrictions: ["vegetarian"],
-      cuisinePreferences: ["Italian", "Scottish"],
-      pricePreference: "££"
-    },
-    favourites: [],
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
+const subscriptions = {
+  sub_001: {
+    businessId: "business_001",
+    ownerId: "owner_uid_001",
+    plan: "premium",
+    status: "active",
+    startDate: ts,
+    endDate: null,
+    autoRenew: true,
   },
-  {
-    email: "local@example.com",
-    displayName: "John Local",
-    role: "customer",
-    preferences: {
-      dietaryRestrictions: [],
-      cuisinePreferences: ["British", "Chinese"],
-      pricePreference: "£"
-    },
-    favourites: [],
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  sub_002: {
+    businessId: "business_003",
+    ownerId: "owner_uid_002",
+    plan: "free",
+    status: "active",
+    startDate: ts,
+    endDate: null,
+    autoRenew: false,
   },
-  {
-    email: "admin@tasteoflanarkshire.com",
-    displayName: "Admin User",
-    role: "admin",
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
-  }
-];
+};
 
-const mockReviews = [
-  {
-    businessId: "placeholder", // Will be replaced with actual ID
-    userId: "placeholder",
-    userName: "Jane Tourist",
-    rating: 5,
-    comment: "Absolutely loved the haggis! Authentic Scottish experience.",
-    helpful: 3,
-    status: "approved",
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  },
-  {
-    businessId: "placeholder",
-    userId: "placeholder",
-    userName: "John Local",
-    rating: 4,
-    comment: "Great pizza! Will definitely be back.",
-    helpful: 2,
-    status: "approved",
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+async function seedCollection(collectionName, docs) {
+  for (const [id, data] of Object.entries(docs)) {
+    await db.collection(collectionName).doc(id).set(data);
+    console.log(`✓ ${collectionName}/${id}`);
   }
-];
+}
 
-// ===== SEEDING FUNCTION =====
 async function seedData() {
   try {
-    console.log('Starting Firestore seeding...\n');
+    console.log("Starting clean Firestore seed...\n");
 
-    // Seed users
-    console.log('Seeding users...');
-    const userIds = [];
-    for (const user of mockUsers) {
-      const docRef = await db.collection('users').add(user);
-      userIds.push(docRef.id);
-      console.log(`  ✓ Created user: ${user.displayName} (${docRef.id})`);
-    }
+    await seedCollection("users", users);
+    await seedCollection("businesses", businesses);
+    await seedCollection("subscriptions", subscriptions);
 
-    // Seed businesses
-    console.log('\nSeeding businesses...');
-    const businessIds = [];
-    for (const business of mockBusinesses) {
-      const docRef = await db.collection('businesses').add(business);
-      businessIds.push(docRef.id);
-      console.log(`  ✓ Created business: ${business.name} (${docRef.id})`);
-    }
-
-    // Seed reviews (link to actual IDs)
-    console.log('\nSeeding reviews...');
-    mockReviews[0].businessId = businessIds[0]; // Highland Haggis
-    mockReviews[0].userId = userIds[0]; // Jane Tourist
-    mockReviews[1].businessId = businessIds[1]; // Bella Italia
-    mockReviews[1].userId = userIds[1]; // John Local
-    
-    for (const review of mockReviews) {
-      await db.collection('reviews').add(review);
-      console.log(`  ✓ Created review for business ${review.businessId}`);
-    }
-
-    // Update business review counts
-    await db.collection('businesses').doc(businessIds[0]).update({
-      reviewCount: 1
-    });
-    await db.collection('businesses').doc(businessIds[1]).update({
-      reviewCount: 1
-    });
-
-    console.log('\nSeeding complete!');
-    console.log(`\nSummary:`);
-    console.log(`   - ${userIds.length} users created`);
-    console.log(`   - ${businessIds.length} businesses created`);
-    console.log(`   - ${mockReviews.length} reviews created`);
-    console.log(`\nView data: http://localhost:4000/firestore\n`);
-
+    console.log("\nSeeding complete.");
+    console.log("Collections seeded: users, businesses, subscriptions");
     process.exit(0);
   } catch (error) {
-    console.error('Error seeding data:', error);
+    console.error("Error seeding data:", error);
     process.exit(1);
   }
 }
 
-// Run if called directly
 if (require.main === module) {
   seedData();
 }

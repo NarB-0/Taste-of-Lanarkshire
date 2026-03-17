@@ -6,11 +6,25 @@
  */
 
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth, connectAuthEmulator, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { getFirestore, Firestore, connectFirestoreEmulator } from 'firebase/firestore';
+import {
+  Auth,
+  initializeAuth,
+  getAuth,
+  getReactNativePersistence,
+  connectAuthEmulator,
+} from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  getFirestore,
+  Firestore,
+  connectFirestoreEmulator,
+} from 'firebase/firestore';
 import { firebaseConfig, firebaseEmulatorConfig } from './firebase.config';
 
+// ---------------------------
 // Initialize Firebase App
+// ---------------------------
+
 let app: FirebaseApp;
 if (getApps().length === 0) {
   app = initializeApp(firebaseConfig);
@@ -18,36 +32,56 @@ if (getApps().length === 0) {
   app = getApps()[0];
 }
 
-// Initialize Auth
-export const auth: Auth = getAuth(app);
+// ---------------------------
+// Initialize Auth (Expo-safe)
+// ---------------------------
 
-// Set persistence for Expo
-setPersistence(auth, browserLocalPersistence).catch((error) => {
-  console.warn('Failed to set persistence:', error);
-});
+let authInstance: Auth;
 
+try {
+  // Proper React Native auth initialization
+  authInstance = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage),
+  });
+} catch (e) {
+  // Fallback for hot reload / already initialized
+  authInstance = getAuth(app);
+}
+
+export const auth = authInstance;
+
+// ---------------------------
 // Initialize Firestore
+// ---------------------------
 export const db: Firestore = getFirestore(app);
 
-// Connect to Emulators if enabled
-const isDev = typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production';
+// ---------------------------
+// Connect to Emulators (Dev only)
+// ---------------------------
+
+const isDev =
+  typeof __DEV__ !== 'undefined'
+    ? __DEV__
+    : process.env.NODE_ENV !== 'production';
 
 if (firebaseEmulatorConfig.useEmulator && isDev) {
   try {
     const authUrl = `http://${firebaseEmulatorConfig.host}:${firebaseEmulatorConfig.authPort}`;
-    
-    // Connect Auth Emulator (only if not already connected)
+
     if (!auth.emulatorConfig) {
       connectAuthEmulator(auth, authUrl, { disableWarnings: true });
     }
-    
-    // Connect Firestore Emulator (only if not already connected)
+
     try {
-      connectFirestoreEmulator(db, firebaseEmulatorConfig.host, firebaseEmulatorConfig.firestorePort);
-    } catch (error) {
+      connectFirestoreEmulator(
+        db,
+        firebaseEmulatorConfig.host,
+        firebaseEmulatorConfig.firestorePort
+      );
+    } catch {
       // Already connected
     }
-    
+
     console.log('Firebase Emulators connected');
   } catch (error) {
     console.warn('Firebase Emulator connection failed:', error);
