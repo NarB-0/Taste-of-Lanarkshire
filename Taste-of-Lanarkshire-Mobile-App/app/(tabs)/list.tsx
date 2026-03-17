@@ -21,6 +21,7 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Slider from '@react-native-community/slider';
+import { trackBusinessView } from '@/services/analyticsService';
 
 // Firestore imports
 import { collection, query, where, getDocs } from 'firebase/firestore';
@@ -64,9 +65,9 @@ export default function TabTwoScreen() {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   };
@@ -300,381 +301,385 @@ export default function TabTwoScreen() {
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={styles.container}>
 
-      <View style={localStyles.titleRow}>
-        <Text style={localStyles.titleText}>Explore Businesses</Text>
-        <TouchableOpacity
-          testID="filters-button"
-          style={localStyles.filtersButton}
-          onPress={handleOpenFilters}
-          accessibilityLabel="Open filters"
-        >
-          <Ionicons name="filter" size={16} color={scheme === 'dark' ? '#fff' : '#111'} />
-          <Text style={localStyles.filtersButtonText}>
-            {`Filters${filtersCount > 0 ? ` (${filtersCount})` : ''}`}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <SearchBar
-        value={queryText}
-        onChange={setQueryText}
-        onSubmit={() => {}}
-        placeholder="Search..."
-        hasTags={tags.length > 0}
-        onClearAll={() => { setTags(() => []); setQueryText(''); }}
-        containerStyle={localStyles.searchBarContainer}
-        inputWrapStyle={localStyles.searchBarWrap}
-        inputStyle={localStyles.searchBarInput}
-      />
-
-      {/* Selected chips shown below the search bar, horizontally scrollable */}
-      {tags.length > 0 && (
-        // add bottom padding on the chips container so there's space below chips
-        <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 0 }}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingRight: 12, paddingBottom: 6 }}
+        <View style={localStyles.titleRow}>
+          <Text style={localStyles.titleText}>Explore Businesses</Text>
+          <TouchableOpacity
+            testID="filters-button"
+            style={localStyles.filtersButton}
+            onPress={handleOpenFilters}
+            accessibilityLabel="Open filters"
           >
-            {tags.map(t => {
-              const dark = scheme === 'dark';
-              const chipBg = dark ? '#2f2f2f' : '#f0f0f0';
-              const chipBorder = dark ? '#555' : '#ccc';
-              const chipTextColor = dark ? '#fff' : '#111';
-              return (
-                <View key={`chip-${t}`} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, marginBottom: 6 }}>
-                  <View style={{ backgroundColor: chipBg, borderWidth: 1, borderColor: chipBorder, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={{ color: chipTextColor, marginRight: 8 }}>{t}</Text>
-                    <TouchableOpacity onPress={() => setTags(prev => prev.filter(x => x !== t))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`Remove ${t}`}>
-                      <Image source={require('../../assets/images/close.png')} style={{ width: 8, height: 8, tintColor: chipTextColor }} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              );
-            })}
-          </ScrollView>
+            <Ionicons name="filter" size={16} color={scheme === 'dark' ? '#fff' : '#111'} />
+            <Text style={localStyles.filtersButtonText}>
+              {`Filters${filtersCount > 0 ? ` (${filtersCount})` : ''}`}
+            </Text>
+          </TouchableOpacity>
         </View>
-      )}
 
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <RestaurantCard
-            restaurant={item}
-            onPress={() => {
-              router.push({
-                pathname: '/(tabs)/business/[businessId]',
-                params: {
-                  businessId: item.id,
-                  returnTo: '/(tabs)/list',
-                },
-              });
-            }}
-            onTagPress={(tag) => {
-              // add tag to selected tags (avoid duplicates); keep the typed query so
-              // users can search within the tag-filtered results
-              setTags(prev => prev.includes(tag) ? prev : [...prev, tag]);
-            }}
-          />
-        )}
-        contentContainerStyle={{ paddingVertical: 8, paddingBottom: tags.length > 0 ? 48 : 8 }}
-        keyboardDismissMode="on-drag"
-      />
+        <SearchBar
+          value={queryText}
+          onChange={setQueryText}
+          onSubmit={() => { }}
+          placeholder="Search..."
+          hasTags={tags.length > 0}
+          onClearAll={() => { setTags(() => []); setQueryText(''); }}
+          containerStyle={localStyles.searchBarContainer}
+          inputWrapStyle={localStyles.searchBarWrap}
+          inputStyle={localStyles.searchBarInput}
+        />
 
-      <Modal
-        visible={showFilters}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setShowFilters(false)}
-      >
-        <View style={localStyles.modalOverlay}>
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-            <View style={localStyles.modalContent}>
-            <View style={localStyles.modalHeader}>
-              <Text style={localStyles.modalTitle}>Filters</Text>
-              <TouchableOpacity onPress={() => setShowFilters(false)}>
-                <Text style={localStyles.modalClose}>✕</Text>
-              </TouchableOpacity>
-            </View>
+        {/* Selected chips shown below the search bar, horizontally scrollable */}
+        {tags.length > 0 && (
+          // add bottom padding on the chips container so there's space below chips
+          <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 0 }}>
             <ScrollView
-              style={localStyles.modalScroll}
-              contentContainerStyle={localStyles.modalScrollContent}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingRight: 12, paddingBottom: 6 }}
             >
-            {/* Location */}
-            <View style={localStyles.accordionBlock}>
-              <TouchableOpacity
-                style={localStyles.accordionHeader}
-                onPress={() => toggleSection('location')}
-                activeOpacity={0.7}
-              >
-                <Text style={localStyles.accordionTitle}>Location</Text>
-                <Ionicons
-                  name={expandedSections.location ? 'chevron-down' : 'chevron-forward'}
-                  size={20}
-                  color={scheme === 'dark' ? '#ccc' : '#666'}
-                />
-              </TouchableOpacity>
-              {expandedSections.location && (
-                <View style={localStyles.accordionContent}>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Area</Text>
-                    <TextInput
-                      style={localStyles.filterInput}
-                      placeholder="e.g. Hamilton, Lanark..."
-                      placeholderTextColor={scheme === 'dark' ? '#888' : '#999'}
-                      value={draftFilters.area}
-                      onChangeText={(text) => setDraftFilters((prev) => ({ ...prev, area: text }))}
-                    />
-                  </View>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Max distance</Text>
-                    <Text style={localStyles.filterValue}>
-                      {draftFilters.maxDistanceMiles > 0 ? `${draftFilters.maxDistanceMiles} miles` : 'Any distance'}
-                    </Text>
-                    <Slider
-                      testID="max-distance-slider"
-                      minimumValue={0}
-                      maximumValue={50}
-                      step={1}
-                      value={draftFilters.maxDistanceMiles}
-                      onValueChange={(value) =>
-                        setDraftFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
-                      }
-                      minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                      maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
-                      thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                    />
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Venue & cuisine */}
-            <View style={localStyles.accordionBlock}>
-              <TouchableOpacity
-                style={localStyles.accordionHeader}
-                onPress={() => toggleSection('venue')}
-                activeOpacity={0.7}
-              >
-                <Text style={localStyles.accordionTitle}>Venue & cuisine</Text>
-                <Ionicons
-                  name={expandedSections.venue ? 'chevron-down' : 'chevron-forward'}
-                  size={20}
-                  color={scheme === 'dark' ? '#ccc' : '#666'}
-                />
-              </TouchableOpacity>
-              {expandedSections.venue && (
-                <View style={localStyles.accordionContent}>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Business type</Text>
-                    <View style={localStyles.tagsWrap}>
-                      {BUSINESS_TYPE_OPTIONS.map((opt) => {
-                        const selected = draftFilters.businessTypes.includes(opt.value);
-                        return (
-                          <TouchableOpacity
-                            key={opt.value}
-                            testID={`business-type-${opt.value}`}
-                            style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
-                            onPress={() =>
-                              setDraftFilters((prev) => ({
-                                ...prev,
-                                businessTypes: selected
-                                  ? prev.businessTypes.filter((t) => t !== opt.value)
-                                  : [...prev.businessTypes, opt.value],
-                              }))
-                            }
-                          >
-                            <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
-                              {opt.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
+              {tags.map(t => {
+                const dark = scheme === 'dark';
+                const chipBg = dark ? '#2f2f2f' : '#f0f0f0';
+                const chipBorder = dark ? '#555' : '#ccc';
+                const chipTextColor = dark ? '#fff' : '#111';
+                return (
+                  <View key={`chip-${t}`} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, marginBottom: 6 }}>
+                    <View style={{ backgroundColor: chipBg, borderWidth: 1, borderColor: chipBorder, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center' }}>
+                      <Text style={{ color: chipTextColor, marginRight: 8 }}>{t}</Text>
+                      <TouchableOpacity onPress={() => setTags(prev => prev.filter(x => x !== t))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`Remove ${t}`}>
+                        <Image source={require('../../assets/images/close.png')} style={{ width: 8, height: 8, tintColor: chipTextColor }} />
+                      </TouchableOpacity>
                     </View>
                   </View>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Cuisine Type</Text>
-                    <View style={localStyles.tagsWrap}>
-                      {availableCuisines.length === 0 && (
-                        <Text style={localStyles.filterValue}>No cuisines available</Text>
-                      )}
-                      {availableCuisines.map((c) => {
-                        const selected = draftTags.includes(c);
-                        return (
-                          <TouchableOpacity
-                            key={c}
-                            testID={`cuisine-chip-${c}`}
-                            style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
-                            onPress={() =>
-                              setDraftTags((prev) =>
-                                prev.includes(c)
-                                  ? prev.filter((t) => t !== c)
-                                  : [...prev, c]
-                              )
-                            }
-                          >
-                            <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
-                              {c}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Price & quality */}
-            <View style={localStyles.accordionBlock}>
-              <TouchableOpacity
-                style={localStyles.accordionHeader}
-                onPress={() => toggleSection('price')}
-                activeOpacity={0.7}
-              >
-                <Text style={localStyles.accordionTitle}>Price & quality</Text>
-                <Ionicons
-                  name={expandedSections.price ? 'chevron-down' : 'chevron-forward'}
-                  size={20}
-                  color={scheme === 'dark' ? '#ccc' : '#666'}
-                />
-              </TouchableOpacity>
-              {expandedSections.price && (
-                <View style={localStyles.accordionContent}>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Cost</Text>
-                    <View style={localStyles.priceRangeContainer}>
-                      {(['£', '££', '£££'] as const).map((price) => {
-                        const isSelected = draftFilters.priceRange.includes(price);
-                        return (
-                          <TouchableOpacity
-                            key={price}
-                            testID={`price-range-${price}`}
-                            style={[
-                              localStyles.priceButton,
-                              isSelected && localStyles.priceButtonSelected,
-                            ]}
-                            onPress={() =>
-                              setDraftFilters((prev) => ({
-                                ...prev,
-                                priceRange: isSelected
-                                  ? prev.priceRange.filter((value) => value !== price)
-                                  : [...prev.priceRange, price],
-                              }))
-                            }
-                          >
-                            <Text style={[
-                              localStyles.priceButtonText,
-                              isSelected && localStyles.priceButtonTextSelected,
-                            ]}>
-                              {price}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-                  </View>
-                  <View style={localStyles.filterSection}>
-                    <Text style={localStyles.filterLabel}>Minimum rating</Text>
-                    <Text style={localStyles.filterValue}>
-                      {draftFilters.minRating > 0
-                        ? `At least ${draftFilters.minRating.toFixed(1)} ★`
-                        : 'Any rating'}
-                    </Text>
-                    <Slider
-                      testID="min-rating-slider"
-                      minimumValue={0}
-                      maximumValue={5}
-                      step={0.5}
-                      value={draftFilters.minRating}
-                      onValueChange={(value) =>
-                        setDraftFilters((prev) => ({ ...prev, minRating: value }))
-                      }
-                      minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                      maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
-                      thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                    />
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Availability */}
-            <View style={localStyles.accordionBlock}>
-              <TouchableOpacity
-                style={localStyles.accordionHeader}
-                onPress={() => toggleSection('availability')}
-                activeOpacity={0.7}
-              >
-                <Text style={localStyles.accordionTitle}>Availability</Text>
-                <Ionicons
-                  name={expandedSections.availability ? 'chevron-down' : 'chevron-forward'}
-                  size={20}
-                  color={scheme === 'dark' ? '#ccc' : '#666'}
-                />
-              </TouchableOpacity>
-              {expandedSections.availability && (
-                <View style={localStyles.accordionContent}>
-                  <View style={localStyles.filterSection}>
-                    <TouchableOpacity
-                      testID="filters-open-today"
-                      style={localStyles.checkboxRow}
-                      onPress={() =>
-                        setDraftFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
-                      }
-                    >
-                      <Ionicons
-                        name={draftFilters.openToday ? 'checkbox' : 'square-outline'}
-                        size={20}
-                        color={scheme === 'dark' ? '#fff' : '#111'}
-                      />
-                      <Text style={localStyles.checkboxLabel}>Open today</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <View style={localStyles.filterSection}>
-                    <TouchableOpacity
-                      testID="filters-has-promo"
-                      style={localStyles.checkboxRow}
-                      onPress={() =>
-                        setDraftFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
-                      }
-                    >
-                      <Ionicons
-                        name={draftFilters.hasPromo ? 'checkbox' : 'square-outline'}
-                        size={20}
-                        color={scheme === 'dark' ? '#fff' : '#111'}
-                      />
-                      <Text style={localStyles.checkboxLabel}>Has promo</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-            </View>
+                );
+              })}
             </ScrollView>
+          </View>
+        )}
 
-            <View style={localStyles.modalActions}>
-              <TouchableOpacity
-                testID="filters-reset"
-                style={localStyles.resetButton}
-                onPress={handleResetFilters}
-              >
-                <Text style={localStyles.resetButtonText}>Reset</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                testID="filters-apply"
-                style={localStyles.applyButton}
-                onPress={handleApplyFilters}
-              >
-                <Text style={localStyles.applyButtonText}>Apply</Text>
-              </TouchableOpacity>
-            </View>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
-      </Modal>
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <RestaurantCard
+              restaurant={item}
+              onPress={() => {
+                trackBusinessView(item.id).catch((err) => {
+                  console.error('Failed to track business view:', err);
+                });
+
+                router.push({
+                  pathname: '/(tabs)/business/[businessId]',
+                  params: {
+                    businessId: item.id,
+                    returnTo: '/(tabs)/list',
+                  },
+                });
+              }}
+              onTagPress={(tag) => {
+                // add tag to selected tags (avoid duplicates); keep the typed query so
+                // users can search within the tag-filtered results
+                setTags(prev => prev.includes(tag) ? prev : [...prev, tag]);
+              }}
+            />
+          )}
+          contentContainerStyle={{ paddingVertical: 8, paddingBottom: tags.length > 0 ? 48 : 8 }}
+          keyboardDismissMode="on-drag"
+        />
+
+        <Modal
+          visible={showFilters}
+          animationType="slide"
+          transparent={true}
+          onRequestClose={() => setShowFilters(false)}
+        >
+          <View style={localStyles.modalOverlay}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+              <View style={localStyles.modalContent}>
+                <View style={localStyles.modalHeader}>
+                  <Text style={localStyles.modalTitle}>Filters</Text>
+                  <TouchableOpacity onPress={() => setShowFilters(false)}>
+                    <Text style={localStyles.modalClose}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+                <ScrollView
+                  style={localStyles.modalScroll}
+                  contentContainerStyle={localStyles.modalScrollContent}
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {/* Location */}
+                  <View style={localStyles.accordionBlock}>
+                    <TouchableOpacity
+                      style={localStyles.accordionHeader}
+                      onPress={() => toggleSection('location')}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={localStyles.accordionTitle}>Location</Text>
+                      <Ionicons
+                        name={expandedSections.location ? 'chevron-down' : 'chevron-forward'}
+                        size={20}
+                        color={scheme === 'dark' ? '#ccc' : '#666'}
+                      />
+                    </TouchableOpacity>
+                    {expandedSections.location && (
+                      <View style={localStyles.accordionContent}>
+                        <View style={localStyles.filterSection}>
+                          <Text style={localStyles.filterLabel}>Area</Text>
+                          <TextInput
+                            style={localStyles.filterInput}
+                            placeholder="e.g. Hamilton, Lanark..."
+                            placeholderTextColor={scheme === 'dark' ? '#888' : '#999'}
+                            value={draftFilters.area}
+                            onChangeText={(text) => setDraftFilters((prev) => ({ ...prev, area: text }))}
+                          />
+                        </View>
+                        <View style={localStyles.filterSection}>
+                          <Text style={localStyles.filterLabel}>Max distance</Text>
+                          <Text style={localStyles.filterValue}>
+                            {draftFilters.maxDistanceMiles > 0 ? `${draftFilters.maxDistanceMiles} miles` : 'Any distance'}
+                          </Text>
+                          <Slider
+                            testID="max-distance-slider"
+                            minimumValue={0}
+                            maximumValue={50}
+                            step={1}
+                            value={draftFilters.maxDistanceMiles}
+                            onValueChange={(value) =>
+                              setDraftFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
+                            }
+                            minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                            maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
+                            thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                          />
+                        </View>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Venue & cuisine */}
+                  <View style={localStyles.accordionBlock}>
+                    <TouchableOpacity
+                      style={localStyles.accordionHeader}
+                      onPress={() => toggleSection('venue')}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={localStyles.accordionTitle}>Venue & cuisine</Text>
+                      <Ionicons
+                        name={expandedSections.venue ? 'chevron-down' : 'chevron-forward'}
+                        size={20}
+                        color={scheme === 'dark' ? '#ccc' : '#666'}
+                      />
+                    </TouchableOpacity>
+                    {expandedSections.venue && (
+                      <View style={localStyles.accordionContent}>
+                        <View style={localStyles.filterSection}>
+                          <Text style={localStyles.filterLabel}>Business type</Text>
+                          <View style={localStyles.tagsWrap}>
+                            {BUSINESS_TYPE_OPTIONS.map((opt) => {
+                              const selected = draftFilters.businessTypes.includes(opt.value);
+                              return (
+                                <TouchableOpacity
+                                  key={opt.value}
+                                  testID={`business-type-${opt.value}`}
+                                  style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
+                                  onPress={() =>
+                                    setDraftFilters((prev) => ({
+                                      ...prev,
+                                      businessTypes: selected
+                                        ? prev.businessTypes.filter((t) => t !== opt.value)
+                                        : [...prev.businessTypes, opt.value],
+                                    }))
+                                  }
+                                >
+                                  <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
+                                    {opt.label}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        <View style={localStyles.filterSection}>
+                          <Text style={localStyles.filterLabel}>Cuisine Type</Text>
+                          <View style={localStyles.tagsWrap}>
+                            {availableCuisines.length === 0 && (
+                              <Text style={localStyles.filterValue}>No cuisines available</Text>
+                            )}
+                            {availableCuisines.map((c) => {
+                              const selected = draftTags.includes(c);
+                              return (
+                                <TouchableOpacity
+                                  key={c}
+                                  testID={`cuisine-chip-${c}`}
+                                  style={[localStyles.tagChip, selected && localStyles.tagChipSelected]}
+                                  onPress={() =>
+                                    setDraftTags((prev) =>
+                                      prev.includes(c)
+                                        ? prev.filter((t) => t !== c)
+                                        : [...prev, c]
+                                    )
+                                  }
+                                >
+                                  <Text style={[localStyles.tagChipText, selected && localStyles.tagChipTextSelected]}>
+                                    {c}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+                        </View>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Price & quality */}
+                  <View style={localStyles.accordionBlock}>
+                    <TouchableOpacity
+                      style={localStyles.accordionHeader}
+                      onPress={() => toggleSection('price')}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={localStyles.accordionTitle}>Price & quality</Text>
+                      <Ionicons
+                        name={expandedSections.price ? 'chevron-down' : 'chevron-forward'}
+                        size={20}
+                        color={scheme === 'dark' ? '#ccc' : '#666'}
+                      />
+                    </TouchableOpacity>
+                    {expandedSections.price && (
+                      <View style={localStyles.accordionContent}>
+                        <View style={localStyles.filterSection}>
+                          <Text style={localStyles.filterLabel}>Cost</Text>
+                          <View style={localStyles.priceRangeContainer}>
+                            {(['£', '££', '£££'] as const).map((price) => {
+                              const isSelected = draftFilters.priceRange.includes(price);
+                              return (
+                                <TouchableOpacity
+                                  key={price}
+                                  testID={`price-range-${price}`}
+                                  style={[
+                                    localStyles.priceButton,
+                                    isSelected && localStyles.priceButtonSelected,
+                                  ]}
+                                  onPress={() =>
+                                    setDraftFilters((prev) => ({
+                                      ...prev,
+                                      priceRange: isSelected
+                                        ? prev.priceRange.filter((value) => value !== price)
+                                        : [...prev.priceRange, price],
+                                    }))
+                                  }
+                                >
+                                  <Text style={[
+                                    localStyles.priceButtonText,
+                                    isSelected && localStyles.priceButtonTextSelected,
+                                  ]}>
+                                    {price}
+                                  </Text>
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+                        </View>
+                        <View style={localStyles.filterSection}>
+                          <Text style={localStyles.filterLabel}>Minimum rating</Text>
+                          <Text style={localStyles.filterValue}>
+                            {draftFilters.minRating > 0
+                              ? `At least ${draftFilters.minRating.toFixed(1)} ★`
+                              : 'Any rating'}
+                          </Text>
+                          <Slider
+                            testID="min-rating-slider"
+                            minimumValue={0}
+                            maximumValue={5}
+                            step={0.5}
+                            value={draftFilters.minRating}
+                            onValueChange={(value) =>
+                              setDraftFilters((prev) => ({ ...prev, minRating: value }))
+                            }
+                            minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                            maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
+                            thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                          />
+                        </View>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Availability */}
+                  <View style={localStyles.accordionBlock}>
+                    <TouchableOpacity
+                      style={localStyles.accordionHeader}
+                      onPress={() => toggleSection('availability')}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={localStyles.accordionTitle}>Availability</Text>
+                      <Ionicons
+                        name={expandedSections.availability ? 'chevron-down' : 'chevron-forward'}
+                        size={20}
+                        color={scheme === 'dark' ? '#ccc' : '#666'}
+                      />
+                    </TouchableOpacity>
+                    {expandedSections.availability && (
+                      <View style={localStyles.accordionContent}>
+                        <View style={localStyles.filterSection}>
+                          <TouchableOpacity
+                            testID="filters-open-today"
+                            style={localStyles.checkboxRow}
+                            onPress={() =>
+                              setDraftFilters((prev) => ({ ...prev, openToday: !prev.openToday }))
+                            }
+                          >
+                            <Ionicons
+                              name={draftFilters.openToday ? 'checkbox' : 'square-outline'}
+                              size={20}
+                              color={scheme === 'dark' ? '#fff' : '#111'}
+                            />
+                            <Text style={localStyles.checkboxLabel}>Open today</Text>
+                          </TouchableOpacity>
+                        </View>
+                        <View style={localStyles.filterSection}>
+                          <TouchableOpacity
+                            testID="filters-has-promo"
+                            style={localStyles.checkboxRow}
+                            onPress={() =>
+                              setDraftFilters((prev) => ({ ...prev, hasPromo: !prev.hasPromo }))
+                            }
+                          >
+                            <Ionicons
+                              name={draftFilters.hasPromo ? 'checkbox' : 'square-outline'}
+                              size={20}
+                              color={scheme === 'dark' ? '#fff' : '#111'}
+                            />
+                            <Text style={localStyles.checkboxLabel}>Has promo</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                </ScrollView>
+
+                <View style={localStyles.modalActions}>
+                  <TouchableOpacity
+                    testID="filters-reset"
+                    style={localStyles.resetButton}
+                    onPress={handleResetFilters}
+                  >
+                    <Text style={localStyles.resetButtonText}>Reset</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID="filters-apply"
+                    style={localStyles.applyButton}
+                    onPress={handleApplyFilters}
+                  >
+                    <Text style={localStyles.applyButtonText}>Apply</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </Modal>
       </View>
     </TouchableWithoutFeedback>
   );

@@ -356,9 +356,8 @@ const registerBusiness = async (businessData) => {
       
       analytics: {
         views: 0,
-        saves: 0,
-        clickThroughs: 0,
-        lastUpdated: serverTimestamp()
+        favourites: 0,
+        lastUpdated: timestamp
       },
       
       verified: false,

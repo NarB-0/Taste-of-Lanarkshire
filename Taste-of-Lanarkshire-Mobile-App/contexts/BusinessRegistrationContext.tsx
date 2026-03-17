@@ -53,10 +53,12 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
 
     if (!auth.currentUser) throw new Error('User must be logged in');
 
+    console.log('CURRENT USER UID:', auth.currentUser.uid);
   // Check if business doc already exists
   const businessQuery = await getDocs(
     query(collection(db, 'businesses'), where('ownerId', '==', auth.currentUser.uid))
   );
+  console.log('EXISTING BUSINESS COUNT:', businessQuery.size);
 
   let businessDocRef;
   let businessId;
@@ -66,6 +68,7 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     const businessData = {
     name: businessInfo.businessName || '',
     type: businessInfo.category || '',
+    schemaVersion: 2,
     status: 'pending',
 
     location: {
@@ -95,12 +98,12 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     ownerId: auth.currentUser.uid,
     subscriptionExpiry: null,
 
-    analytics: {
-      views: 0,
-      saves: 0,
-      clickThroughs: 0,
-      lastUpdated: serverTimestamp(),
-    },
+      analytics: {
+        views: 0,
+        favourites: 0,
+        lastUpdated: serverTimestamp(),
+      },
+      analyticsDaily: {},
 
     verified: false,
     featured: false,
@@ -111,11 +114,13 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     updatedAt: serverTimestamp(),
   };
   const docRef = await addDoc(collection(db, 'businesses'), businessData);
+  console.log('CREATED BUSINESS DOC ID:', docRef.id);
   businessDocRef = docRef;
   businessId = docRef.id;
 
   }else{    // (Will always use this) Existing business - merge new setup info
     const businessDoc = businessQuery.docs[0];
+    console.log('UPDATING EXISTING BUSINESS DOC ID:', businessDoc.id);
     businessDocRef = businessDoc.ref;
     businessId = businessDoc.id;
 
@@ -145,12 +150,13 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
         photos: businessInfo.coverImage ? [...(businessDoc.data().media?.photos ?? []), businessInfo.coverImage] : businessDoc.data().media?.photos ?? [],
       },
 
-      analytics: businessDoc.data().analytics || {
-        views: 0,
-        saves: 0,
-        clickThroughs: 0,
+      analytics: {
+        views: businessDoc.data().analytics?.views ?? 0,
+        favourites: businessDoc.data().analytics?.favourites ?? 0,
         lastUpdated: serverTimestamp(),
       },
+      analyticsDaily: businessDoc.data().analyticsDaily ?? {},
+      
       verified: businessDoc.data().verified ?? false,
       featured: businessDoc.data().featured ?? false,
       avgRating: businessDoc.data().avgRating ?? 0,
