@@ -79,4 +79,76 @@ describe('RestaurantCard', () => {
 		expect(getByText('1.0 miles away')).toBeTruthy();
 		expect(getByText('£££')).toBeTruthy();
 	});
+
+	it('renders promotion text when promotion exists', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: 'Buy 2 main courses for 50% off',
+		};
+		const { getByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(getByText('Buy 2 main courses for 50% off')).toBeTruthy();
+	});
+
+	it('does not render promotion text when promotion flag is false', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: false,
+			promotion: 'Buy 2 main courses for 50% off',
+		};
+		const { queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(queryByText('Buy 2 main courses for 50% off')).toBeNull();
+	});
+
+	it('renders promotion when promotionExists is not provided', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotion: 'Weekend brunch deal',
+		};
+		const { getByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(getByText('Weekend brunch deal')).toBeTruthy();
+	});
+
+	it('does not render promotion when text is whitespace only', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: '   ',
+		};
+		const { queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(queryByText('   ')).toBeNull();
+	});
+
+	it('renders trimmed promotion text with single-line ellipsis props', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: '   Buy 2 main courses for 50% off   ',
+		};
+		const { getByText, queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+		const promoNode = getByText('Buy 2 main courses for 50% off');
+
+		expect(queryByText('Buy 2 main courses for 50% off')).toBeTruthy();
+		expect(promoNode.props.numberOfLines).toBe(1);
+		expect(promoNode.props.ellipsizeMode).toBe('tail');
+	});
 });

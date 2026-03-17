@@ -15,6 +15,8 @@ export type Restaurant = {
   openingHours?: Record<string, { open: string; close: string; closed: boolean }>;
   image?: string;
   location?: any;
+  promotion?: string;
+  promotionExists?: boolean;
   /** Promoted/featured business (used for "Has promo" filter until dedicated promo field exists). */
   featured?: boolean;
 };
@@ -59,8 +61,12 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
       borderColor: colors.cardBorder,
       backgroundColor: colors.cardBg,
       padding: 10,
+      alignItems: 'stretch',
+    },
+    topRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      width: '100%',
     },
     image: {
       width: 84,
@@ -125,6 +131,14 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
       fontSize: 12,
       color: metaText,
     },
+    promotionText: {
+      marginTop: 6,
+      fontSize: 15,
+      fontStyle: 'italic',
+      color: '#0A84FF',
+      textAlign: 'center',
+      width: '100%',
+    },
   });
 
   const cuisines: string[] = Array.isArray(restaurant.cuisine)
@@ -141,58 +155,65 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
     ? restaurant.type.trim().replace(/_/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase())
     : null;
 
+  const promotionText = typeof restaurant.promotion === 'string' ? restaurant.promotion.trim() : '';
+  const showPromotion = promotionText.length > 0 && restaurant.promotionExists !== false;
+
   return (
-    <Pressable ref={ref} onPress={onPress} style={({ pressed }) => [styles.wrapper, pressed && { opacity: 0.85 }]}>
-      <Image
-        source={restaurant.image ? { uri: restaurant.image } : require('../assets/images/icon.png')}
-        style={styles.image}
-      />
-      <View style={styles.content}>
-        <View style={styles.headerRow}>
-          <Text numberOfLines={1} style={styles.name}>{restaurant.name}</Text>
-          {typeLabel && (
-            <Text numberOfLines={1} style={styles.typeText}>{typeLabel}</Text>
-          )}
-        </View>
-
-        {cuisines.length > 0 && (
-          <View style={styles.tagsRow}>
-            {cuisines.map((c, i) => (
-              <TouchableOpacity
-                key={`${restaurant.id}-c-${i}`}
-                testID={`restaurant-tag-${restaurant.id}-${c}`}
-                onPress={(e) => {
-                  e?.stopPropagation?.();
-                  onTagPress?.(c);
-                }}
-                activeOpacity={0.8}
-                delayPressIn={50}
-                style={[styles.tag, { backgroundColor: colors.tagBg }]}
-              >
-                <Text numberOfLines={1} style={styles.tagText}>{c}</Text>
-              </TouchableOpacity>
-            ))}
+    <TouchableOpacity activeOpacity={0.85} style={styles.wrapper} onPress={onPress} ref={ref}>
+      <View style={styles.topRow}>
+        <Image
+          source={restaurant.image ? { uri: restaurant.image } : require('../assets/images/icon.png')}
+          style={styles.image}
+        />
+        <View style={styles.content}>
+          <View style={styles.headerRow}>
+            <Text numberOfLines={1} style={styles.name}>{restaurant.name}</Text>
+            {typeLabel && (
+              <Text numberOfLines={1} style={styles.typeText}>{typeLabel}</Text>
+            )}
           </View>
-        )}
 
-        <View style={styles.metaRow}>
-          {distanceMiles !== null && (
-            <View style={styles.metaItem}>
-              <Ionicons name="location" size={14} color={metaText} />
-              <Text style={[styles.metaText, { marginLeft: 4 }]}>
-                {distanceMiles.toFixed(1)} miles away
-              </Text>
+          {cuisines.length > 0 && (
+            <View style={styles.tagsRow}>
+              {cuisines.map((c, i) => (
+                <TouchableOpacity
+                  key={`${restaurant.id}-c-${i}`}
+                  testID={`restaurant-tag-${restaurant.id}-${c}`}
+                  onPress={() => onTagPress?.(c)}
+                  activeOpacity={0.8}
+                  style={[styles.tag, { backgroundColor: colors.tagBg }]}
+                >
+                  <Text numberOfLines={1} style={styles.tagText}>{c}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
           )}
-          {distanceMiles !== null && restaurant.priceRange && (
-            <Text style={styles.bulletText}>•</Text>
-          )}
-          {restaurant.priceRange && (
-            <Text style={styles.metaText}>{restaurant.priceRange}</Text>
-          )}
+
+          <View style={styles.metaRow}>
+            {distanceMiles !== null && (
+              <View style={styles.metaItem}>
+                <Ionicons name="location" size={14} color={metaText} />
+                <Text style={[styles.metaText, { marginLeft: 4 }]}>
+                  {distanceMiles.toFixed(1)} miles away
+                </Text>
+              </View>
+            )}
+            {distanceMiles !== null && restaurant.priceRange && (
+              <Text style={styles.bulletText}>•</Text>
+            )}
+            {restaurant.priceRange && (
+              <Text style={styles.metaText}>{restaurant.priceRange}</Text>
+            )}
+          </View>
         </View>
       </View>
-    </Pressable>
+
+      {showPromotion && (
+        <Text numberOfLines={1} ellipsizeMode="tail" style={styles.promotionText}>
+          {promotionText}
+        </Text>
+      )}
+    </TouchableOpacity>
   );
 });
 

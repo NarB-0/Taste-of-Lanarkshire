@@ -131,6 +131,8 @@ export default function TabTwoScreen() {
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
             openingHours: data.businessInfo?.openingHours || undefined,
+            promotion: typeof data.promotion === 'string' ? data.promotion : undefined,
+            promotionExists: data.promotionExists === true,
             featured: data.featured === true,
           };
         });
