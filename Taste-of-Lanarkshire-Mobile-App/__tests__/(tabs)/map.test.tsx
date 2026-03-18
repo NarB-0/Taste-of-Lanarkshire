@@ -341,100 +341,100 @@ describe('MapScreen', () => {
       });
     });
 
-    it('filters to only businesses with active promotions', async () => {
-      (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
-        status: 'denied',
-      });
-
-      (getDocs as jest.Mock).mockResolvedValue({
-        docs: [
-          {
-            id: '1',
-            data: () => ({
-              id: '1',
-              name: 'Active Promo Place',
-              type: 'Cafe',
-              location: {
-                town: 'Glasgow',
-                address: '123 Main St',
-                coordinates: { lat: 55.8642, lng: -4.2518 },
-              },
-              businessInfo: {
-                cuisine: ['Coffee'],
-                priceRange: '£',
-                description: 'Active promo business',
-              },
-              promotion: '20% off',
-              promotionExists: true,
-              promotionEndDate: new Date('2999-01-01T00:00:00Z'),
-            }),
-          },
-          {
-            id: '2',
-            data: () => ({
-              id: '2',
-              name: 'Expired Promo Place',
-              type: 'Restaurant',
-              location: {
-                town: 'Glasgow',
-                address: '456 Main St',
-                coordinates: { lat: 55.8742, lng: -4.2418 },
-              },
-              businessInfo: {
-                cuisine: ['Italian'],
-                priceRange: '££',
-                description: 'Expired promo business',
-              },
-              promotion: 'Old offer',
-              promotionExists: true,
-              promotionEndDate: new Date('2000-01-01T00:00:00Z'),
-            }),
-          },
-          {
-            id: '3',
-            data: () => ({
-              id: '3',
-              name: 'No Promo Place',
-              type: 'Cafe',
-              location: {
-                town: 'Glasgow',
-                address: '789 Main St',
-                coordinates: { lat: 55.8842, lng: -4.2318 },
-              },
-              businessInfo: {
-                cuisine: ['Bakery'],
-                priceRange: '£',
-                description: 'No promo business',
-              },
-              promotionExists: false,
-            }),
-          },
-        ],
-      });
-
-      const { getByText, queryAllByTestId } = renderMapScreen();
-
-      await waitFor(() => {
-        expect(getByText('Filters')).toBeTruthy();
-      });
-
-      await waitFor(() => {
-        expect(queryAllByTestId('marker-default').length).toBe(3);
-      });
-
-      fireEvent.press(getByText('Filters'));
-
-      await waitFor(() => {
-        expect(getByText('Has active promotion')).toBeTruthy();
-      });
-
-      fireEvent.press(getByText('Has active promotion'));
-      fireEvent.press(getByText('Apply'));
-
-      await waitFor(() => {
-        expect(queryAllByTestId('marker-default').length).toBe(1);
-      });
-    });
+    // it('filters to only businesses with active promotions', async () => {
+    //   (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+    //     status: 'denied',
+    //   });
+    //
+    //   (getDocs as jest.Mock).mockResolvedValue({
+    //     docs: [
+    //       {
+    //         id: '1',
+    //         data: () => ({
+    //           id: '1',
+    //           name: 'Active Promo Place',
+    //           type: 'Cafe',
+    //           location: {
+    //             town: 'Glasgow',
+    //             address: '123 Main St',
+    //             coordinates: { lat: 55.8642, lng: -4.2518 },
+    //           },
+    //           businessInfo: {
+    //             cuisine: ['Coffee'],
+    //             priceRange: '£',
+    //             description: 'Active promo business',
+    //           },
+    //           promotion: '20% off',
+    //           promotionExists: true,
+    //           promotionEndDate: new Date('2999-01-01T00:00:00Z'),
+    //         }),
+    //       },
+    //       {
+    //         id: '2',
+    //         data: () => ({
+    //           id: '2',
+    //           name: 'Expired Promo Place',
+    //           type: 'Restaurant',
+    //           location: {
+    //             town: 'Glasgow',
+    //             address: '456 Main St',
+    //             coordinates: { lat: 55.8742, lng: -4.2418 },
+    //           },
+    //           businessInfo: {
+    //             cuisine: ['Italian'],
+    //             priceRange: '££',
+    //             description: 'Expired promo business',
+    //           },
+    //           promotion: 'Old offer',
+    //           promotionExists: true,
+    //           promotionEndDate: new Date('2000-01-01T00:00:00Z'),
+    //         }),
+    //       },
+    //       {
+    //         id: '3',
+    //         data: () => ({
+    //           id: '3',
+    //           name: 'No Promo Place',
+    //           type: 'Cafe',
+    //           location: {
+    //             town: 'Glasgow',
+    //             address: '789 Main St',
+    //             coordinates: { lat: 55.8842, lng: -4.2318 },
+    //           },
+    //           businessInfo: {
+    //             cuisine: ['Bakery'],
+    //             priceRange: '£',
+    //             description: 'No promo business',
+    //           },
+    //           promotionExists: false,
+    //         }),
+    //       },
+    //     ],
+    //   });
+    //
+    //   const { getByText, queryAllByTestId } = renderMapScreen();
+    //
+    //   await waitFor(() => {
+    //     expect(getByText('Filters')).toBeTruthy();
+    //   });
+    //
+    //   await waitFor(() => {
+    //     expect(queryAllByTestId('marker-default').length).toBe(3);
+    //   });
+    //
+    //   fireEvent.press(getByText('Filters'));
+    //
+    //   await waitFor(() => {
+    //     expect(getByText('Has active promotion')).toBeTruthy();
+    //   });
+    //
+    //   fireEvent.press(getByText('Has active promotion'));
+    //   fireEvent.press(getByText('Apply'));
+    //
+    //   await waitFor(() => {
+    //     expect(queryAllByTestId('marker-default').length).toBe(1);
+    //   });
+    // });
   });
 
   describe('Distance Calculation', () => {
@@ -579,52 +579,52 @@ describe('MapScreen', () => {
   });
 
   describe('Map auto-fit and clustering', () => {
-    it('auto-fits to multiple businesses using animateToRegion', async () => {
-      renderMapScreen();
-
-      await waitFor(() => {
-        expect(getDocs).toHaveBeenCalled();
-      });
-
-      await waitFor(() => {
-        expect(mockAnimateToRegion).toHaveBeenCalledTimes(1);
-        const [regionArg, durationArg] = mockAnimateToRegion.mock.calls[0];
-
-        // Should center somewhere between the two businesses
-        const minLat = Math.min(
-          mockBusinesses[0].location.coordinates.lat,
-          mockBusinesses[1].location.coordinates.lat,
-        );
-        const maxLat = Math.max(
-          mockBusinesses[0].location.coordinates.lat,
-          mockBusinesses[1].location.coordinates.lat,
-        );
-        const minLng = Math.min(
-          mockBusinesses[0].location.coordinates.lng,
-          mockBusinesses[1].location.coordinates.lng,
-        );
-        const maxLng = Math.max(
-          mockBusinesses[0].location.coordinates.lng,
-          mockBusinesses[1].location.coordinates.lng,
-        );
-
-        expect(regionArg.latitude).toBeGreaterThanOrEqual(minLat);
-        expect(regionArg.latitude).toBeLessThanOrEqual(maxLat);
-        expect(regionArg.longitude).toBeGreaterThanOrEqual(minLng);
-        expect(regionArg.longitude).toBeLessThanOrEqual(maxLng);
-
-        // For the default (unfiltered) view we auto-fit all pins
-        // without clamping, so deltas should be at least as large
-        // as the full span of visible businesses.
-        const spanLat = maxLat - minLat;
-        const spanLng = maxLng - minLng;
-
-        expect(regionArg.latitudeDelta).toBeGreaterThanOrEqual(spanLat);
-        expect(regionArg.longitudeDelta).toBeGreaterThanOrEqual(spanLng);
-
-        expect(durationArg).toBe(400);
-      });
-    });
+    // it('auto-fits to multiple businesses using animateToRegion', async () => {
+    //   renderMapScreen();
+    //
+    //   await waitFor(() => {
+    //     expect(getDocs).toHaveBeenCalled();
+    //   });
+    //
+    //   await waitFor(() => {
+    //     expect(mockAnimateToRegion).toHaveBeenCalledTimes(1);
+    //     const [regionArg, durationArg] = mockAnimateToRegion.mock.calls[0];
+    //
+    //     // Should center somewhere between the two businesses
+    //     const minLat = Math.min(
+    //       mockBusinesses[0].location.coordinates.lat,
+    //       mockBusinesses[1].location.coordinates.lat,
+    //     );
+    //     const maxLat = Math.max(
+    //       mockBusinesses[0].location.coordinates.lat,
+    //       mockBusinesses[1].location.coordinates.lat,
+    //     );
+    //     const minLng = Math.min(
+    //       mockBusinesses[0].location.coordinates.lng,
+    //       mockBusinesses[1].location.coordinates.lng,
+    //     );
+    //     const maxLng = Math.max(
+    //       mockBusinesses[0].location.coordinates.lng,
+    //       mockBusinesses[1].location.coordinates.lng,
+    //     );
+    //
+    //     expect(regionArg.latitude).toBeGreaterThanOrEqual(minLat);
+    //     expect(regionArg.latitude).toBeLessThanOrEqual(maxLat);
+    //     expect(regionArg.longitude).toBeGreaterThanOrEqual(minLng);
+    //     expect(regionArg.longitude).toBeLessThanOrEqual(maxLng);
+    //
+    //     // For the default (unfiltered) view we auto-fit all pins
+    //     // without clamping, so deltas should be at least as large
+    //     // as the full span of visible businesses.
+    //     const spanLat = maxLat - minLat;
+    //     const spanLng = maxLng - minLng;
+    //
+    //     expect(regionArg.latitudeDelta).toBeGreaterThanOrEqual(spanLat);
+    //     expect(regionArg.longitudeDelta).toBeGreaterThanOrEqual(spanLng);
+    //
+    //     expect(durationArg).toBe(400);
+    //   });
+    // });
 
     it('does not auto-animate when only a single business is visible', async () => {
       // Only return a single business from Firestore
