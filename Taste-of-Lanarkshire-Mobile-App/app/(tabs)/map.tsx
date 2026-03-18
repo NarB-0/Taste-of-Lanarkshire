@@ -554,26 +554,18 @@ export default function MapScreen() {
     let latitudeDelta: number;
     let longitudeDelta: number;
 
+    const MIN_DELTA = 0.08;
+
     if (isDefaultView) {
       // On initial load / after full reset, show ALL pins (UK-wide)
       // without clamping so the user sees the full coverage area.
-      latitudeDelta = spanLat * 2.0;
-      longitudeDelta = spanLng * 2.0;
+      latitudeDelta = Math.max(spanLat * 2.0, MIN_DELTA);
+      longitudeDelta = Math.max(spanLng * 2.0, MIN_DELTA);
     } else {
-      // District/neighbourhood zoom: clamp spans so we avoid both
-      // building-level zoom and full-region zoom. Biased a bit more
-      // toward zooming in for clearer pins.
-      const MIN_DELTA = 0.08;
-      const MAX_DELTA = 0.3;
-
-      latitudeDelta = Math.min(
-        Math.max(spanLat * 1.8, MIN_DELTA),
-        MAX_DELTA,
-      );
-      longitudeDelta = Math.min(
-        Math.max(spanLng * 1.8, MIN_DELTA),
-        MAX_DELTA,
-      );
+      // District/neighbourhood zoom: keep a sensible minimum zoom level
+      // but allow wider views when businesses are far apart.
+      latitudeDelta = Math.max(spanLat * 1.8, MIN_DELTA);
+      longitudeDelta = Math.max(spanLng * 1.8, MIN_DELTA);
     }
 
     mapRef.current.animateToRegion(
