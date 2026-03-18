@@ -256,7 +256,6 @@ describe('MapScreen', () => {
         expect(getByText('Cost')).toBeTruthy();
         expect(getByText('Max distance')).toBeTruthy();
         expect(getByText('Cuisine Type')).toBeTruthy();
-        expect(getByText('Minimum rating')).toBeTruthy();
         expect(getByText('Open today')).toBeTruthy();
       });
     });
@@ -339,6 +338,101 @@ describe('MapScreen', () => {
       // Filters button label should be back to base (no count)
       await waitFor(() => {
         expect(getByText('Filters')).toBeTruthy();
+      });
+    });
+
+    it('filters to only businesses with active promotions', async () => {
+      (Location.requestForegroundPermissionsAsync as jest.Mock).mockResolvedValue({
+        status: 'denied',
+      });
+
+      (getDocs as jest.Mock).mockResolvedValue({
+        docs: [
+          {
+            id: '1',
+            data: () => ({
+              id: '1',
+              name: 'Active Promo Place',
+              type: 'Cafe',
+              location: {
+                town: 'Glasgow',
+                address: '123 Main St',
+                coordinates: { lat: 55.8642, lng: -4.2518 },
+              },
+              businessInfo: {
+                cuisine: ['Coffee'],
+                priceRange: '£',
+                description: 'Active promo business',
+              },
+              promotion: '20% off',
+              promotionExists: true,
+              promotionEndDate: new Date('2999-01-01T00:00:00Z'),
+            }),
+          },
+          {
+            id: '2',
+            data: () => ({
+              id: '2',
+              name: 'Expired Promo Place',
+              type: 'Restaurant',
+              location: {
+                town: 'Glasgow',
+                address: '456 Main St',
+                coordinates: { lat: 55.8742, lng: -4.2418 },
+              },
+              businessInfo: {
+                cuisine: ['Italian'],
+                priceRange: '££',
+                description: 'Expired promo business',
+              },
+              promotion: 'Old offer',
+              promotionExists: true,
+              promotionEndDate: new Date('2000-01-01T00:00:00Z'),
+            }),
+          },
+          {
+            id: '3',
+            data: () => ({
+              id: '3',
+              name: 'No Promo Place',
+              type: 'Cafe',
+              location: {
+                town: 'Glasgow',
+                address: '789 Main St',
+                coordinates: { lat: 55.8842, lng: -4.2318 },
+              },
+              businessInfo: {
+                cuisine: ['Bakery'],
+                priceRange: '£',
+                description: 'No promo business',
+              },
+              promotionExists: false,
+            }),
+          },
+        ],
+      });
+
+      const { getByText, queryAllByTestId } = renderMapScreen();
+
+      await waitFor(() => {
+        expect(getByText('Filters')).toBeTruthy();
+      });
+
+      await waitFor(() => {
+        expect(queryAllByTestId('marker-default').length).toBe(3);
+      });
+
+      fireEvent.press(getByText('Filters'));
+
+      await waitFor(() => {
+        expect(getByText('Has active promotion')).toBeTruthy();
+      });
+
+      fireEvent.press(getByText('Has active promotion'));
+      fireEvent.press(getByText('Apply'));
+
+      await waitFor(() => {
+        expect(queryAllByTestId('marker-default').length).toBe(1);
       });
     });
   });

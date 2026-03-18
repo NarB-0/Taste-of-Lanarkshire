@@ -52,13 +52,6 @@ describe('RestaurantCard', () => {
 		expect(queryByText('Cafe')).toBeNull();
 	});
 
-	it('renders review fallback when there are no reviews', () => {
-		const restaurant = { id: '1', name: 'Quiet Spot', cuisine: 'British', image: '' };
-		const { getByText, queryByText } = render(<RestaurantCard restaurant={restaurant} />);
-
-		expect(getByText('No Reviews Yet')).toBeTruthy();
-		expect(queryByText(/\d\.\d/)).toBeNull();
-	});
 
 	it('omits distance and price when missing', () => {
 		const restaurant = { id: '1', name: 'Hidden Gem', cuisine: 'Thai', image: '' };
@@ -68,7 +61,7 @@ describe('RestaurantCard', () => {
 		expect(queryByText('£')).toBeNull();
 	});
 
-	it('renders rating, distance, and price when provided', () => {
+	it('renders distance and price when provided', () => {
 		const restaurant = {
 			id: '1',
 			name: 'Rating House',
@@ -79,10 +72,98 @@ describe('RestaurantCard', () => {
 			distanceKm: 1.60934,
 			priceRange: '£££',
 		};
-		const { getByText } = render(<RestaurantCard restaurant={restaurant} />);
+		const { getByText, queryByText } = render(<RestaurantCard restaurant={restaurant} />);
 
-		expect(getByText('4.7 (12)')).toBeTruthy();
+		expect(queryByText('4.7 (12)')).toBeNull();
+		expect(queryByText('No Reviews Yet')).toBeNull();
 		expect(getByText('1.0 miles away')).toBeTruthy();
 		expect(getByText('£££')).toBeTruthy();
+	});
+
+	it('renders promotion text when promotion exists', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: 'Buy 2 main courses for 50% off',
+		};
+		const { getByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(getByText('Buy 2 main courses for 50% off')).toBeTruthy();
+	});
+
+	it('does not render promotion text when promotion flag is false', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: false,
+			promotion: 'Buy 2 main courses for 50% off',
+		};
+		const { queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(queryByText('Buy 2 main courses for 50% off')).toBeNull();
+	});
+
+	it('renders promotion when promotionExists is not provided', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotion: 'Weekend brunch deal',
+		};
+		const { getByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(getByText('Weekend brunch deal')).toBeTruthy();
+	});
+
+	it('does not render promotion when text is whitespace only', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: '   ',
+		};
+		const { queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(queryByText('   ')).toBeNull();
+	});
+
+	it('renders trimmed promotion text with single-line ellipsis props', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: '   Buy 2 main courses for 50% off   ',
+		};
+		const { getByText, queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+		const promoNode = getByText('Buy 2 main courses for 50% off');
+
+		expect(queryByText('Buy 2 main courses for 50% off')).toBeTruthy();
+		expect(promoNode.props.numberOfLines).toBe(1);
+		expect(promoNode.props.ellipsizeMode).toBe('tail');
+	});
+
+	it('does not render promotion when promotion has expired', () => {
+		const restaurant = {
+			id: '1',
+			name: 'The Bakehouse',
+			cuisine: 'Bakery',
+			image: '',
+			promotionExists: true,
+			promotion: 'Expired offer',
+			promotionEndDate: new Date('2000-01-01T00:00:00Z'),
+		};
+		const { queryByText } = render(<RestaurantCard restaurant={restaurant} />);
+
+		expect(queryByText('Expired offer')).toBeNull();
 	});
 });

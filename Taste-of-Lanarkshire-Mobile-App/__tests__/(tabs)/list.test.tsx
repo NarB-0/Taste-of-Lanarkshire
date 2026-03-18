@@ -113,7 +113,6 @@ describe('List screen', () => {
 
     await waitFor(() => {
       expect(getByText('69.1 miles away')).toBeTruthy();
-      expect(getByText('4.7 (12)')).toBeTruthy();
       expect(getByText('££')).toBeTruthy();
     });
   });
@@ -311,7 +310,6 @@ describe('List screen', () => {
     fireEvent.press(getByTestId('filters-button'));
     fireEvent.press(getByTestId('price-range-££'));
     fireEvent.press(getByTestId('cuisine-chip-French'));
-    fireEvent(getByTestId('min-rating-slider'), 'valueChange', 4.5);
     fireEvent.press(getByTestId('filters-reset'));
     fireEvent.press(getByTestId('filters-apply'));
 
@@ -401,51 +399,6 @@ describe('List screen', () => {
     });
   });
 
-  it('filters by minimum rating', async () => {
-    (getDocs as jest.Mock).mockResolvedValue({
-      docs: [
-        {
-          id: '1',
-          data: () => ({
-            name: 'Good Eats',
-            type: 'restaurant',
-            businessInfo: { cuisine: ['British'], priceRange: '££' },
-            avgRating: 4.2,
-            reviewCount: 8,
-            location: { coordinates: { lat: 0, lng: 0.1 } },
-          }),
-        },
-        {
-          id: '2',
-          data: () => ({
-            name: 'Top Rated',
-            type: 'restaurant',
-            businessInfo: { cuisine: ['Italian'], priceRange: '£££' },
-            avgRating: 4.8,
-            reviewCount: 22,
-            location: { coordinates: { lat: 0, lng: 0.2 } },
-          }),
-        },
-      ],
-    });
-
-    const { getByText, queryByText, getByTestId } = renderListScreen();
-
-    await waitFor(() => {
-      expect(getByText('Good Eats')).toBeTruthy();
-      expect(getByText('Top Rated')).toBeTruthy();
-    });
-
-    fireEvent.press(getByTestId('filters-button'));
-    fireEvent(getByTestId('min-rating-slider'), 'valueChange', 4.5);
-    fireEvent.press(getByTestId('filters-apply'));
-
-    await waitFor(() => {
-      expect(getByText('Top Rated')).toBeTruthy();
-      expect(queryByText('Good Eats')).toBeNull();
-    });
-  });
-
   it('filters by open today using opening hours', async () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2025-01-06T10:00:00Z'));
@@ -508,5 +461,66 @@ describe('List screen', () => {
     expect(queryByText('Closed Today Deli')).toBeNull();
 
     jest.useRealTimers();
+  });
+
+  it('filters by has active promotion', async () => {
+    (getDocs as jest.Mock).mockResolvedValue({
+      docs: [
+        {
+          id: '1',
+          data: () => ({
+            name: 'Active Promo Cafe',
+            type: 'cafe',
+            businessInfo: { cuisine: ['Coffee'], priceRange: '£' },
+            promotion: 'Half price coffee',
+            promotionExists: true,
+            promotionEndDate: new Date('2999-03-20T12:00:00Z'),
+            location: { coordinates: { lat: 0, lng: 0.1 } },
+          }),
+        },
+        {
+          id: '2',
+          data: () => ({
+            name: 'Expired Promo Bistro',
+            type: 'restaurant',
+            businessInfo: { cuisine: ['French'], priceRange: '££' },
+            promotion: 'Old deal',
+            promotionExists: true,
+            promotionEndDate: new Date('2000-03-10T12:00:00Z'),
+            location: { coordinates: { lat: 0, lng: 0.2 } },
+          }),
+        },
+        {
+          id: '3',
+          data: () => ({
+            name: 'No Promo Deli',
+            type: 'cafe',
+            businessInfo: { cuisine: ['Sandwiches'], priceRange: '£' },
+            promotion: 'Not active',
+            promotionExists: false,
+            location: { coordinates: { lat: 0, lng: 0.3 } },
+          }),
+        },
+      ],
+    });
+
+    const { getByText, getByTestId, queryByText } = renderListScreen();
+
+    await waitFor(() => {
+      expect(getByText('Active Promo Cafe')).toBeTruthy();
+      expect(getByText('Expired Promo Bistro')).toBeTruthy();
+      expect(getByText('No Promo Deli')).toBeTruthy();
+    });
+
+    fireEvent.press(getByTestId('filters-button'));
+    expect(getByText('Has active promotion')).toBeTruthy();
+    fireEvent.press(getByTestId('filters-has-promo'));
+    fireEvent.press(getByTestId('filters-apply'));
+
+    await waitFor(() => {
+      expect(getByText('Active Promo Cafe')).toBeTruthy();
+      expect(queryByText('Expired Promo Bistro')).toBeNull();
+      expect(queryByText('No Promo Deli')).toBeNull();
+    });
   });
 });

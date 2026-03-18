@@ -83,7 +83,7 @@ export default function TabTwoScreen() {
             lng: location.coords.longitude,
           });
         }
-      } catch (err) {
+      } catch {
         console.log('Location permission denied or unavailable');
       }
     })();
@@ -132,6 +132,9 @@ export default function TabTwoScreen() {
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
             openingHours: data.businessInfo?.openingHours || undefined,
+            promotion: typeof data.promotion === 'string' ? data.promotion : undefined,
+            promotionExists: data.promotionExists === true,
+            promotionEndDate: data.promotionEndDate ?? undefined,
             featured: data.featured === true,
           };
         });
@@ -217,17 +220,31 @@ export default function TabTwoScreen() {
     }
 
     if (filters.hasPromo) {
-      filteredResults = filteredResults.filter((r) => r.featured === true);
+      filteredResults = filteredResults.filter((r) => {
+        const promoText = typeof r.promotion === 'string' ? r.promotion.trim() : '';
+        if (!r.promotionExists || promoText.length === 0) return false;
+
+        const rawEndDate = (r as any).promotionEndDate;
+        if (!rawEndDate) return true;
+
+        let endDate: Date | null = null;
+        if (rawEndDate instanceof Date) {
+          endDate = rawEndDate;
+        } else if (typeof rawEndDate?.toDate === 'function') {
+          endDate = rawEndDate.toDate();
+        } else if (typeof rawEndDate === 'string' || typeof rawEndDate === 'number') {
+          const parsed = new Date(rawEndDate);
+          endDate = Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
+        return endDate ? endDate.getTime() >= Date.now() : true;
+      });
     }
 
     if (filters.priceRange.length > 0) {
       filteredResults = filteredResults.filter((r) =>
         r.priceRange ? filters.priceRange.includes(r.priceRange as '£' | '££' | '£££') : false
       );
-    }
-
-    if (filters.minRating > 0) {
-      filteredResults = filteredResults.filter((r) => (r.avgRating ?? 0) >= filters.minRating);
     }
 
     if (filters.openToday) {
@@ -271,7 +288,6 @@ export default function TabTwoScreen() {
     const reset: RestaurantFilters = {
       priceRange: [],
       maxDistanceMiles: 0,
-      minRating: 0,
       openToday: false,
       area: '',
       businessTypes: [],
@@ -582,27 +598,6 @@ export default function TabTwoScreen() {
                             })}
                           </View>
                         </View>
-                        <View style={localStyles.filterSection}>
-                          <Text style={localStyles.filterLabel}>Minimum rating</Text>
-                          <Text style={localStyles.filterValue}>
-                            {draftFilters.minRating > 0
-                              ? `At least ${draftFilters.minRating.toFixed(1)} ★`
-                              : 'Any rating'}
-                          </Text>
-                          <Slider
-                            testID="min-rating-slider"
-                            minimumValue={0}
-                            maximumValue={5}
-                            step={0.5}
-                            value={draftFilters.minRating}
-                            onValueChange={(value) =>
-                              setDraftFilters((prev) => ({ ...prev, minRating: value }))
-                            }
-                            minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                            maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
-                            thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                          />
-                        </View>
                       </View>
                     )}
                   </View>
@@ -652,7 +647,7 @@ export default function TabTwoScreen() {
                               size={20}
                               color={scheme === 'dark' ? '#fff' : '#111'}
                             />
-                            <Text style={localStyles.checkboxLabel}>Has promo</Text>
+                            <Text style={localStyles.checkboxLabel}>Has active promotion</Text>
                           </TouchableOpacity>
                         </View>
                       </View>

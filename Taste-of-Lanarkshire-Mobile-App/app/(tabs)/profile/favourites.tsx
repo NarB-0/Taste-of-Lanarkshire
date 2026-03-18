@@ -77,6 +77,10 @@ export default function TabTwoScreen() {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
             cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
+            type: data.type || undefined,
+            priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
+            promotion: typeof data.promotion === 'string' ? data.promotion : undefined,
+            promotionExists: data.promotionExists === true,
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
           };

@@ -15,13 +15,12 @@ export const BUSINESS_TYPE_OPTIONS = [
 export type RestaurantFilters = {
   priceRange: PriceRange[];
   maxDistanceMiles: number;
-  minRating: number;
   openToday: boolean;
   /** Area filter: text matched against location.town (and address). Label "Area" in UI. */
   area: string;
   /** Filter by business type (restaurant, cafe, coffee_shop, pub, bar, takeaway). */
   businessTypes: string[];
-  /** When true, show only businesses with an active promo. Currently maps to featured flag; replace with real promo field when added. */
+  /** When true, show only businesses with an active promotion. */
   hasPromo: boolean;
 };
 
@@ -39,7 +38,6 @@ type RestaurantFiltersContextValue = {
 const defaultFilters: RestaurantFilters = {
   priceRange: [],
   maxDistanceMiles: 0,
-  minRating: 0,
   openToday: false,
   area: '',
   businessTypes: [],
@@ -61,7 +59,6 @@ export const RestaurantFiltersProvider = ({ children }: { children: React.ReactN
         tags.length > 0,
         filters.priceRange.length > 0,
         filters.maxDistanceMiles > 0,
-        filters.minRating > 0,
         filters.openToday,
         filters.area.trim().length > 0,
         filters.businessTypes.length > 0,
@@ -72,7 +69,6 @@ export const RestaurantFiltersProvider = ({ children }: { children: React.ReactN
       filters.businessTypes.length,
       filters.hasPromo,
       filters.maxDistanceMiles,
-      filters.minRating,
       filters.openToday,
       filters.priceRange.length,
       tags.length,
