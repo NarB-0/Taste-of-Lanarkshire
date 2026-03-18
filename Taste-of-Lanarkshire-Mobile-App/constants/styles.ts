@@ -15,13 +15,15 @@ const dark_colors = {
     link                : '#39f',
     background_header   : '#111',
     background_tab_bar  : '#111',
-    foreground_tab_bar  : '#77aaff'
+    foreground_tab_bar  : '#77aaff',
+    highlight           : '#414141ff',
+    logo_background      : '#000000'
 }
 
 const light_colors = {
     background_default  : '#fff',
     background_alternate: '#ccc',
-    foreground_default  : '#333',
+    foreground_default  : '#000',
     background_button   : '#ccc',
     foreground_button   : '#333',
     background_danger   : '#cc2210',
@@ -32,7 +34,9 @@ const light_colors = {
     link                : '#33f',
     background_header   : '#e1e1e1',
     background_tab_bar  : '#e1e1e1',
-    foreground_tab_bar  : '#0055ff'
+    foreground_tab_bar  : '#0055ff',
+    highlight           : '#a2a2a2',
+    logo_background      : '#ccc'
 }
 
 function styleCreator(colors: any) {
@@ -44,15 +48,28 @@ function styleCreator(colors: any) {
         alternate: {
             backgroundColor: colors.background_alternate,
         },
+        card: {
+            backgroundColor: colors.background_alternate,
+            paddingTop: 20,
+            paddingBottom: 20,
+            paddingLeft: 20,
+            paddingRight: 20,
+            borderRadius: 20,
+        },
         text: {
             color: colors.foreground_default,
             fontSize: 14,
         },
-        button: {
-            backgroundColor: colors.background_button,
-            fontSize: 20,
-            textDecorationLine: 'underline',
-            color: colors.foreground_button,
+        contrast: {
+            color: colors.foreground_default,
+        },
+        background: {
+            backgroundColor: colors.background_default,
+        },
+        boldText: {
+            color: colors.foreground_default,
+            fontWeight: 'bold',
+            fontSize: 14,
         },
         danger: {
             backgroundColor: colors.background_danger,
@@ -63,7 +80,7 @@ function styleCreator(colors: any) {
         },
         content: {
             flex: 1,
-            justifyContent: 'center',
+            alignItems: 'center',
             padding: 20,
         },
         title: {
@@ -74,10 +91,17 @@ function styleCreator(colors: any) {
             textAlign: 'center',
         },
         subtitle: {
-            fontSize: 16,
+            fontSize: 20,
             color: colors.subtitle,
             marginBottom: 40,
             textAlign: 'center',
+        },
+        sectionTitle: {
+            fontSize: 20,
+            color: colors.subtitle,
+            marginTop: -4, /* This is because the font size makes it appear lower, so it needs to be lifted slightly */
+            marginBottom: 8,
+            textAlign: 'left',
         },
         form: {
             width: '100%',
@@ -91,6 +115,12 @@ function styleCreator(colors: any) {
             marginBottom: 8,
             fontWeight: '500',
         },
+        labelBold: {
+            fontSize: 16,
+            fontWeight: 'bold',
+            color: colors.foreground_default,
+        },
+
         input: {
             backgroundColor: colors.background_input,
             color: colors.foreground_default,
@@ -100,12 +130,37 @@ function styleCreator(colors: any) {
             borderWidth: 1,
             borderColor: colors.border_input,
         },
+        
+        timeInput: { 
+            paddingVertical: 6,
+            paddingHorizontal: 12,
+            backgroundColor: colors.background_input,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: colors.border_input,
+            color: colors.foreground_default,
+        },
+
+        inputbox: {
+            height: 150,
+            backgroundColor: colors.background_input,
+            color: colors.foreground_default,
+            borderRadius: 8,
+            padding: 15,
+            fontSize: 16,
+            borderWidth: 1,
+            borderColor: colors.border_input,
+            textAlignVertical: 'top',
+             
+        },
+
         button: {
             backgroundColor: colors.background_button,
             borderRadius: 8,
             padding: 16,
             alignItems: 'center',
             marginTop: 10,
+            pressed: colors.highlight,
         },
         buttonDisabled: {
             opacity: 0.6,
@@ -128,16 +183,63 @@ function styleCreator(colors: any) {
         tabBarStyle: {
             backgroundColor: colors.background_header,
             borderTopWidth: 0,
+            paddingTop:10,
         },
         headerStyle: {
             backgroundColor: colors.background_tab_bar,
-            color: colors.foreground_tab_bar,
         },
         error:{
             color: "red",
-            fontSize : 14, 
-            margin : 5,
+            fontSize: 14,
+            margin: 5,
         },
+        chunks: {
+            paddingVertical: 8,
+            paddingHorizontal: 12,
+            borderRadius: 8,
+            borderWidth: 1,
+            marginRight: 8,
+            marginBottom: 8,
+
+        },
+
+        suggestions: {
+            backgroundColor: "#fff",
+            borderWidth: 1,
+            borderColor: "#ccc",
+            borderRadius: 8,
+            marginTop: 4,
+        },
+
+        addButton: {
+            width: 60,
+            marginLeft: 8,
+            paddingHorizontal: 16,
+            justifyContent: 'center',
+            borderRadius: 8,
+            borderWidth: 1,
+            backgroundColor: colors.background_button,
+            borderColor: '#ccc',
+        },
+
+        priceInput: {
+            flex: 1,
+            marginHorizontal: 4,
+            paddingVertical: 12,
+            borderRadius: 8,
+            borderWidth: 2,
+            alignItems: 'center',
+            justifyContent: 'center'
+        },
+        pictureInput: {
+            borderWidth: 1,
+            borderColor: '#ccc',
+            height: 150,
+            justifyContent: 'center',
+            alignItems: 'center',
+            borderRadius: 8,
+
+        }
     });
 }
 
@@ -148,3 +250,10 @@ const style_dark = styleCreator(dark_colors);
 export function getStyle(colorScheme: string) {
     return colorScheme === "dark" ? style_dark : style_light;
 };
+
+export function getColors(colorScheme: string) {
+    return colorScheme === "dark" ? dark_colors : light_colors;
+};
+export function getHeaderTintColor(colorScheme: string) {
+    return colorScheme === "dark" ? dark_colors.foreground_tab_bar : light_colors.foreground_tab_bar;
+}

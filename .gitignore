@@ -45,6 +45,7 @@ yarn-error.*
 .env.local
 .env.*.local
 !.env.example
+Taste-of-Lanarkshire-Mobile-App/.env
 
 # typescript
 *.tsbuildinfo
@@ -82,3 +83,7 @@ scripts/serviceAccountKey.json
 Taste-of-Lanarkshire-Mobile-App/scripts/serviceAccountKey.json
 *-serviceAccountKey.json
 firebase-adminsdk-*.json
+
+# Emulator data and exports
+.emulator-data/
+firebase-export-*/

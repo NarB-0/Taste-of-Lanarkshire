@@ -1,19 +1,62 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs , router } from 'expo-router';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 
-import React from 'react';
+
+import React, { useState, useEffect } from 'react'
+
 import Octicons from '@expo/vector-icons/Octicons';
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
-import { getStyle } from '@/constants/styles';
+import { getStyle, getHeaderTintColor } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
-export default function TabLayout() {
-  const styles = getStyle(useColorScheme());
-  const { user, role, loading } = useAuth();
+import Purchases from 'react-native-purchases';
 
-  if (loading) {
+
+export default function TabLayout() {
+  const colorScheme = useColorScheme() ?? 'light';
+  const styles = getStyle(colorScheme);
+  const { user, role, loading, isSetupComplete } = useAuth();
+  const [checkingAccess, setCheckingAccess] = useState(true);
+
+  useEffect(() => {
+    const checkAccess = async () => {
+      if (!user || role !== 'business') {
+        setCheckingAccess(false);
+        return;
+      }
+
+      try {
+        const customerInfo = await Purchases.getCustomerInfo();
+        const entitlement = customerInfo.entitlements.all['Taste of Lanarkshire Pro'];
+        const isActive = entitlement?.isActive;
+
+        if (!isActive) {
+          router.replace('/(auth)/business/setup/subscription');
+          return;
+        }
+
+        if (isSetupComplete === false) {
+          router.replace('/(auth)/business/setup/step1');
+          return;
+        }
+
+      } catch (error) {
+        console.error('Subscription check failed:', error);
+        router.replace('/(auth)/business/setup/subscription');
+      } finally {
+        setCheckingAccess(false);
+      }
+    };
+
+    if (!loading) {
+      checkAccess();
+    }
+  }, [user, role, loading, isSetupComplete]);
+
+  // Show loading icon while verifying access
+  if (loading || checkingAccess) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator size="large" color={styles.text.color} />
@@ -24,10 +67,16 @@ export default function TabLayout() {
   if (!user || role !== 'business') {
     return <Redirect href={user && role === 'customer' ? '/(tabs)/home' : '/'} />;
   }
+  
 
   return (
     <Tabs
-      screenOptions={[styles.headerStyle, styles.tabBarStyle]}
+      screenOptions={{
+        headerStyle: styles.headerStyle,
+        headerTintColor: getHeaderTintColor(colorScheme),
+        tabBarStyle: styles.tabBarStyle,
+        headerShown: false,
+      }}
       backBehavior='order'
     >
       <Tabs.Screen
@@ -51,13 +100,15 @@ export default function TabLayout() {
         name="finances"
         options={{
           title: 'Finances',
+          headerShown: false
         }}
       />
 
       <Tabs.Screen
-        name="business_profile"
+        name="profile"
         options={{
           title: 'Profile',
+          headerShown: false,
           tabBarIcon: ({ color }) => (<FontAwesome5 name="user-circle" size={24} color={color} />),
         }}
       />

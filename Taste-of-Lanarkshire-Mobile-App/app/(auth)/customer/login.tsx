@@ -17,41 +17,53 @@ import {
   KeyboardAvoidingView,
   Platform,
   useColorScheme,
+  ScrollView,
 } from 'react-native';
 import { Link, router } from 'expo-router';
+import { useForm, Controller } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
+
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle } from '@/constants/styles';
+import { getColors, getStyle } from '@/constants/styles';
+import { LogoImage } from '@/components/logo_image';
+
+interface CustomerLoginFormData {
+  email: string;
+  password: string;
+}
+
+const schema = yup.object({
+  email: yup.string().email('Enter a valid email').required('Email is required'),
+  password: yup.string().required('Password is required').min(8, 'Password must be at least 8 characters'),
+});
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme)
 
-  const handleLogin = async () => {
-    // Basic validation
-    if (!email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
+  const {control,handleSubmit,formState: { errors, isSubmitting },} = useForm<CustomerLoginFormData>({
+    resolver: yupResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
-    // Email validation (basic)
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
-
-    setLoading(true);
+  const handleLogin = async (data: any) => {
     try {
-      await signIn(email.trim(), password);
+      await signIn(data.email.trim(), data.password);
       // Navigate to home after successful login
+      router.dismissAll();
       router.replace('/(tabs)/home');
     } catch (error: any) {
       // Handle Firebase auth errors
       let errorMessage = 'Failed to login. Please try again.';
-      
+
       if (error.code === 'auth/user-not-found') {
         errorMessage = 'No account found with this email.';
       } else if (error.code === 'auth/wrong-password') {
@@ -60,61 +72,81 @@ export default function LoginScreen() {
         errorMessage = 'Invalid email address.';
       } else if (error.code === 'auth/too-many-requests') {
         errorMessage = 'Too many failed attempts. Please try again later.';
+      } else if (error.code === 'auth/invalid-credential') {
+        errorMessage = 'Invalid email or password.';
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       Alert.alert('Login Error', errorMessage);
-    } finally {
-      setLoading(false);
     }
   };
 
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
     >
-      <View style={styles.content}>
-        <Text style={styles.title}>Welcome Back</Text>
+      <ScrollView contentContainerStyle={[styles.scrollContent]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      
+        <View style={[styles.content, {
+          backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          overflow: 'hidden',
+        }]}>
+        <Text style={[styles.title, { marginTop: 20 }]}>Welcome Back</Text>
         <Text style={styles.subtitle}>Login to continue</Text>
 
         <View style={styles.form}>
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your email"
-              placeholderTextColor="#666"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-          </View>
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your email"
+                  placeholderTextColor="#666"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={value}
+                  onChangeText={onChange}
+                />
+                {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+              </View>
+            )}
+          />
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your password"
-              placeholderTextColor="#666"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              editable={!loading}
-            />
-          </View>
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your password"
+                  placeholderTextColor="#666"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  value={value}
+                  onChangeText={onChange}
+                />
+                {errors.password && (
+                  <Text style={styles.error}>{errors.password.message}</Text>
+                )}
+              </View>
+            )}
+          />
 
           <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
+            style={[styles.button, isSubmitting && styles.buttonDisabled]}
+            onPress={handleSubmit(handleLogin)}
+            disabled={isSubmitting}
           >
-            {loading ? (
+            {isSubmitting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.buttonText}>Login</Text>
@@ -124,13 +156,14 @@ export default function LoginScreen() {
           <View style={styles.linkContainer}>
             <Text style={styles.text}>Don't have an account? </Text>
             <Link href="/customer/signup" asChild>
-              <TouchableOpacity disabled={loading}>
+              <TouchableOpacity disabled={isSubmitting}>
                 <Text style={styles.link}>Sign Up</Text>
               </TouchableOpacity>
             </Link>
           </View>
         </View>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

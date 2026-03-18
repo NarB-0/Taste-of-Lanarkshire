@@ -1,16 +1,158 @@
-import { View, Text, Button, useColorScheme } from "react-native";
-import { router } from "expo-router";
+/**
+ * Login Screen- Business
+ * 
+ * This screen allows businesses to login with email and password.
+ * It uses Firebase Authentication for the sign-in process.
+ * It uses React hook Forms and Yup for validation
+ */
+import React, { use } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  useColorScheme,
+  Alert,
+} from 'react-native';
+import { Link, router } from 'expo-router';
+import { useForm, Controller } from 'react-hook-form';
+import { yupResolver } from '@hookform/resolvers/yup';
+import * as yup from 'yup';
 
-import { getStyle } from '@/constants/styles';
+import { useAuth } from '@/contexts/AuthContext';
+import { getColors, getStyle } from '@/constants/styles';
+import { LogoImage } from '@/components/logo_image';
+
+interface BusinessLoginFormData {
+  email: string;
+  password: string;
+}
+
+const schema = yup.object({
+  email: yup.string()
+    .email('Enter a valid email')
+    .required('Email is required'),
+  password: yup.string()
+    .required('Password is required').min(8, 'Password must be at least 8 characters'),
+});
 
 export default function BusinessLogin() {
-  const styles = getStyle(useColorScheme());
-  return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Business Login</Text>
-      <Button style={styles.button} title="Go to Register" onPress={() => router.replace("/(auth)/business/business_register")} />
-      <Button style={styles.button} title="Continue to App" onPress={() => router.replace("/business_home")} />
+  const { signIn } = useAuth();
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme)
+  const {control,handleSubmit,formState: { errors, isSubmitting },} = useForm<BusinessLoginFormData>({
+    resolver: yupResolver(schema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  });
 
-    </View>
+  const onSubmit = async (data: any) => {
+    try {
+      await signIn(data.email.trim(), data.password);
+      router.dismissAll();
+      router.replace('/(business)/business_home');
+    } catch (error: any) {
+      let message = 'Failed to login. Please try again.';
+      if (error.code === 'auth/user-not-found') message = 'No account found with this email.';
+      else if (error.code === 'auth/wrong-password') message = 'Incorrect password.';
+      else if (error.code === 'auth/invalid-email') message = 'Invalid email address.';
+      else if (error.code === 'auth/too-many-requests') message = 'Too many failed attempts. Please try again later.';
+      else if (error.code === 'auth/invalid-credential') message = 'Invalid email or password.';
+      else if (error.message) message = error.message;
+      Alert.alert('Login Error', message);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
+    >
+      <ScrollView contentContainerStyle={[styles.scrollContent]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      
+        <View style={[styles.content, {
+          backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          overflow: 'hidden',
+        }]}>
+            <Text style={[styles.title,  {marginTop: 20}]}>Welcome Back</Text>
+          <Text style={styles.subtitle}>Login to continue</Text>
+          <View style={styles.form}>
+          <Controller
+            control={control}
+            name="email"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your email"
+                  placeholderTextColor="#666"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  value={value}
+                  onChangeText={onChange}
+                />
+                {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
+              </View>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="password"
+            render={({ field: { onChange, value } }) => (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Password</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your password"
+                  placeholderTextColor="#666"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  value={value}
+                  onChangeText={onChange}
+                />
+                {errors.password && (
+                  <Text style={styles.error}>{errors.password.message}</Text>
+                )}
+              </View>
+            )}
+          />
+
+          <TouchableOpacity
+            style={[styles.button, isSubmitting && styles.buttonDisabled]}
+            onPress={handleSubmit(onSubmit)}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>Login</Text>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.linkContainer}>
+            <Text style={styles.text}>Don't have an account? </Text>
+            <Link href="/business/business_register" asChild>
+              <TouchableOpacity disabled={isSubmitting}>
+                <Text style={styles.link}>Sign Up</Text>
+              </TouchableOpacity>
+            </Link>
+          </View>
+        </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

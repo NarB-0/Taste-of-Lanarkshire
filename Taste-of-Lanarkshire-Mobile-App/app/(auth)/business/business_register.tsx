@@ -22,10 +22,11 @@ import {
 } from 'react-native';
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
-import { getStyle } from '@/constants/styles.js';
+import { getColors, getStyle } from '@/constants/styles';
 import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { LogoImage } from '@/components/logo_image';
 
 interface BusinessSignUpFormData {
   email: string;
@@ -36,22 +37,23 @@ interface BusinessSignUpFormData {
 const schema = yup.object({
   email: yup.string().email('Invalid email').required('Email is required'),
   password: yup.string().required("Password is required").min(8, "Password must be at least 8 characters")
-    .matches(/[!@#$%^&*(),.?":{}|<>]/, "Password must contain at least one symbol")
-    .matches(/[0-9]/, "Password must contain at least one number")
+    .matches(/[a-z]/, "Password must contain at least one lowercase letter")
     .matches(/[A-Z]/, "Password must contain at least one uppercase letter")
-    .matches(/[a-z]/, "Password must contain at least one lowercase letter"),
+    .matches(/[0-9]/, "Password must contain at least one number"),
   confirmPassword: yup.string().oneOf([yup.ref('password')], 'Passwords do not match').required('Confirm password is required'),
 });
 
 export default function BusinessRegister() {
   const { signUp } = useAuth();
-
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? 'light'
+  const styles = getStyle(scheme);
+  const styles_colors = getColors(scheme);
+  
   const [loading, setLoading] = useState(false);
 
   const { control, handleSubmit, formState: { errors, isValid } } = useForm<BusinessSignUpFormData>({
     resolver: yupResolver(schema),
-    mode: 'onBlur',
+    mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: {
       email: '',
@@ -64,9 +66,8 @@ export default function BusinessRegister() {
     setLoading(true);
     try {
       await signUp(data.email.trim(), data.password, 'business');
-      Alert.alert('Success', 'Account created, Continue to Setup!', [
-        { text: 'OK', onPress: () => router.replace('/(auth)/business/setup/step1') },
-      ]);
+      router.dismissAll();
+      router.replace('/');
     } catch (error: any) {
       let errorMessage = 'Failed to create account. Please try again.';
       if (error.code === 'auth/email-already-in-use') errorMessage = 'Email already in use.';
@@ -83,14 +84,17 @@ export default function BusinessRegister() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.content}>
-          <Text style={styles.title}>Create Account</Text>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" bounces={false}>
+        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      
+        <View style={[styles.content, {
+          backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
+          borderTopRightRadius: 20,
+          overflow: 'hidden',
+        }]}>
+          <Text style={[styles.title, {marginTop: 20}]}>Create Account</Text>
           <Text style={styles.subtitle}>Sign up to get started</Text>
 
           <View style={styles.form}>
@@ -161,9 +165,9 @@ export default function BusinessRegister() {
             />
 
             <TouchableOpacity
-              style={[styles.button, (!isValid || loading) && styles.buttonDisabled]}
+              style={[styles.button, loading && styles.buttonDisabled]}
               onPress={handleSubmit(onSubmit)}
-              disabled={!isValid || loading}
+              disabled={loading}
             >
               {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Sign Up</Text>}
             </TouchableOpacity>

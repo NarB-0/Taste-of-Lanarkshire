@@ -10,6 +10,7 @@ Purpose: Store customer accounts and preferences
 - displayName: string
 - role: "customer" | "business" | "admin"
 - createdAt: timestamp
+- isSetupCompleted: boolean
 - profileImage: string (optional)
 - preferences: {
   - dietaryRestrictions: string[] // e.g., ["vegetarian", "gluten-free"]
@@ -25,7 +26,7 @@ Purpose: Store registered business/venue information
 
 - **businessId** (document ID, auto-generated)
 - name: string
-- type: "restaurant" | "cafe" | "pub" | "bar" | "takeaway"
+- type: "restaurant" | "cafe" | "coffee_shop" | "pub" | "bar" | "takeaway"
 - status: "pending" | "approved" | "rejected" // for admin moderation
 - 
 **location**: {
@@ -50,7 +51,6 @@ Purpose: Store registered business/venue information
 }
 
 - ownerId: string // references users collection (business owner)
-- subscriptionTier: "free" | "basic" | "premium" // for business subscription model
 - subscriptionExpiry: timestamp (nullable)
 
 **analytics**: { // Should have feature
@@ -85,6 +85,8 @@ Purpose: Store customer reviews (must have MVP)
 
 **Composite index needed**: (businessId, createdAt) for efficient queries
 
+(A composite index is basically a small data structure that Firestore builds internally to sort and filter efficiently on multiple fields at once.)
+
 ---
 
 ### subscriptions
@@ -92,7 +94,6 @@ Purpose: Track business subscription payments (must have)
 
 - **subscriptionId** (document ID, auto-generated)
 - businessId: string (indexed)
-- tier: "free" | "basic" | "premium"
 - status: "active" | "expired" | "cancelled"
 - startDate: timestamp
 - endDate: timestamp

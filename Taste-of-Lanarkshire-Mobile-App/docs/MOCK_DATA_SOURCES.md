@@ -12,7 +12,7 @@ In production:
 For development/testing:
 - We need pre-populated data to build and test features
 - This data is **fictional** and for internal use only
-- Data includes variety: different cuisines, price ranges, towns, subscription tiers
+- Data includes variety: different cuisines, price ranges, towns
 - One business has `status: "pending"` to test admin approval flow
 
 ## Mock Business Data (10 Businesses)
