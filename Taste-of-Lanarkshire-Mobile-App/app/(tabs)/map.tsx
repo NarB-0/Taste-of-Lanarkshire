@@ -915,8 +915,7 @@ export default function MapScreen() {
           onRequestClose={() => setShowFilters(false)}
         >
           <View style={styles.modalOverlay}>
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-              <View style={[styles.modalContent, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
+            <View style={[styles.modalContent, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
                 <View style={styles.modalHeader}>
                   <Text style={[styles.modalTitle, { color: themeStyles.text.color }]}>Filters</Text>
                   <TouchableOpacity onPress={() => setShowFilters(false)}>
@@ -928,6 +927,8 @@ export default function MapScreen() {
                   contentContainerStyle={styles.modalScrollContent}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  nestedScrollEnabled
                 >
                   {/* Location */}
                   <View style={styles.accordionBlock}>
@@ -1209,8 +1210,7 @@ export default function MapScreen() {
                     <Text style={[styles.applyButtonText, { color: themeStyles.buttonText.color }]}>Apply</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-            </TouchableWithoutFeedback>
+            </View>
           </View>
         </Modal>
 
