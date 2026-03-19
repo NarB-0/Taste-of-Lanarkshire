@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 // Firestore imports
 import { collection, query, where, getDocs, doc, getDoc, documentId, } from 'firebase/firestore';
 import firebase, { auth, db } from '@/config/firebase';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
@@ -144,18 +145,19 @@ export default function TabTwoScreen() {
       </View>
     );
   }
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   return (
     <View style={styles.container}>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
-        <Text
-          style={{
-            fontSize: 34,
-            fontWeight: '700',
-            color: scheme === 'dark' ? '#fff' : '#000',
-          }}
-        >
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+        <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+          <Ionicons name="arrow-back" size={24} color={scheme === 'dark' ? '#fff' : '#000'} />
+        </TouchableOpacity>
+        <Text style={{ fontSize: 34, fontWeight: '700', marginLeft: 12, color: scheme === 'dark' ? '#fff' : '#000' }}>
           Favourites
         </Text>
       </View>
