@@ -1,8 +1,272 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+
+    /* =========================
+       Helpers
+    ========================= */
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSelf(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function userExists() {
+      return isAuthenticated() && exists(userDocPath(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return userExists() &&
+             get(userDocPath(request.auth.uid)).data.role == "admin";
+    }
+
+    function isBusinessOwner() {
+      return isAuthenticated() &&
+             resource.data.ownerId == request.auth.uid;
+    }
+
+    function isBusinessOwnerCreate() {
+      return isAuthenticated() &&
+             request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function businessOwnerById(businessId) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/businesses/$(businessId)) &&
+             get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+
+    function approvedBusiness() {
+      return resource.data.status == "approved";
+    }
+
+    function approvedReview() {
+      return resource.data.status == "approved";
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function validUserRole(role) {
+      return role in ["customer", "business", "admin"];
+    }
+
+    function validBusinessType(type) {
+      return type in ["restaurant", "cafe", "coffee_shop", "pub", "bar", "takeaway"];
+    }
+
+    function validBusinessStatus(status) {
+      return status in ["pending", "approved", "rejected"];
+    }
+
+    function validReviewStatus(status) {
+      return status in ["pending", "approved", "flagged", "removed"];
+    }
+
+    function validSubscriptionStatus(status) {
+      return status in ["active", "expired", "cancelled"];
+    }
+
+    function validActionType(actionType) {
+      return actionType in [
+        "approve_business",
+        "reject_business",
+        "remove_review",
+        "flag_review"
+      ];
+    }
+
+    function validTargetType(targetType) {
+      return targetType in ["business", "review"];
+    }
+
+    /* =========================
+       users
+    ========================= */
+    match /users/{userId} {
+      allow read: if isSelf(userId) || isAdmin();
+
+      allow create: if isSelf(userId)
+                    && request.resource.data.email is string
+                    && request.resource.data.displayName is string
+                    && request.resource.data.role is string
+                    && validUserRole(request.resource.data.role);
+
+      allow update: if (
+                      isSelf(userId)
+                      && !changedKeys().hasAny(["role", "createdAt"])
+                    ) || isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    /* =========================
+       businesses
+    ========================= */
+    match /businesses/{businessId} {
+      allow read: if approvedBusiness()
+                  || isBusinessOwner()
+                  || isAdmin();
+
+      /*
+        Create must allow:
+        1) placeholder business from subscription.tsx:
+           { ownerId, createdAt, subscriptionActive }
+        2) full business setup submission later
+      */
+      allow create: if isBusinessOwnerCreate()
+                    && request.resource.data.ownerId is string;
+
+      /*
+        Owner/admin general updates:
+        - owner can maintain own business
+        - owner cannot change ownerId
+        - owner cannot directly set verified/featured
+        - owner cannot directly edit aggregate rating/reviewCount
+        - status change is admin-only
+      */
+      allow update: if isAdmin() || (
+        isBusinessOwner()
+        && request.resource.data.ownerId == resource.data.ownerId
+        && (
+          !("status" in request.resource.data) ||
+          !("status" in resource.data) ||
+          request.resource.data.status == resource.data.status
+        )
+        && (
+          !("verified" in request.resource.data) ||
+          !("verified" in resource.data) ||
+          request.resource.data.verified == resource.data.verified
+        )
+        && (
+          !("featured" in request.resource.data) ||
+          !("featured" in resource.data) ||
+          request.resource.data.featured == resource.data.featured
+        )
+        && (
+          !("avgRating" in request.resource.data) ||
+          !("avgRating" in resource.data) ||
+          request.resource.data.avgRating == resource.data.avgRating
+        )
+        && (
+          !("reviewCount" in request.resource.data) ||
+          !("reviewCount" in resource.data) ||
+          request.resource.data.reviewCount == resource.data.reviewCount
+        )
+      )
+
+      /*
+        Any signed-in user may track a view.
+        This is required by analyticsService.trackBusinessView().
+      */
+      || (
+        isAuthenticated()
+        && changedKeys().hasOnly([
+          "analytics",
+          "analyticsDaily"
+        ])
+        && request.resource.data.analytics.views == resource.data.analytics.views + 1
+        && request.resource.data.analytics.lastUpdated is timestamp
+      )
+
+      /*
+        Any signed-in user may toggle favourite count by +/-1.
+        This is required by incrementBusinessFavourite / decrementBusinessFavourite().
+      */
+      || (
+        isAuthenticated()
+        && changedKeys().hasOnly(["analytics"])
+        && (
+          request.resource.data.analytics.favourites == resource.data.analytics.favourites + 1
+          || request.resource.data.analytics.favourites == resource.data.analytics.favourites - 1
+        )
+        && request.resource.data.analytics.views == resource.data.analytics.views
+        && request.resource.data.analytics.lastUpdated is timestamp
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    /* =========================
+       reviews
+       Not clearly used in the shared code yet,
+       so keep this sensible and strict.
+    ========================= */
+    match /reviews/{reviewId} {
+      allow read: if approvedReview()
+                  || (isAuthenticated() && resource.data.userId == request.auth.uid)
+                  || isAdmin();
+
+      allow create: if isAuthenticated()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.businessId is string
+                    && request.resource.data.userName is string
+                    && request.resource.data.rating is number
+                    && request.resource.data.rating >= 1
+                    && request.resource.data.rating <= 5
+                    && request.resource.data.comment is string
+                    && request.resource.data.helpful is number
+                    && request.resource.data.helpful >= 0
+                    && request.resource.data.status is string
+                    && validReviewStatus(request.resource.data.status)
+                    && request.resource.data.status == "pending";
+
+      allow update: if isAdmin() || (
+        isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.businessId == resource.data.businessId
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.helpful == resource.data.helpful
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    /* =========================
+       subscriptions
+       Current client code writes these directly.
+    ========================= */
+    match /subscriptions/{subscriptionId} {
+      allow read: if businessOwnerById(resource.data.businessId) || isAdmin();
+
+      allow create: if isAuthenticated()
+                    && request.resource.data.businessId is string
+                    && request.resource.data.status is string
+                    && validSubscriptionStatus(request.resource.data.status)
+                    && request.resource.data.paymentMethod == "RevenueCat"
+                    && request.resource.data.amount is number
+                    && request.resource.data.currency == "GBP";
+
+      allow update: if isAdmin();
+
+      allow delete: if isAdmin();
+    }
+
+    /* =========================
+       admin_actions
+    ========================= */
+    match /admin_actions/{actionId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin()
+                    && request.resource.data.adminId == request.auth.uid
+                    && request.resource.data.actionType is string
+                    && validActionType(request.resource.data.actionType)
+                    && request.resource.data.targetType is string
+                    && validTargetType(request.resource.data.targetType)
+                    && request.resource.data.targetId is string;
+
+      allow update, delete: if false;
     }
   }
 }
