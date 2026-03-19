@@ -544,7 +544,6 @@ export default function MapScreen() {
 
     const isDefaultView =
       filters.maxDistanceMiles === 0 &&
-      filters.minRating === 0 &&
       !filters.openToday &&
       filters.priceRange.length === 0 &&
       filters.businessTypes.length === 0 &&
