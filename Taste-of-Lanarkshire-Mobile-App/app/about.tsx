@@ -56,7 +56,7 @@ export default function AboutUsScreen() {
       <View style={[styles.card, { marginBottom: 20 }]}>
         <Text style={styles.sectionTitle}>Our Team</Text>
         <Text style={styles.text}>
-          Our team is led by Jill Connell, the company's founder, (and is built by six Computing Science students from Glasgow University). Together, we are dedicated to delivering exceptional value and high quality experiences to our users.
+          Our team is led by Jill Connell, the company's founder, and is built by six Computing Science students from Glasgow University. Together, we are dedicated to delivering exceptional value and high quality experiences to our users.
         </Text>
       </View>
 
