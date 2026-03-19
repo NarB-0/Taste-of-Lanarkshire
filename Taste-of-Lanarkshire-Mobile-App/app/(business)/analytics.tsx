@@ -13,7 +13,6 @@ import { LineChart } from 'react-native-chart-kit';
 import { getStyle } from '@/constants/styles';
 import { fetchBusinessTotals, fetchViewsLast7Days } from '@/services/analyticsService';
 import { auth } from '@/config/firebase';
-import { LogoImageCropped } from '@/components/logo_image_cropped';
 
 interface BusinessAnalytics {
   views: number;
@@ -118,10 +117,6 @@ export default function AnalyticsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={localStyles.banner}>
-        <LogoImageCropped style={localStyles.bannerLogo} />
-      </View>
-
       <ScrollView
         contentContainerStyle={localStyles.scrollContent}
         showsVerticalScrollIndicator={false}

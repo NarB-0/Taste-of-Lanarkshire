@@ -134,7 +134,7 @@ export default function TabTwoScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <Text style={styles.title}>Home</Text>
+          <Text style={styles.title}>Dashboard</Text>
           <Text style={[styles.text, customStyles.subtitle]}>Analytics</Text>
           <View flexDirection='row' width='100%' gap='12'>
             <View style={[styles.card, {flexGrow: 1}]} height='100%'>

@@ -238,7 +238,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
     visible={visible}
     style={{margin: 0}}
     >
-      <ScrollView style={[{borderRadius: 20}, styles.container]} height='100%' marginBottom='0%' contentContainerStyle={detailStyles.content}>
+      <ScrollView style={[{ paddingTop: 60, borderRadius: 20 }, styles.container]} height='100%' marginBottom='0%' contentContainerStyle={detailStyles.content}>
       
         {!business && (
           <>
