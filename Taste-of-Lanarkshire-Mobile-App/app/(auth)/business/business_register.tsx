@@ -27,6 +27,7 @@ import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { LogoImage } from '@/components/logo_image';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 interface BusinessSignUpFormData {
   email: string;
@@ -62,6 +63,11 @@ export default function BusinessRegister() {
     },
   });
 
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
   const onSubmit = async (data: BusinessSignUpFormData) => {
     setLoading(true);
     try {
@@ -86,8 +92,14 @@ export default function BusinessRegister() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={[styles.container, { backgroundColor: styles_colors.logo_background }]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" bounces={false}>
-        <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 70, marginBottom: 20, alignSelf: 'center'}}/>
+      <ScrollView contentContainerStyle={[styles.scrollContent]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 40, paddingHorizontal: 16, justifyContent: 'space-between', }}>
+          <TouchableOpacity testID="back-button" onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+            <Ionicons name="arrow-back" size={24} color={styles_colors.foreground_default} />
+          </TouchableOpacity>
+          <LogoImage style={{ width: 300, height: 100, resizeMode: 'contain', marginTop: 30, marginBottom: 20, alignSelf: 'center' }} />
+          <View style={{ width: 32 }} />
+        </View>
       
         <View style={[styles.content, {
           backgroundColor: styles_colors.background_default, borderTopLeftRadius: 20,
