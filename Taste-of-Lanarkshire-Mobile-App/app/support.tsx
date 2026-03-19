@@ -1,21 +1,33 @@
 /**
- * Customer Profile Screen
+ * Support Screen
  * 
- * Shows user profile information and allows logout.
+ * Shows support imformation for users and businesses.
  */
 
 import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert, ScrollView } from 'react-native';
-import { getStyle } from '@/constants/styles';
+import { getColors, getStyle } from '@/constants/styles';
 import { Link, router } from 'expo-router';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function ProfileScreen() {
-  const styles = getStyle(useColorScheme());
+  const scheme = useColorScheme() ?? "light"
+  const styles = getStyle(scheme);
+  const colors = getColors(scheme);
+
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   return (
     <ScrollView style={styles.container} >
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingTop: 16, backgroundColor: colors.background_tab_bar }}>
+        <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+          <Ionicons name="arrow-back" size={24} color={colors.foreground_default}/>
+        </TouchableOpacity>
+      </View>
       <View style={[styles.tabBarStyle, styles.content]}>
 
         <Fontisto name="email" size={100} style={[styles.contrast, {alignSelf: 'center'}]}/>
