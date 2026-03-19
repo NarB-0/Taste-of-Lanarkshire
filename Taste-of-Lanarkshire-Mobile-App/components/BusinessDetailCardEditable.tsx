@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useState, useEffect } from 'react';
 import { useForm, Controller, reset } from 'react-hook-form';
@@ -121,6 +122,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
   const colorScheme = useColorScheme() ?? 'light';
   const colors = getColors(colorScheme);
   const styles = getStyle(colorScheme);
+  const insets = useSafeAreaInsets();
   const { logOut } = useAuth();
   
   const [showOpenPickerDay, setShowOpenPickerDay] = useState<string | null>(null);
@@ -238,7 +240,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
     visible={visible}
     style={{margin: 0}}
     >
-      <ScrollView style={[{borderRadius: 20}, styles.container]} height='100%' marginBottom='0%' contentContainerStyle={detailStyles.content}>
+      <ScrollView style={[{ paddingTop: Platform.OS === 'ios' ? insets.top : 0, borderRadius: 20 }, styles.container]} height='100%' marginBottom='0%' contentContainerStyle={detailStyles.content}>
       
         {!business && (
           <>
