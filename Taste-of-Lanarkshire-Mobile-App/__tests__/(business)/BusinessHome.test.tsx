@@ -12,6 +12,18 @@ jest.mock('@/config/firebase', () => ({
 //     getCurrentBusiness: jest.fn();
 // });
 
+jest.mock('react-native-safe-area-context', () => {
+  return {
+    SafeAreaProvider: ({ children }) => children,
+    useSafeAreaInsets: () => ({
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+    }),
+  };
+});
+
 jest.mock('@/helpers/business-home-helper', () => () => new Promise ((resolve,reject) => {
     resolve({
         analytics: {
@@ -33,7 +45,7 @@ describe('BusinessHome', () => {
     it('Renders page correctly', async () => {
         const { getByText, queryByText } = render(<TabTwoScreen />);
         await waitFor(() => {
-            expect(getByText('Home')).toBeTruthy();
+            expect(getByText('Dashboard')).toBeTruthy();
             expect(getByText('Profile Views')).toBeTruthy();
             expect(getByText('Favourites')).toBeTruthy();
             expect(getByText('Preview & Edit Details')).toBeTruthy();
@@ -41,7 +53,6 @@ describe('BusinessHome', () => {
             expect(getByText('Has Promotion')).toBeTruthy();
             expect(getByText('No')).toBeTruthy();
             expect(getByText('Apply')).toBeTruthy();
-            expect(getByText('Home')).toBeTruthy();
             
             expect(queryByText('End Date')).toBeNull();
         });
