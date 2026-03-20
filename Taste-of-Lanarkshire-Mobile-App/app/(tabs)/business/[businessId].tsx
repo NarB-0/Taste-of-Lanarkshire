@@ -24,8 +24,8 @@ import { getStyle } from '@/constants/styles';
 import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
 
 import {
-  incrementBusinessFavourite,
-  decrementBusinessFavourite,
+  trackBusinessView,
+  syncBusinessFavouriteCount,
 } from '@/services/analyticsService';
 
 type BusinessDoc = {
@@ -162,6 +162,14 @@ export default function BusinessDetailScreen() {
   }, [resolvedBusinessId]);
 
   useEffect(() => {
+    if (!resolvedBusinessId) return;
+
+    trackBusinessView(resolvedBusinessId).catch((err) => {
+      console.error('Failed to track business view', err);
+    });
+  }, [resolvedBusinessId]);
+
+  useEffect(() => {
     let isMounted = true;
 
     const loadFavourite = async () => {
@@ -264,12 +272,12 @@ export default function BusinessDetailScreen() {
     try {
       if (isFavourite) {
         await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
-        await decrementBusinessFavourite(resolvedBusinessId);
+        await syncBusinessFavouriteCount(resolvedBusinessId);
         setIsFavourite(false);
         showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
       } else {
         await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
-        await incrementBusinessFavourite(resolvedBusinessId);
+        await syncBusinessFavouriteCount(resolvedBusinessId);
         setIsFavourite(true);
         showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
       }
