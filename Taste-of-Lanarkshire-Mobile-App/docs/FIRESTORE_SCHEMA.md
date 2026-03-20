@@ -14,7 +14,7 @@ Purpose: Store customer and business owner accounts
 - `role`: `"customer"` | `"business"` | `"admin"`
 - `profileImage`: string | null — **Cloudinary URL** (not Firebase Storage)
 - `createdAt`: timestamp
-- `isSetupCompleted`: boolean
+- `isSetupComplete`: boolean
 - `preferences`: {
   - `dietaryRestrictions`: string[]
   - `cuisinePreferences`: string[]
