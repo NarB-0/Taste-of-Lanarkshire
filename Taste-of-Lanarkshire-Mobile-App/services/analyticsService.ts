@@ -1,12 +1,12 @@
 import {
   collection,
-  getDocs,
   query,
   where,
   doc,
   updateDoc,
   increment,
   serverTimestamp,
+  onSnapshot,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 
@@ -25,69 +25,99 @@ interface DailyViewsPoint {
 // one view per app session per business
 const viewedBusinessIds = new Set<string>();
 
-export async function fetchBusinessTotals(ownerId: string): Promise<BusinessTotals> {
+export function subscribeToBusinessTotals(
+  ownerId: string,
+  callback: (data: BusinessTotals) => void
+) {
   const businessesRef = collection(db, 'businesses');
   const q = query(businessesRef, where('ownerId', '==', ownerId));
-  const snapshot = await getDocs(q);
 
-  if (snapshot.empty) {
-    return {
-      businessId: '',
-      views: 0,
-      favourites: 0,
-    };
-  }
+  const unsubscribe = onSnapshot(q, (snapshot) => {
+    if (snapshot.empty) {
+      callback({
+        businessId: '',
+        views: 0,
+        favourites: 0,
+      });
+      return;
+    }
 
-  const businessDoc = snapshot.docs[0];
-  const data = businessDoc.data();
+    let totalViews = 0;
+    let totalFavourites = 0;
+    let businessId = snapshot.docs[0].id;
 
-  return {
-    businessId: businessDoc.id,
-    views: data.analytics?.views ?? 0,
-    favourites: data.analytics?.favourites ?? 0,
-  };
+    snapshot.docs.forEach((doc) => {
+      const data = doc.data();
+      totalViews += data.analytics?.views ?? 0;
+      totalFavourites += data.analytics?.favourites ?? 0;
+    });
+
+    callback({
+      businessId,
+      views: totalViews,
+      favourites: totalFavourites,
+    });
+  });
+
+  return unsubscribe;
 }
 
-export async function fetchViewsLast7Days(ownerId: string): Promise<DailyViewsPoint[]> {
+export function subscribeToViewsLast7Days(
+  ownerId: string,
+  callback: (data: DailyViewsPoint[]) => void
+) {
   const businessesRef = collection(db, 'businesses');
   const q = query(businessesRef, where('ownerId', '==', ownerId));
-  const snapshot = await getDocs(q);
 
   const weekdayLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  if (snapshot.empty) {
-    const emptyResult: DailyViewsPoint[] = [];
+  const unsubscribe = onSnapshot(q, (snapshot) => {
+    const result: DailyViewsPoint[] = [];
+
+    if (snapshot.empty) {
+      callback([]);
+      return;
+    }
+
+    const combinedDaily: Record<string, number> = {};
+
+    snapshot.docs.forEach((doc) => {
+      const data = doc.data();
+      const analyticsDaily = data.analyticsDaily ?? {};
+
+      Object.entries(analyticsDaily).forEach(([date, value]) => {
+        combinedDaily[date] =
+          (combinedDaily[date] || 0) + (value as number);
+      });
+    });
+
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const dateKey = d.toISOString().split('T')[0];
-      emptyResult.push({
+
+      const dateKey = getLocalDateKeyFromDate(d);
+
+      result.push({
         label: weekdayLabels[d.getDay()],
-        views: 0,
+        views: combinedDaily[dateKey] ?? 0,
         dateKey,
       });
     }
-    return emptyResult;
-  }
 
-  const businessData = snapshot.docs[0].data();
-  const analyticsDaily = businessData.analyticsDaily ?? {};
+    callback(result);
+  });
 
-  const result: DailyViewsPoint[] = [];
+  return unsubscribe;
+}
 
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateKey = d.toISOString().split('T')[0];
-
-    result.push({
-      label: weekdayLabels[d.getDay()],
-      views: analyticsDaily[dateKey] ?? 0,
-      dateKey,
-    });
-  }
-
-  return result;
+function getLocalDateKeyFromDate(d: Date) {
+  return (
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0')
+  );
 }
 
 export async function trackBusinessView(businessId: string) {
