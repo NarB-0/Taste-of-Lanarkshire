@@ -410,8 +410,7 @@ export default function TabTwoScreen() {
           onRequestClose={() => setShowFilters(false)}
         >
           <View style={localStyles.modalOverlay}>
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-              <View style={localStyles.modalContent}>
+            <View style={localStyles.modalContent}>
                 <View style={localStyles.modalHeader}>
                   <Text style={localStyles.modalTitle}>Filters</Text>
                   <TouchableOpacity onPress={() => setShowFilters(false)}>
@@ -423,6 +422,8 @@ export default function TabTwoScreen() {
                   contentContainerStyle={localStyles.modalScrollContent}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  nestedScrollEnabled
                 >
                   {/* Location */}
                   <View style={localStyles.accordionBlock}>
@@ -671,8 +672,7 @@ export default function TabTwoScreen() {
                     <Text style={localStyles.applyButtonText}>Apply</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-            </TouchableWithoutFeedback>
+            </View>
           </View>
         </Modal>
       </View>

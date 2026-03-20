@@ -208,9 +208,24 @@ export default function ProfileScreen() {
     }
   };
 
-
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+  
   return (
     <View style={styles.container}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
+        <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+          <Ionicons name="arrow-back" size={24} color={color.foreground_default} />
+        </TouchableOpacity>
+        <Text style={{ fontSize: 28, fontWeight: '700', marginLeft: 12, color: color.foreground_default }}>
+          Profile
+        </Text>
+      </View>
       
       <View style={[profileStyles.field, {borderBottomWidth: 1,borderColor: "grey", }]}>
 

@@ -8,7 +8,7 @@ import Octicons from '@expo/vector-icons/Octicons';
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 
-import { getStyle, getHeaderTintColor } from '@/constants/styles';
+import { getStyle, getHeaderTintColor, getColors } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
 
 import Purchases from 'react-native-purchases';
@@ -17,6 +17,8 @@ import Purchases from 'react-native-purchases';
 export default function TabLayout() {
   const colorScheme = useColorScheme() ?? 'light';
   const styles = getStyle(colorScheme);
+  const colors = getColors(colorScheme);
+
   const { user, role, loading, isSetupComplete } = useAuth();
   const [checkingAccess, setCheckingAccess] = useState(true);
 
@@ -72,10 +74,11 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: styles.headerStyle,
+        headerShown: true,
+        headerStyle: [styles.headerStyle,{ backgroundColor: colors.background_tab_bar }],
         headerTintColor: getHeaderTintColor(colorScheme),
         tabBarStyle: styles.tabBarStyle,
-        headerShown: false,
+        headerTitle: '',
       }}
       backBehavior='order'
     >
@@ -83,7 +86,7 @@ export default function TabLayout() {
         name="business_home"
         options={{
           title: 'Home',
-          headerShown: false,
+          headerShown: true,
           tabBarIcon: ({ color }) => (<Octicons name="home-fill" size={24} color={color} />),
         }}
       />
@@ -92,7 +95,9 @@ export default function TabLayout() {
         name="analytics"
         options={{
           title: 'Analytics',
-          headerShown: false,
+          headerShown: true,
+          tabBarIcon: ({ color }) => (<Octicons name="graph" size={24} color={color} />),
+
         }}
       />
 
@@ -100,7 +105,8 @@ export default function TabLayout() {
         name="finances"
         options={{
           title: 'Finances',
-          headerShown: false
+          headerShown: true,
+          tabBarIcon: ({ color }) => (<Octicons name="credit-card" size={24} color={color} />),
         }}
       />
 

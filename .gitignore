@@ -81,6 +81,8 @@ ui-debug.log
 # Service account keys (contains sensitive keys)
 scripts/serviceAccountKey.json
 Taste-of-Lanarkshire-Mobile-App/scripts/serviceAccountKey.json
+*-serviceAccountKey.json
+firebase-adminsdk-*.json
 
 # Emulator data and exports
 .emulator-data/

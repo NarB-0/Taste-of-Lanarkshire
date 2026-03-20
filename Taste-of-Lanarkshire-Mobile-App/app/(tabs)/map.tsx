@@ -102,10 +102,17 @@ export default function MapScreen() {
   const themeStyles = getStyle(colorScheme);
   const router = useRouter();
   // logic to allow going from mini map to map view
-  const { businessId } = useLocalSearchParams<{ businessId?: string | string[] }>();
+  const { businessId, focus } = useLocalSearchParams<{
+    businessId?: string | string[];
+    focus?: string | string[];
+  }>();
   const resolvedBusinessId = useMemo(
     () => (Array.isArray(businessId) ? businessId[0] : businessId),
     [businessId],
+  );
+  const focusIntent = useMemo(
+    () => (Array.isArray(focus) ? focus[0] : focus),
+    [focus],
   );
   const mapRef = useRef<MapView>(null);
   const lastFocusedIdRef = useRef<string | null>(null);
@@ -546,26 +553,18 @@ export default function MapScreen() {
     let latitudeDelta: number;
     let longitudeDelta: number;
 
+    const MIN_DELTA = 0.08;
+
     if (isDefaultView) {
       // On initial load / after full reset, show ALL pins (UK-wide)
       // without clamping so the user sees the full coverage area.
-      latitudeDelta = spanLat * 2.0;
-      longitudeDelta = spanLng * 2.0;
+      latitudeDelta = Math.max(spanLat * 2.0, MIN_DELTA);
+      longitudeDelta = Math.max(spanLng * 2.0, MIN_DELTA);
     } else {
-      // District/neighbourhood zoom: clamp spans so we avoid both
-      // building-level zoom and full-region zoom. Biased a bit more
-      // toward zooming in for clearer pins.
-      const MIN_DELTA = 0.08;
-      const MAX_DELTA = 0.3;
-
-      latitudeDelta = Math.min(
-        Math.max(spanLat * 1.8, MIN_DELTA),
-        MAX_DELTA,
-      );
-      longitudeDelta = Math.min(
-        Math.max(spanLng * 1.8, MIN_DELTA),
-        MAX_DELTA,
-      );
+      // District/neighbourhood zoom: keep a sensible minimum zoom level
+      // but allow wider views when businesses are far apart.
+      latitudeDelta = Math.max(spanLat * 1.8, MIN_DELTA);
+      longitudeDelta = Math.max(spanLng * 1.8, MIN_DELTA);
     }
 
     mapRef.current.animateToRegion(
@@ -700,8 +699,16 @@ export default function MapScreen() {
   }, []);
 
   const previewCuisines = selectedBusiness
-  ? getCuisineArray(selectedBusiness.businessInfo?.cuisine)
-  : [];
+    ? getCuisineArray(selectedBusiness.businessInfo?.cuisine)
+    : [];
+
+  // If navigated with ?focus=user (e.g. from Home "Find food nearby"),
+  // automatically locate and zoom to the user when the map screen mounts.
+  useEffect(() => {
+    if (focusIntent === 'user') {
+      handleLocateUser();
+    }
+  }, [focusIntent, handleLocateUser]);
 
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
@@ -908,8 +915,7 @@ export default function MapScreen() {
           onRequestClose={() => setShowFilters(false)}
         >
           <View style={styles.modalOverlay}>
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-              <View style={[styles.modalContent, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
+            <View style={[styles.modalContent, { backgroundColor: colorScheme === 'dark' ? '#1E1E1E' : '#FFFFFF' }]}>
                 <View style={styles.modalHeader}>
                   <Text style={[styles.modalTitle, { color: themeStyles.text.color }]}>Filters</Text>
                   <TouchableOpacity onPress={() => setShowFilters(false)}>
@@ -921,6 +927,8 @@ export default function MapScreen() {
                   contentContainerStyle={styles.modalScrollContent}
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  nestedScrollEnabled
                 >
                   {/* Location */}
                   <View style={styles.accordionBlock}>
@@ -1202,8 +1210,7 @@ export default function MapScreen() {
                     <Text style={[styles.applyButtonText, { color: themeStyles.buttonText.color }]}>Apply</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-            </TouchableWithoutFeedback>
+            </View>
           </View>
         </Modal>
 
