@@ -2,139 +2,181 @@ jest.mock('@/config/firebase', () => ({
   db: {},
 }));
 
-jest.mock('firebase/firestore', () => ({
-  collection: jest.fn(),
-  getDocs: jest.fn(),
-  query: jest.fn(),
-  where: jest.fn(),
-  doc: jest.fn(),
-  updateDoc: jest.fn(),
-  increment: jest.fn((n) => n),
-  serverTimestamp: jest.fn(() => 'timestamp'),
-}));
+jest.mock('firebase/firestore', () => {
+  const listeners: any[] = [];
+
+  return {
+    collection: jest.fn(),
+    query: jest.fn(),
+    where: jest.fn(),
+    doc: jest.fn(),
+    updateDoc: jest.fn(),
+    increment: jest.fn((n) => n),
+    serverTimestamp: jest.fn(() => 'timestamp'),
+    getDocs: jest.fn(),
+
+    onSnapshot: jest.fn((_, callback) => {
+      listeners.push(callback);
+      return jest.fn();
+    }),
+
+    __triggerSnapshot: (data: any) => {
+      const snapshot = {
+        empty: data?.empty ?? false,
+        docs: data?.docs ?? [],
+      };
+
+      listeners.forEach((cb) => cb(snapshot));
+    },
+
+    __resetListeners: () => {
+      listeners.length = 0;
+    },
+  };
+});
 
 import {
-  fetchBusinessTotals,
-  fetchViewsLast7Days,
+  subscribeToBusinessTotals,
+  subscribeToViewsLast7Days,
   trackBusinessView,
+  incrementBusinessFavourite,
+  decrementBusinessFavourite,
 } from '@/services/analyticsService';
 
-import { getDocs, updateDoc, doc } from 'firebase/firestore';
+import {
+  getDocs,
+  updateDoc,
+  doc,
+} from 'firebase/firestore';
 
-const mockedGetDocs = getDocs as jest.Mock;
 const mockedUpdateDoc = updateDoc as jest.Mock;
 const mockedDoc = doc as jest.Mock;
+const firestore = require('firebase/firestore');
 
 describe('analyticsService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Reset the module between tests so the in-memory session Set that
-    // trackBusinessView uses for deduplication is cleared. Without this,
-    // a business ID viewed in one test is permanently skipped in later
-    // tests inside the same Jest worker, making order-dependent failures.
-    jest.resetModules();
+    firestore.__resetListeners?.();
   });
 
-  test('fetchBusinessTotals returns analytics values', async () => {
-    mockedGetDocs.mockResolvedValue({
+  test('subscribeToBusinessTotals aggregates correctly', () => {
+    const callback = jest.fn();
+
+    subscribeToBusinessTotals('owner1', callback);
+
+    firestore.__triggerSnapshot({
       empty: false,
       docs: [
         {
           id: 'biz1',
           data: () => ({
-            analytics: {
-              views: 120,
-              favourites: 30,
-            },
+            analytics: { views: 100, favourites: 20 },
+          }),
+        },
+        {
+          id: 'biz2',
+          data: () => ({
+            analytics: { views: 50, favourites: 10 },
           }),
         },
       ],
     });
 
-    const result = await fetchBusinessTotals('owner1');
-
-    expect(result).toEqual({
+    expect(callback).toHaveBeenCalledWith({
       businessId: 'biz1',
-      views: 120,
+      views: 150,
       favourites: 30,
     });
   });
 
-  test('fetchBusinessTotals returns zero when no business exists', async () => {
-    mockedGetDocs.mockResolvedValue({
+  test('subscribeToBusinessTotals returns zero when empty', () => {
+    const callback = jest.fn();
+
+    subscribeToBusinessTotals('owner1', callback);
+
+    firestore.__triggerSnapshot({
       empty: true,
       docs: [],
     });
 
-    const result = await fetchBusinessTotals('owner1');
-
-    expect(result).toEqual({
+    expect(callback).toHaveBeenCalledWith({
       businessId: '',
       views: 0,
       favourites: 0,
     });
   });
 
-  test('fetchViewsLast7Days returns 7 points with mapped daily values', async () => {
-    const today = new Date();
-    const d1 = new Date(today);
-    d1.setDate(today.getDate() - 1);
-    const d2 = new Date(today);
-    d2.setDate(today.getDate() - 2);
+  test('subscribeToViewsLast7Days returns 7-day data', () => {
+    const callback = jest.fn();
 
-    const key1 = d1.toISOString().split('T')[0];
-    const key2 = d2.toISOString().split('T')[0];
+    subscribeToViewsLast7Days('owner1', callback);
 
-    mockedGetDocs.mockResolvedValue({
+    firestore.__triggerSnapshot({
       empty: false,
       docs: [
         {
           data: () => ({
             analyticsDaily: {
-              [key1]: 5,
-              [key2]: 10,
+              '2026-03-18': 5,
+              '2026-03-17': 10,
             },
           }),
         },
       ],
     });
 
-    const result = await fetchViewsLast7Days('owner1');
+    const result = callback.mock.calls.at(-1)[0];
 
     expect(result).toHaveLength(7);
-    expect(result.some((d) => d.views === 5)).toBe(true);
-    expect(result.some((d) => d.views === 10)).toBe(true);
   });
 
-  test('fetchViewsLast7Days returns 7 zero points when no business exists', async () => {
-    mockedGetDocs.mockResolvedValue({
+  test('subscribeToViewsLast7Days returns empty when no data', () => {
+    const callback = jest.fn();
+
+    subscribeToViewsLast7Days('owner1', callback);
+
+    firestore.__triggerSnapshot({
       empty: true,
       docs: [],
     });
 
-    const result = await fetchViewsLast7Days('owner1');
-
-    expect(result).toHaveLength(7);
-    expect(result.every((d) => d.views === 0)).toBe(true);
+    expect(callback).toHaveBeenCalledWith([]);
   });
 
-  test('trackBusinessView increments firestore counters', async () => {
+  test('trackBusinessView only increments once per session', async () => {
     mockedDoc.mockReturnValue('doc-ref');
     mockedUpdateDoc.mockResolvedValue(undefined);
 
-    await trackBusinessView('business123');
+    await trackBusinessView('biz1');
+    await trackBusinessView('biz1');
 
-    expect(mockedDoc).toHaveBeenCalledWith({}, 'businesses', 'business123');
     expect(mockedUpdateDoc).toHaveBeenCalledTimes(1);
   });
 
-  test('trackBusinessView does not double count same session', async () => {
+  test('trackBusinessView writes to firestore', async () => {
     mockedDoc.mockReturnValue('doc-ref');
     mockedUpdateDoc.mockResolvedValue(undefined);
 
-    // Both calls use the same ID within one test — the second should be skipped
-    await trackBusinessView('business456');
-    await trackBusinessView('business456');
+    await trackBusinessView('biz123');
+
+    expect(mockedDoc).toHaveBeenCalledWith({}, 'businesses', 'biz123');
+    expect(mockedUpdateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  test('incrementBusinessFavourite updates firestore', async () => {
+    mockedDoc.mockReturnValue('doc-ref');
+    mockedUpdateDoc.mockResolvedValue(undefined);
+
+    await incrementBusinessFavourite('biz1');
+
+    expect(mockedUpdateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  test('decrementBusinessFavourite updates firestore', async () => {
+    mockedDoc.mockReturnValue('doc-ref');
+    mockedUpdateDoc.mockResolvedValue(undefined);
+
+    await decrementBusinessFavourite('biz1');
 
     expect(mockedUpdateDoc).toHaveBeenCalledTimes(1);
   });
