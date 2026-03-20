@@ -1,13 +1,53 @@
 import React from 'react';
-import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
+import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import TabTwoScreen from '@/app/(business)/business_home';
-
-import getCurrentBusiness from '@/helpers/business-home-helper'
 
 jest.mock('@/config/firebase', () => ({
     db: {},
+    auth : {currentUser:{}},
 }));
 
+jest.mock('firebase/firestore', () => {
+  let listener: any = null;
+
+  return {
+    collection: jest.fn(() => ({})),
+    query: jest.fn(() => ({})),
+    where: jest.fn(() => ({})),
+    doc: jest.fn(() => ({})),
+
+    getDocs: jest.fn(() => ({
+      docs: [{ id: 'biz1' }],
+    })),
+
+    updateDoc: jest.fn(),
+    increment: jest.fn((n) => n),
+    serverTimestamp: jest.fn(() => 'timestamp'),
+
+    onSnapshot: jest.fn((_, callback) => {
+      listener = callback;
+
+      setTimeout(() => {
+        callback({
+          empty: false,
+          docs: [
+            {
+              id: 'biz1',
+              data: () => ({
+                analytics: {
+                  views: 1190,
+                  favourites: 221,
+                },
+              }),
+            },
+          ],
+        });
+      }, 0);
+
+      return jest.fn();
+    }),
+  };
+});
 // jest.mock('@/helpers/business-home-helper', () => {
 //     getCurrentBusiness: jest.fn();
 // });

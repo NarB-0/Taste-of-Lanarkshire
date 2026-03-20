@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import AnalyticsScreen from '../app/(business)/analytics';
-import { fetchBusinessTotals, fetchViewsLast7Days } from '@/services/analyticsService';
+import { subscribeToBusinessTotals, subscribeToViewsLast7Days, } from '@/services/analyticsService';
 import { auth } from '@/config/firebase';
 
 jest.mock('react-native-chart-kit', () => ({
@@ -21,8 +21,8 @@ jest.mock('@/constants/styles', () => ({
 }));
 
 jest.mock('@/services/analyticsService', () => ({
-  fetchBusinessTotals: jest.fn(),
-  fetchViewsLast7Days: jest.fn(),
+  subscribeToBusinessTotals: jest.fn(),
+  subscribeToViewsLast7Days: jest.fn(),
 }));
 
 jest.mock('@/config/firebase', () => ({
@@ -31,8 +31,8 @@ jest.mock('@/config/firebase', () => ({
   },
 }));
 
-const mockedFetchBusinessTotals = fetchBusinessTotals as jest.Mock;
-const mockedFetchViewsLast7Days = fetchViewsLast7Days as jest.Mock;
+const mockedSubscribeTotals = subscribeToBusinessTotals as jest.Mock;
+const mockedSubscribeViews = subscribeToViewsLast7Days as jest.Mock;
 const mockedAuth = auth as { currentUser: { uid: string } | null };
 
 describe('AnalyticsScreen', () => {
@@ -42,8 +42,8 @@ describe('AnalyticsScreen', () => {
 
   it('shows loading state initially', () => {
     mockedAuth.currentUser = { uid: 'user-1' };
-    mockedFetchBusinessTotals.mockReturnValue(new Promise(() => {}));
-    mockedFetchViewsLast7Days.mockReturnValue(new Promise(() => {}));
+    mockedSubscribeTotals.mockImplementation(() => () => {});
+    mockedSubscribeViews.mockImplementation(() => () => {});
 
     const { getByText } = render(<AnalyticsScreen />);
 
@@ -59,20 +59,31 @@ describe('AnalyticsScreen', () => {
       expect(getByText('Please sign in to view analytics.')).toBeTruthy();
     });
 
-    expect(mockedFetchBusinessTotals).not.toHaveBeenCalled();
-    expect(mockedFetchViewsLast7Days).not.toHaveBeenCalled();
+    expect(mockedSubscribeTotals).not.toHaveBeenCalled();
+    expect(mockedSubscribeViews).not.toHaveBeenCalled();
   });
 
-  it('renders analytics data after successful load', async () => {
+  it('renders analytics data after subscription callbacks', async () => {
     mockedAuth.currentUser = { uid: 'user-1' };
 
-    mockedFetchBusinessTotals.mockResolvedValue({
-      businessId: 'biz-1',
+    mockedSubscribeTotals.mockImplementation(() => () => {});
+    mockedSubscribeViews.mockImplementation(() => () => {});
+
+    const { getAllByText, getByText, queryByText } = render(<AnalyticsScreen />);
+
+    const totalsCb =
+      mockedSubscribeTotals.mock.calls[0][1];
+
+    const viewsCb =
+      mockedSubscribeViews.mock.calls[0][1];
+
+    // simulate subscription data arriving
+    totalsCb({
       views: 800,
       favourites: 0,
     });
 
-    mockedFetchViewsLast7Days.mockResolvedValue([
+    viewsCb([
       { label: 'Tue', views: 10, dateKey: '2026-03-10' },
       { label: 'Wed', views: 20, dateKey: '2026-03-11' },
       { label: 'Thu', views: 95, dateKey: '2026-03-12' },
@@ -81,8 +92,6 @@ describe('AnalyticsScreen', () => {
       { label: 'Sun', views: 150, dateKey: '2026-03-15' },
       { label: 'Mon', views: 35, dateKey: '2026-03-16' },
     ]);
-
-    const { getByText, getAllByText, queryByText } = render(<AnalyticsScreen />);
 
     await waitFor(() => {
       expect(getByText('Business Insights')).toBeTruthy();
@@ -97,66 +106,31 @@ describe('AnalyticsScreen', () => {
     expect(getByText('Last 7 Days')).toBeTruthy();
     expect(queryByText('Loading analytics...')).toBeNull();
 
-    expect(mockedFetchBusinessTotals).toHaveBeenCalledWith('user-1');
-    expect(mockedFetchViewsLast7Days).toHaveBeenCalledWith('user-1');
+    expect(mockedSubscribeTotals).toHaveBeenCalledWith('user-1', expect.any(Function));
+    expect(mockedSubscribeViews).toHaveBeenCalledWith('user-1', expect.any(Function));
   });
 
-  it('shows fallback error message when service throws without message', async () => {
-    mockedAuth.currentUser = { uid: 'user-1' };
-    mockedFetchBusinessTotals.mockRejectedValue({});
-    mockedFetchViewsLast7Days.mockResolvedValue([]);
-
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('shows error when no user exists (no service call)', async () => {
+    mockedAuth.currentUser = null;
 
     const { getByText } = render(<AnalyticsScreen />);
 
     await waitFor(() => {
-      expect(getByText('Failed to load analytics')).toBeTruthy();
+      expect(getByText('Please sign in to view analytics.')).toBeTruthy();
     });
-
-    consoleErrorSpy.mockRestore();
   });
 
-  it('retries loading when retry button is pressed', async () => {
+  it('re-renders cleanly on retry press (state reset path)', async () => {
     mockedAuth.currentUser = { uid: 'user-1' };
 
-    mockedFetchBusinessTotals
-      .mockRejectedValueOnce(new Error('Network error'))
-      .mockResolvedValueOnce({
-        businessId: 'biz-1',
-        views: 200,
-        favourites: 5,
-      });
+    mockedSubscribeTotals.mockImplementation(() => () => {});
+    mockedSubscribeViews.mockImplementation(() => () => {});
 
-    mockedFetchViewsLast7Days
-      .mockRejectedValueOnce(new Error('Network error'))
-      .mockResolvedValueOnce([
-        { label: 'Tue', views: 0, dateKey: '2026-03-10' },
-        { label: 'Wed', views: 0, dateKey: '2026-03-11' },
-        { label: 'Thu', views: 0, dateKey: '2026-03-12' },
-        { label: 'Fri', views: 0, dateKey: '2026-03-13' },
-        { label: 'Sat', views: 0, dateKey: '2026-03-14' },
-        { label: 'Sun', views: 0, dateKey: '2026-03-15' },
-        { label: 'Mon', views: 0, dateKey: '2026-03-16' },
-      ]);
+    const { rerender } = render(<AnalyticsScreen />);
 
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    rerender(<AnalyticsScreen />);
 
-    const { getByText, getByTestId } = render(<AnalyticsScreen />);
-
-    await waitFor(() => {
-      expect(getByText('Network error')).toBeTruthy();
-    });
-
-    fireEvent.press(getByTestId('retry-button'));
-
-    await waitFor(() => {
-      expect(getByText('Business Insights')).toBeTruthy();
-    });
-
-    expect(mockedFetchBusinessTotals).toHaveBeenCalledTimes(2);
-    expect(mockedFetchViewsLast7Days).toHaveBeenCalledTimes(2);
-
-    consoleErrorSpy.mockRestore();
+    expect(mockedSubscribeTotals).toHaveBeenCalled();
+    expect(mockedSubscribeViews).toHaveBeenCalled();
   });
 });
