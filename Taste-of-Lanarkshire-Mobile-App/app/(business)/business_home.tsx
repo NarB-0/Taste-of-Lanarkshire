@@ -18,7 +18,7 @@ import {
   useColorScheme
 } from 'react-native';
 
-import { useForm, Controller, reset } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 
 import DateTimePicker from '@react-native-community/datetimepicker';
 
@@ -40,6 +40,7 @@ import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import BusinessDetailCardEditable from '@/components/BusinessDetailCardEditable';
 
 import getCurrentBusiness from '@/helpers/business-home-helper'
+import { subscribeToBusinessTotals } from '@/services/analyticsService';
 
 interface PromotionsForm {
   promotion: string,
@@ -54,7 +55,9 @@ export default function TabTwoScreen() {
   const [ businessData, updateBusinessData ] = useState([]);
   const [ editDetails, updateEditDetails ] = useState(false);
   const toggleEditDetails = () => updateEditDetails(p => !p);
-  
+
+  const [analytics, setAnalytics] = useState<{ views: number; favourites: number } | null>(null);
+
   const [ hasPromotion, updateHasPromotion ] = useState(false);
   const toggleHasPromotion = () => updateHasPromotion(p => !p);
   
@@ -96,6 +99,23 @@ export default function TabTwoScreen() {
       console.error(error);
     });
   }, [])
+
+  useEffect(() => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return;
+
+  const unsubscribe = subscribeToBusinessTotals(
+    currentUser.uid,
+    (totals) => {
+      setAnalytics({
+        views: totals.views,
+        favourites: totals.favourites,
+      });
+    }
+  );
+
+  return () => unsubscribe();
+}, []);
   
   function makeDocFromFields(newPromotion: string, newPromotionExists: boolean, newPromotionEndDate, business) {
     return {
@@ -139,11 +159,11 @@ export default function TabTwoScreen() {
           <View flexDirection='row' width='100%' gap='12'>
             <View style={[styles.card, {flexGrow: 1}]} height='100%'>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Profile Views</Text>
-              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics?.views}</Text>
+              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{ analytics?.views ?? 0}</Text>
             </View>
             <View style={[styles.card, {flexGrow: 1}]} height='100%'>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Favourites</Text>
-              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{businessData.analytics?.favourites}</Text>
+              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}> {analytics?.favourites ?? 0}</Text>
             </View>
           </View>
           <Text style={[styles.text, customStyles.subtitle]}>Business Details</Text>
