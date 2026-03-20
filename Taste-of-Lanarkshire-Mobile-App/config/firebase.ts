@@ -1,8 +1,7 @@
 /**
  * Firebase Initialization
- * 
- * This file initializes Firebase and exports the auth instance.
- * It handles both regular Firebase and Firebase Emulator setup.
+ *
+ * Initializes Firebase App, Auth, Firestore, and Functions.
  */
 
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
@@ -19,11 +18,12 @@ import {
   Firestore,
   connectFirestoreEmulator,
 } from 'firebase/firestore';
+import {
+  getFunctions,
+  connectFunctionsEmulator,
+  Functions,
+} from 'firebase/functions';
 import { firebaseConfig, firebaseEmulatorConfig } from './firebase.config';
-
-// ---------------------------
-// Initialize Firebase App
-// ---------------------------
 
 let app: FirebaseApp;
 if (getApps().length === 0) {
@@ -32,32 +32,19 @@ if (getApps().length === 0) {
   app = getApps()[0];
 }
 
-// ---------------------------
-// Initialize Auth (Expo-safe)
-// ---------------------------
-
 let authInstance: Auth;
 
 try {
-  // Proper React Native auth initialization
   authInstance = initializeAuth(app, {
     persistence: getReactNativePersistence(AsyncStorage),
   });
-} catch (e) {
-  // Fallback for hot reload / already initialized
+} catch {
   authInstance = getAuth(app);
 }
 
 export const auth = authInstance;
-
-// ---------------------------
-// Initialize Firestore
-// ---------------------------
 export const db: Firestore = getFirestore(app);
-
-// ---------------------------
-// Connect to Emulators (Dev only)
-// ---------------------------
+export const functions: Functions = getFunctions(app);
 
 const isDev =
   typeof __DEV__ !== 'undefined'
@@ -79,12 +66,22 @@ if (firebaseEmulatorConfig.enabled && isDev) {
         firebaseEmulatorConfig.firestorePort
       );
     } catch {
-      // Already connected
+      // already connected
     }
 
-    console.log('Firebase Emulators connected');
+    try {
+      connectFunctionsEmulator(
+        functions,
+        firebaseEmulatorConfig.host,
+        firebaseEmulatorConfig.functionsPort
+      );
+    } catch {
+      // already connected
+    }
+
+    console.log('Firebase emulators connected');
   } catch (error) {
-    console.warn('Firebase Emulator connection failed:', error);
+    console.warn('Firebase emulator connection failed:', error);
   }
 }
 
