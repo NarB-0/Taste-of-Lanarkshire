@@ -64,7 +64,7 @@ const isDev =
     ? __DEV__
     : process.env.NODE_ENV !== 'production';
 
-if (firebaseEmulatorConfig.useEmulator && isDev) {
+if (firebaseEmulatorConfig.enabled && isDev) {
   try {
     const authUrl = `http://${firebaseEmulatorConfig.host}:${firebaseEmulatorConfig.authPort}`;
 
