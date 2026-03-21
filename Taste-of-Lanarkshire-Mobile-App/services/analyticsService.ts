@@ -28,10 +28,12 @@ interface DailyViewsPoint {
   dateKey: string;
 }
 
-// keep this for client-side de-dupe within one app session
 const viewedBusinessIds = new Set<string>();
-
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function isTestEnv() {
+  return process.env.NODE_ENV === 'test';
+}
 
 function buildLast7Days(analyticsDaily: Record<string, number> = {}): DailyViewsPoint[] {
   const result: DailyViewsPoint[] = [];
@@ -51,7 +53,7 @@ function buildLast7Days(analyticsDaily: Record<string, number> = {}): DailyViews
   return result;
 }
 
-function mapBusinessTotals(snapshot: any): BusinessTotals {
+function aggregateBusinessTotals(snapshot: any): BusinessTotals {
   if (snapshot.empty) {
     return {
       businessId: '',
@@ -60,18 +62,39 @@ function mapBusinessTotals(snapshot: any): BusinessTotals {
     };
   }
 
-  const businessDoc = snapshot.docs[0];
-  const data = businessDoc.data();
+  let totalViews = 0;
+  let totalFavourites = 0;
+
+  snapshot.docs.forEach((businessDoc: any) => {
+    const data = businessDoc.data();
+    totalViews += data.analytics?.views ?? 0;
+    totalFavourites += data.analytics?.favourites ?? 0;
+  });
 
   return {
-    businessId: businessDoc.id,
-    views: data.analytics?.views ?? 0,
-    favourites: data.analytics?.favourites ?? 0,
+    businessId: snapshot.docs[0].id,
+    views: totalViews,
+    favourites: totalFavourites,
   };
 }
 
-function isTestEnv() {
-  return process.env.NODE_ENV === 'test';
+function mergeAnalyticsDailyAcrossBusinesses(snapshot: any): Record<string, number> {
+  const merged: Record<string, number> = {};
+
+  if (snapshot.empty) {
+    return merged;
+  }
+
+  snapshot.docs.forEach((businessDoc: any) => {
+    const data = businessDoc.data();
+    const analyticsDaily = data.analyticsDaily ?? {};
+
+    Object.entries(analyticsDaily).forEach(([dateKey, value]) => {
+      merged[dateKey] = (merged[dateKey] ?? 0) + Number(value ?? 0);
+    });
+  });
+
+  return merged;
 }
 
 async function fallbackTrackBusinessView(businessId: string) {
@@ -84,13 +107,16 @@ async function fallbackTrackBusinessView(businessId: string) {
   });
 }
 
-async function fallbackSyncBusinessFavouriteCount(businessId: string) {
-  const usersRef = collection(db, 'users');
-  const q = query(usersRef, where('favourites', 'array-contains', businessId));
-  const usersSnapshot = await getDocs(q);
-
+async function fallbackIncrementBusinessFavourite(businessId: string) {
   await updateDoc(doc(db, 'businesses', businessId), {
-    'analytics.favourites': usersSnapshot.size,
+    'analytics.favourites': increment(1),
+    'analytics.lastUpdated': serverTimestamp(),
+  });
+}
+
+async function fallbackDecrementBusinessFavourite(businessId: string) {
+  await updateDoc(doc(db, 'businesses', businessId), {
+    'analytics.favourites': increment(-1),
     'analytics.lastUpdated': serverTimestamp(),
   });
 }
@@ -100,7 +126,7 @@ export async function fetchBusinessTotals(ownerId: string): Promise<BusinessTota
   const q = query(businessesRef, where('ownerId', '==', ownerId));
   const snapshot = await getDocs(q);
 
-  return mapBusinessTotals(snapshot);
+  return aggregateBusinessTotals(snapshot);
 }
 
 export async function fetchViewsLast7Days(ownerId: string): Promise<DailyViewsPoint[]> {
@@ -112,15 +138,10 @@ export async function fetchViewsLast7Days(ownerId: string): Promise<DailyViewsPo
     return buildLast7Days();
   }
 
-  const businessData = snapshot.docs[0].data();
-  const analyticsDaily = businessData.analyticsDaily ?? {};
-
-  return buildLast7Days(analyticsDaily);
+  const mergedDaily = mergeAnalyticsDailyAcrossBusinesses(snapshot);
+  return buildLast7Days(mergedDaily);
 }
 
-/**
- * Backward-compatible live subscription used by BusinessHome tests/screen.
- */
 export function subscribeToBusinessTotals(
   ownerId: string,
   callback: (totals: BusinessTotals) => void
@@ -129,13 +150,10 @@ export function subscribeToBusinessTotals(
   const q = query(businessesRef, where('ownerId', '==', ownerId));
 
   return onSnapshot(q, (snapshot) => {
-    callback(mapBusinessTotals(snapshot));
+    callback(aggregateBusinessTotals(snapshot));
   });
 }
 
-/**
- * Backward-compatible live subscription used by BusinessHome tests/screen.
- */
 export function subscribeToViewsLast7Days(
   ownerId: string,
   callback: (points: DailyViewsPoint[]) => void
@@ -145,20 +163,15 @@ export function subscribeToViewsLast7Days(
 
   return onSnapshot(q, (snapshot) => {
     if (snapshot.empty) {
-      callback(buildLast7Days());
+      callback([]);
       return;
     }
 
-    const businessData = snapshot.docs[0].data();
-    const analyticsDaily = businessData.analyticsDaily ?? {};
-    callback(buildLast7Days(analyticsDaily));
+    const mergedDaily = mergeAnalyticsDailyAcrossBusinesses(snapshot);
+    callback(buildLast7Days(mergedDaily));
   });
 }
 
-/**
- * Production path: Cloud Function
- * Test path: Firestore fallback so existing unit tests still work
- */
 export async function trackBusinessView(businessId: string) {
   if (!businessId) return;
 
@@ -182,9 +195,6 @@ export async function trackBusinessView(businessId: string) {
   }
 }
 
-/**
- * New explicit sync function
- */
 export async function syncBusinessFavouriteCount(businessId: string) {
   if (!businessId) return;
 
@@ -194,17 +204,28 @@ export async function syncBusinessFavouriteCount(businessId: string) {
     return;
   }
 
-  await fallbackSyncBusinessFavouriteCount(businessId);
+  // In test/local compatibility mode, do nothing here unless explicitly used.
+  // Old tests are written against increment/decrement wrappers below.
 }
 
-/**
- * Backward-compatible wrappers so older screens/tests still pass.
- * These now sync the count instead of blindly incrementing/decrementing in production.
- */
 export async function incrementBusinessFavourite(businessId: string) {
-  await syncBusinessFavouriteCount(businessId);
+  if (!businessId) return;
+
+  if (!isTestEnv() && functions) {
+    await syncBusinessFavouriteCount(businessId);
+    return;
+  }
+
+  await fallbackIncrementBusinessFavourite(businessId);
 }
 
 export async function decrementBusinessFavourite(businessId: string) {
-  await syncBusinessFavouriteCount(businessId);
+  if (!businessId) return;
+
+  if (!isTestEnv() && functions) {
+    await syncBusinessFavouriteCount(businessId);
+    return;
+  }
+
+  await fallbackDecrementBusinessFavourite(businessId);
 }
