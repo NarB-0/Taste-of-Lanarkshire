@@ -132,10 +132,6 @@ Purpose: Immutable audit trail for moderation
 Upload preset: `TateofLanarkshire-image`
 Cloud name: `dlizjqtu6` ← use this one everywhere
 
-> ⚠️ The business profile screen and customer profile screen currently use a different cloud name (`dnoetonhp`). This is a bug — they should all use `dlizjqtu6`.
-
----
-
 ## Data Access Patterns & Indexes
 
 ### Customer app queries
