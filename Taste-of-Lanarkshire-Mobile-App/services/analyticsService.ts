@@ -31,6 +31,18 @@ interface DailyViewsPoint {
 const viewedBusinessIds = new Set<string>();
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+// Uses local date rather than UTC so that views tracked at e.g. 11pm UK time
+// appear on today's chart bar rather than tomorrow's
+function getLocalDateKey(d: Date): string {
+  return (
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0')
+  );
+}
+
 function isTestEnv() {
   return process.env.NODE_ENV === 'test';
 }
@@ -41,7 +53,7 @@ function buildLast7Days(analyticsDaily: Record<string, number> = {}): DailyViews
   for (let i = 6; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const dateKey = d.toISOString().split('T')[0];
+    const dateKey = getLocalDateKey(d);
 
     result.push({
       label: WEEKDAY_LABELS[d.getDay()],
@@ -98,7 +110,7 @@ function mergeAnalyticsDailyAcrossBusinesses(snapshot: any): Record<string, numb
 }
 
 async function fallbackTrackBusinessView(businessId: string) {
-  const todayKey = new Date().toISOString().split('T')[0];
+  const todayKey = getLocalDateKey(new Date());
 
   await updateDoc(doc(db, 'businesses', businessId), {
     'analytics.views': increment(1),

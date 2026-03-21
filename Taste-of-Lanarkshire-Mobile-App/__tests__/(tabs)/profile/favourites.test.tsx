@@ -247,3 +247,4 @@ describe('Favourites Screen', () => {
     });
   });
 });
+

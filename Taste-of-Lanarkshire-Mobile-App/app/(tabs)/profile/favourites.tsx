@@ -9,7 +9,9 @@ import { useRouter } from 'expo-router';
 import { collection, query, where, doc, onSnapshot, documentId, } from 'firebase/firestore';
 import firebase, { auth, db } from '@/config/firebase';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
+export default function Favourites() {
 export default function Favourites() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
@@ -39,6 +41,21 @@ export default function Favourites() {
   }, []);
 
   // Listen to businesses based on favourites
+    if (!currentUser) return;
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', currentUser.uid),
+      (docSnap) => {
+        const data = docSnap.data();
+        updateUserData(data?.favourites || []);
+      },
+      (error) => console.error('User snapshot error', error)
+    );
+
+    return unsubscribe;
+  }, []);
+
+  // Listen to businesses based on favourites
   useEffect(() => {
     if (!userData || userData.length === 0) {
       setRestaurants([]);
@@ -46,7 +63,25 @@ export default function Favourites() {
       return;
     }
 
+    if (!userData || userData.length === 0) {
+      setRestaurants([]);
+      setLoadingVisible(false);
+      return;
+    }
+
     let mounted = true;
+    setLoadingVisible(true);
+
+    const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        if (!mounted) return;
+
+        const now = new Date();
+
+        const items: Restaurant[] = snapshot.docs.map((doc) => {
     setLoadingVisible(true);
 
     const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData));
@@ -72,6 +107,8 @@ export default function Favourites() {
             priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
             promotion: isPromotionActive ? data.promotion : undefined,
             promotionExists: isPromotionActive,
+            promotion: isPromotionActive ? data.promotion : undefined,
+            promotionExists: isPromotionActive,
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
           };
@@ -91,6 +128,7 @@ export default function Favourites() {
       }
     );
 
+    return () => { mounted = false; unsubscribe(); };
     return () => { mounted = false; unsubscribe(); };
   }, [userData]);
 
@@ -166,6 +204,11 @@ export default function Favourites() {
   return (
     <View style={styles.container}>
 
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+        <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+          <Ionicons name="arrow-back" size={24} color={scheme === 'dark' ? '#fff' : '#000'} />
+        </TouchableOpacity>
+        <Text style={{ fontSize: 34, fontWeight: '700', marginLeft: 12, color: scheme === 'dark' ? '#fff' : '#000' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
         <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
           <Ionicons name="arrow-back" size={24} color={scheme === 'dark' ? '#fff' : '#000'} />
