@@ -86,7 +86,7 @@ export default function TabTwoScreen() {
     return date;
   }
   
-  const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
+  const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<PromotionsForm>({
     mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: getBusinessDefaults(),
@@ -156,12 +156,12 @@ export default function TabTwoScreen() {
         <View style={styles.content}>
           <Text style={styles.title}>Dashboard</Text>
           <Text style={[styles.text, customStyles.subtitle]}>Analytics</Text>
-          <View flexDirection='row' width='100%' gap='12'>
-            <View style={[styles.card, {flexGrow: 1}]} height='100%'>
+          <View style={{ flexDirection: 'row', width: '100%', gap: 12 }}>
+            <View style={[styles.card, { flexGrow: 1 }]}>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Profile Views</Text>
               <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{ analytics?.views ?? 0}</Text>
             </View>
-            <View style={[styles.card, {flexGrow: 1}]} height='100%'>
+            <View style={[styles.card, { flexGrow: 1 }]}>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Favourites</Text>
               <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}> {analytics?.favourites ?? 0}</Text>
             </View>
@@ -172,8 +172,8 @@ export default function TabTwoScreen() {
           </TouchableOpacity>
           <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
           <Text style={[styles.text, customStyles.subtitle]}>Promotions</Text>
-          <View style={styles.card} marginTop='10' width='100%'>
-            <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
+          <View style={[styles.card, { marginTop: 10, width: '100%' }]}>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.sectionTitle}>Has Promotion</Text>
               <Controller
                 control={control}
@@ -235,7 +235,7 @@ export default function TabTwoScreen() {
               />
               </>
             )}
-            <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <TouchableOpacity style={styles.button} onPress={handleSubmit(onSubmit)}>
                 <Text style={styles.text}>Apply</Text>
               </TouchableOpacity>
