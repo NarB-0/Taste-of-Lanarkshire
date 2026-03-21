@@ -53,16 +53,23 @@ export default function Favourites() {
       q,
       (snapshot) => {
         if (!mounted) return;
+
+        const now = new Date();
+
         const items: Restaurant[] = snapshot.docs.map((doc) => {
           const data = doc.data() as any;
-            return {
+
+          const promotionEnd = data.promotionEndDate?.toDate?.();
+          const isPromotionActive = data.promotionExists === true && promotionEnd && promotionEnd > now;
+            
+          return {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
             cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
             type: data.type || undefined,
             priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
-            promotion: typeof data.promotion === 'string' ? data.promotion : undefined,
-            promotionExists: data.promotionExists === true,
+            promotion: isPromotionActive ? data.promotion : undefined,
+            promotionExists: isPromotionActive,
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
           };
