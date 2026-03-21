@@ -16,6 +16,8 @@ export default async function getBusinessData() {
     let docs = snapshot.docs.map(doc => {
         return doc.data();
     });
-    const contractEndDate = docs[0].subscriptionExpiry.seconds || [];
+    const doc = docs[0];
+    if (!doc) return { contractEndDate: null };
+    const contractEndDate = doc.subscriptionExpiry?.seconds ?? null;
     return { contractEndDate: contractEndDate, };
 }
