@@ -6,7 +6,7 @@ import {
     where,
 } from 'firebase/firestore';
 
-import { db, auth } from '@/config/firebase.ts';
+import { db, auth } from '@/config/firebase';
 
 export default async function getBusinessData() {
     const currentUser = auth.currentUser;

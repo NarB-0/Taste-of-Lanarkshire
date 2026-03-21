@@ -52,7 +52,7 @@ export default function TabTwoScreen() {
   const styles = getStyle(useColorScheme() ?? 'light');
   const router = useRouter();
   
-  const [ businessData, updateBusinessData ] = useState([]);
+  const [ businessData, updateBusinessData ] = useState<Record<string, any>>({});
   const [ editDetails, updateEditDetails ] = useState(false);
   const toggleEditDetails = () => updateEditDetails(p => !p);
 
@@ -117,7 +117,7 @@ export default function TabTwoScreen() {
   return () => unsubscribe();
 }, []);
   
-  function makeDocFromFields(newPromotion: string, newPromotionExists: boolean, newPromotionEndDate, business) {
+  function makeDocFromFields(newPromotion: string, newPromotionExists: boolean, newPromotionEndDate: any, business: Record<string, any>) {
     return {
       ...business,
       promotion: newPromotion, // Remember to change these if field names change
@@ -227,7 +227,7 @@ export default function TabTwoScreen() {
                 </TouchableOpacity>
                 {showDatePicker && (
                   <>
-                  <DateTimePicker mode="date" onChange={(event, date) => { onChange(date); setDisplayPromotionEndDate(date); toggleDatePicker() }} value={getCurrentDay()} />
+                  <DateTimePicker mode="date" onChange={(event, date) => { if (date) { onChange(date); setDisplayPromotionEndDate(date); } toggleDatePicker(); }} value={getCurrentDay()} />
                   </>
                 )}
                 </View>
@@ -251,5 +251,5 @@ export default function TabTwoScreen() {
 }
 
 const customStyles = StyleSheet.create({
-  subtitle: {fontSize: 18, fontWeight: 'bold', alignSelf: 'left', marginBottom: 12, marginTop: 32}
+  subtitle: {fontSize: 18, fontWeight: 'bold', alignSelf: 'flex-start', marginBottom: 12, marginTop: 32}
 });
