@@ -24,8 +24,9 @@ import { getStyle } from '@/constants/styles';
 import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
 
 import {
+  incrementBusinessFavourite,
+  decrementBusinessFavourite,
   trackBusinessView,
-  syncBusinessFavouriteCount,
 } from '@/services/analyticsService';
 
 type BusinessDoc = {
@@ -108,7 +109,6 @@ export default function BusinessDetailScreen() {
       router.replace(returnTo as any);
       return;
     }
-
     router.back();
   };
 
@@ -264,27 +264,27 @@ export default function BusinessDetailScreen() {
   };
 
   const handleToggleFavourite = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser || !resolvedBusinessId) return;
+  const currentUser = auth.currentUser;
+  if (!currentUser || !resolvedBusinessId) return;
 
-    const userRef = doc(db, 'users', currentUser.uid);
+  const userRef = doc(db, 'users', currentUser.uid);
 
-    try {
-      if (isFavourite) {
-        await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
-        await syncBusinessFavouriteCount(resolvedBusinessId);
-        setIsFavourite(false);
-        showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
-      } else {
-        await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
-        await syncBusinessFavouriteCount(resolvedBusinessId);
-        setIsFavourite(true);
-        showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
-      }
-    } catch (err) {
-      console.error('Failed to update favourites', err);
+  try {
+    if (isFavourite) {
+      await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
+      await decrementBusinessFavourite(resolvedBusinessId);
+      setIsFavourite(false);
+      showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
+    } else {
+      await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
+      await incrementBusinessFavourite(resolvedBusinessId);
+      setIsFavourite(true);
+      showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
     }
-  };
+  } catch (err) {
+    console.error('Failed to update favourites', err);
+  }
+};
 
   const handleOpenImage = () => {
     if (!coverImage) return;
