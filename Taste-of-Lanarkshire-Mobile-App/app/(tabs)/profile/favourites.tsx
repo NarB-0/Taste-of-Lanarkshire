@@ -6,11 +6,11 @@ import SearchBar from '@/components/SearchBar';
 import { useRouter } from 'expo-router';
 
 // Firestore imports
-import { collection, query, where, getDocs, doc, getDoc, documentId, } from 'firebase/firestore';
+import { collection, query, where, doc, onSnapshot, documentId, } from 'firebase/firestore';
 import firebase, { auth, db } from '@/config/firebase';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-export default function TabTwoScreen() {
+export default function Favourites() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
   const router = useRouter();
@@ -19,98 +19,86 @@ export default function TabTwoScreen() {
   const [loadingVisible, setLoadingVisible] = useState(false);
   const [queryText, setQueryText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
+  const [userData, updateUserData] = useState<string[] | null>(null);
 
-  
-  const [ userData, updateUserData ] = useState(null);
-
-  const getUserData = async () => {
+  // Listen to the user document in real-time
+  useEffect(() => {
     const currentUser = auth.currentUser;
-    if (!currentUser) return []; // Maybe this should throw an error instead
-    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-    const favourites = userDoc.data().favourites || [];
-    return { favourites: favourites, };
-  }
+    if (!currentUser) return;
 
-  useEffect(() => {
-    getUserData()
-    .then(data => updateUserData(data))
-    .catch(error => {
-      console.error("error");
-    });
-  }, [])
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', currentUser.uid),
+      (docSnap) => {
+        const data = docSnap.data();
+        updateUserData(data?.favourites || []);
+      },
+      (error) => console.error('User snapshot error', error)
+    );
 
+    return unsubscribe;
+  }, []);
+
+  // Listen to businesses based on favourites
   useEffect(() => {
-    if (userData == null){return;}
+    if (!userData || userData.length === 0) {
+      setRestaurants([]);
+      setLoadingVisible(false);
+      return;
+    }
+
     let mounted = true;
-    
-    // Local mock fallback (used if Firestore read fails)
-    const mockRestaurants: Restaurant[] = [
-      {
-        id: '1',
-        name: 'Bingsu',
-        cuisine: 'Dessert',
-        image: 'https://images.unsplash.com/photo-1543779509-0f16e3f22d8c?w=800&h=800&fit=crop&q=60',
-      },
-      {
-        id: '2',
-        name: 'Station Kitchen',
-        cuisine: 'Asian, Chinese',
-        image: 'https://images.unsplash.com/photo-1604908177522-4f3b8a5a7f2a?w=800&h=800&fit=crop&q=60',
-      },
-      {
-        id: '3',
-        name: 'Restaurant Name',
-        cuisine: 'Modern',
-        image: 'https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=800&h=800&fit=crop&q=60',
-      },
-    ];
+    setLoadingVisible(true);
 
-    const fetchBusinesses = async () => {
-      const spinnerTimer = setTimeout(() => setLoadingVisible(true), 200);
-      let items: Restaurant[] = [];
-      try {
-        // Query approved businesses from Firestore (emulator or real)
-        const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData.favourites));
-        const snapshot = await getDocs(q);
-        items = snapshot.docs.map(doc => {
+    const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        if (!mounted) return;
+
+        const now = new Date();
+
+        const items: Restaurant[] = snapshot.docs.map((doc) => {
           const data = doc.data() as any;
+
+          const promotionEnd = data.promotionEndDate?.toDate?.();
+          const isPromotionActive = data.promotionExists === true && promotionEnd && promotionEnd > now;
+
           return {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
             cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
             type: data.type || undefined,
             priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
-            promotion: typeof data.promotion === 'string' ? data.promotion : undefined,
-            promotionExists: data.promotionExists === true,
+            promotion: isPromotionActive ? data.promotion : undefined,
+            promotionExists: isPromotionActive,
             image: data.media?.photos?.[0] || data.media?.logo || data.image || undefined,
             location: data.location || undefined,
           };
         });
 
-      } catch (error) {
-        // fallback to local mock data if Firestore fetch fails
-        console.warn('Failed to fetch businesses from Firestore', error);
-      } finally {
-        clearTimeout(spinnerTimer);
-        if (mounted) {
-          setRestaurants(items.length ? items : mockRestaurants);
-          setLoadingVisible(false);
-        }
+        // Order businesses to match the order they were added to favourites, newest first
+        const ordered = userData
+          .map(id => items.find(item => item.id === id))
+          .filter(Boolean) as Restaurant[];
+
+        setRestaurants([...ordered].reverse());
+        setLoadingVisible(false);
+      },
+      (error) => {
+        console.warn('Failed to fetch businesses snapshot', error);
+        setLoadingVisible(false);
       }
-    };
+    );
 
-    fetchBusinesses();
-
-    return () => { mounted = false; };
+    return () => { mounted = false; unsubscribe(); };
   }, [userData]);
-  
+
 
   const filtered = useMemo(() => {
     if (!restaurants) return [];
-    // Start with all restaurants
     let results = restaurants;
 
-    // If tags exist, narrow results to those matching ALL selected tags
     if (tags.length > 0) {
       results = results.filter(r => {
         const cuisineField = Array.isArray(r.cuisine) ? r.cuisine.join(' ') : (r.cuisine ?? '');
@@ -119,7 +107,6 @@ export default function TabTwoScreen() {
       });
     }
 
-    // If there is a text query, further filter the (possibly tag-filtered) results
     const q = queryText.trim().toLowerCase();
     if (!q) return results;
     return results.filter(r => {
@@ -129,6 +116,11 @@ export default function TabTwoScreen() {
       return nameMatch || cuisineMatch;
     });
   }, [restaurants, queryText, tags]);
+
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   if (loadingVisible) {
     return (
@@ -140,15 +132,36 @@ export default function TabTwoScreen() {
 
   if (!restaurants || restaurants.length === 0) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: scheme === 'dark' ? '#fff' : '#000' }}>No restaurants found</Text>
+      <View style={styles.container}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+          <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+            <Ionicons name="arrow-back" size={24} color={scheme === 'dark' ? '#fff' : '#000'} />
+          </TouchableOpacity>
+          <Text style={{ fontSize: 34, fontWeight: '700', marginLeft: 12, color: scheme === 'dark' ? '#fff' : '#000' }}>
+            Favourites
+          </Text>
+        </View>
+
+        <SearchBar
+          value={queryText}
+          onChange={setQueryText}
+          onSubmit={() => {}}
+          placeholder="Search..."
+          hasTags={tags.length > 0}
+          onClearAll={() => { setTags([]); setQueryText(''); }}
+        />
+
+        <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+          <Text style={{ color: scheme === 'dark' ? '#fff' : '#000' }}>
+            You haven't added any favourites yet.
+          </Text>
+          <Text style={{ color: scheme === 'dark' ? '#fff' : '#000' }}>
+            Start exploring and save places you love!
+          </Text>
+        </View>
       </View>
     );
   }
-  const handleBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  };
 
   return (
     <View style={styles.container}>
@@ -162,7 +175,6 @@ export default function TabTwoScreen() {
         </Text>
       </View>
 
-
       <SearchBar
         value={queryText}
         onChange={setQueryText}
@@ -172,9 +184,7 @@ export default function TabTwoScreen() {
         onClearAll={() => { setTags([]); setQueryText(''); }}
       />
 
-      {/* Selected chips shown below the search bar, horizontally scrollable */}
       {tags.length > 0 && (
-        // add bottom padding on the chips container so there's space below chips
         <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 0 }}>
           <ScrollView
             horizontal
@@ -217,8 +227,6 @@ export default function TabTwoScreen() {
               });
             }}
             onTagPress={(tag) => {
-              // add tag to selected tags (avoid duplicates); keep the typed query so
-              // users can search within the tag-filtered results
               setTags(prev => prev.includes(tag) ? prev : [...prev, tag]);
             }}
           />
