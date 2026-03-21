@@ -108,6 +108,12 @@ export default function Favourites() {
     });
   }, [restaurants, queryText, tags]);
 
+    const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
+
   if (loadingVisible) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
@@ -118,15 +124,36 @@ export default function Favourites() {
 
   if (!restaurants || restaurants.length === 0) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: scheme === 'dark' ? '#fff' : '#000' }}>No restaurants found</Text>
+      <View style={styles.container}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+          <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+            <Ionicons name="arrow-back" size={24} color={scheme === 'dark' ? '#fff' : '#000'} />
+          </TouchableOpacity>
+          <Text style={{ fontSize: 34, fontWeight: '700', marginLeft: 12, color: scheme === 'dark' ? '#fff' : '#000' }}>
+            Favourites
+          </Text>
+        </View>
+
+        <SearchBar
+          value={queryText}
+          onChange={setQueryText}
+          onSubmit={() => { }}
+          placeholder="Search..."
+          hasTags={tags.length > 0}
+          onClearAll={() => { setTags([]); setQueryText(''); }}
+        />
+
+        <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+          <Text style={{ color: scheme === 'dark' ? '#fff' : '#000' }}>
+            You haven't added any favourites yet.
+          </Text>
+          <Text style={{ color: scheme === 'dark' ? '#fff' : '#000' }}>
+            Start exploring and save places you love!
+          </Text>
+        </View>
       </View>
     );
   }
-  const handleBack = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
-  };
 
   return (
     <View style={styles.container}>
