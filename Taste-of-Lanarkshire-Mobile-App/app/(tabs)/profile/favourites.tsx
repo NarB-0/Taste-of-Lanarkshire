@@ -4,13 +4,11 @@ import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
 import { useRouter } from 'expo-router';
-
-// Firestore imports
-import { collection, query, where, getDocs, doc, getDoc, documentId, } from 'firebase/firestore';
+import { collection, query, where, doc, onSnapshot, documentId, } from 'firebase/firestore';
 import firebase, { auth, db } from '@/config/firebase';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-export default function TabTwoScreen() {
+export default function Favourites() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
   const router = useRouter();
@@ -19,62 +17,45 @@ export default function TabTwoScreen() {
   const [loadingVisible, setLoadingVisible] = useState(false);
   const [queryText, setQueryText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
-
-  
-  const [ userData, updateUserData ] = useState(null);
-
-  const getUserData = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return []; // Maybe this should throw an error instead
-    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-    const favourites = userDoc.data().favourites || [];
-    return { favourites: favourites, };
-  }
-
-  useEffect(() => {
-    getUserData()
-    .then(data => updateUserData(data))
-    .catch(error => {
-      console.error("error");
-    });
-  }, [])
-
-  useEffect(() => {
-    if (userData == null){return;}
-    let mounted = true;
+  const [userData, updateUserData] = useState<string[] | null>(null);
     
-    // Local mock fallback (used if Firestore read fails)
-    const mockRestaurants: Restaurant[] = [
-      {
-        id: '1',
-        name: 'Bingsu',
-        cuisine: 'Dessert',
-        image: 'https://images.unsplash.com/photo-1543779509-0f16e3f22d8c?w=800&h=800&fit=crop&q=60',
-      },
-      {
-        id: '2',
-        name: 'Station Kitchen',
-        cuisine: 'Asian, Chinese',
-        image: 'https://images.unsplash.com/photo-1604908177522-4f3b8a5a7f2a?w=800&h=800&fit=crop&q=60',
-      },
-      {
-        id: '3',
-        name: 'Restaurant Name',
-        cuisine: 'Modern',
-        image: 'https://images.unsplash.com/photo-1551782450-a2132b4ba21d?w=800&h=800&fit=crop&q=60',
-      },
-    ];
+  // Listen to the user document in real-time
+  useEffect(() => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
 
-    const fetchBusinesses = async () => {
-      const spinnerTimer = setTimeout(() => setLoadingVisible(true), 200);
-      let items: Restaurant[] = [];
-      try {
-        // Query approved businesses from Firestore (emulator or real)
-        const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData.favourites));
-        const snapshot = await getDocs(q);
-        items = snapshot.docs.map(doc => {
+    const unsubscribe = onSnapshot(
+      doc(db, 'users', currentUser.uid),
+      (docSnap) => {
+        const data = docSnap.data();
+        updateUserData(data?.favourites || []);
+      },
+      (error) => console.error('User snapshot error', error)
+    );
+
+    return unsubscribe;
+  }, []);
+
+  // Listen to businesses based on favourites
+  useEffect(() => {
+    if (!userData || userData.length === 0) {
+      setRestaurants([]);
+      setLoadingVisible(false);
+      return;
+    }
+
+    let mounted = true;
+    setLoadingVisible(true);
+
+    const q = query(collection(db, 'businesses'), where(documentId(), 'in', userData));
+
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        if (!mounted) return;
+        const items: Restaurant[] = snapshot.docs.map((doc) => {
           const data = doc.data() as any;
-          return {
+            return {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
             cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
@@ -86,22 +67,19 @@ export default function TabTwoScreen() {
             location: data.location || undefined,
           };
         });
+        const ordered = userData
+          .map(id => items.find(item => item.id === id))
+          .filter(Boolean) as Restaurant[];
 
-      } catch (error) {
-        // fallback to local mock data if Firestore fetch fails
-        console.warn('Failed to fetch businesses from Firestore', error);
-      } finally {
-        clearTimeout(spinnerTimer);
-        if (mounted) {
-          setRestaurants(items.length ? items : mockRestaurants);
-          setLoadingVisible(false);
-        }
-      }
-    };
+        setRestaurants([...ordered].reverse());
+        setLoadingVisible(false);
+      },
+      (error) => {
+        console.warn('Failed to fetch businesses snapshot', error);
+        setLoadingVisible(false);
+      });
 
-    fetchBusinesses();
-
-    return () => { mounted = false; };
+    return () => { mounted = false; unsubscribe(); };
   }, [userData]);
   
 
