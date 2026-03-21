@@ -62,12 +62,14 @@ export default function HomeScreen() {
 
   useEffect(() => {
     let mounted = true;
-    const fetchFeatured = async () => {
+    const fetchApprovedBusinesses = async () => {
       setLoadingFeatured(true);
       try {
         const q = query(collection(db, 'businesses'), where('status', '==', 'approved'));
         const snapshot = await getDocs(q);
-        const items: Restaurant[] = snapshot.docs
+
+        // Build featured list
+        const featuredItems: Restaurant[] = snapshot.docs
           .map((docSnapshot) => {
             const data = docSnapshot.data() as any;
             if (!data.featured) return null;
@@ -86,31 +88,8 @@ export default function HomeScreen() {
           })
           .filter(Boolean) as Restaurant[];
 
-        if (mounted) {
-          setFeatured(items.slice(0, 6));
-        }
-      } catch (err) {
-        console.warn('Failed to fetch featured businesses', err);
-        if (mounted) setFeatured([]);
-      } finally {
-        if (mounted) setLoadingFeatured(false);
-      }
-    };
-
-    fetchFeatured();
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  // Build cuisine tags from all approved businesses (not just featured)
-  useEffect(() => {
-    let mounted = true;
-    const fetchCuisines = async () => {
-      try {
-        const q = query(collection(db, 'businesses'), where('status', '==', 'approved'));
-        const snapshot = await getDocs(q);
-        const set = new Set<string>();
+        // Build cuisine tags from the same results
+        const cuisineSet = new Set<string>();
         snapshot.docs.forEach((docSnapshot) => {
           const data = docSnapshot.data() as any;
           const rawCuisine = data.businessInfo?.cuisine ?? data.cuisine;
@@ -120,21 +99,26 @@ export default function HomeScreen() {
           values
             .map((v: string) => v.trim())
             .filter(Boolean)
-            .forEach((v: string) => set.add(v));
+            .forEach((v: string) => cuisineSet.add(v));
         });
+
         if (mounted) {
-          setCuisineTags(Array.from(set).sort((a, b) => a.localeCompare(b)));
+          setFeatured(featuredItems.slice(0, 6));
+          setCuisineTags(Array.from(cuisineSet).sort((a, b) => a.localeCompare(b)));
         }
       } catch (err) {
-        console.warn('Failed to fetch cuisines for tags', err);
-        if (mounted) setCuisineTags([]);
+        console.warn('Failed to fetch businesses for home screen', err);
+        if (mounted) {
+          setFeatured([]);
+          setCuisineTags([]);
+        }
+      } finally {
+        if (mounted) setLoadingFeatured(false);
       }
     };
 
-    fetchCuisines();
-    return () => {
-      mounted = false;
-    };
+    fetchApprovedBusinesses();
+    return () => { mounted = false; };
   }, []);
 
   const handleSearchSubmit = () => {
