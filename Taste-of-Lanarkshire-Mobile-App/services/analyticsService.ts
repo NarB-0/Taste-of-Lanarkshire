@@ -189,8 +189,15 @@ export async function trackBusinessView(businessId: string) {
     }
 
     await fallbackTrackBusinessView(businessId);
-  } catch (error) {
+  } catch (error: any) {
     viewedBusinessIds.delete(businessId);
+    // If the business document doesn't exist yet (e.g. still pending approval)
+    // or the Cloud Function isn't deployed, log a warning rather than throwing
+    // so the rest of the detail screen continues to work normally
+    if (error?.code === 'not-found' || error?.message?.includes('not-found')) {
+      console.warn('trackBusinessView: business not found, skipping view count', businessId);
+      return;
+    }
     throw error;
   }
 }
