@@ -175,15 +175,15 @@ export default function AnalyticsScreen() {
                   },
                 ],
               }}
-              width={Dimensions.get('window').width - 32}
+              width={Dimensions.get('window').width - 48}
               height={220}
               fromZero
               segments={5}
               formatYLabel={(value) => `${Math.round(Number(value))}`}
               chartConfig={{
-                backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF',
-                backgroundGradientFrom: isDark ? '#1E1E1E' : '#FFFFFF',
-                backgroundGradientTo: isDark ? '#1E1E1E' : '#FFFFFF',
+                backgroundColor: isDark ? '#1E1E1E' : '#F7F7F7',
+                backgroundGradientFrom: isDark ? '#1E1E1E' : '#F7F7F7',
+                backgroundGradientTo: isDark ? '#1E1E1E' : '#F7F7F7',
                 decimalPlaces: 0,
                 color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
                 labelColor: (opacity = 1) =>
