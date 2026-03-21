@@ -21,55 +21,8 @@ import {
 import { useForm, Controller } from 'react-hook-form';
 
 import DateTimePicker from '@react-native-community/datetimepicker';
-import React, {
-  useState,
-  useEffect
-} from 'react'
-
-import { useRouter } from 'expo-router';
-
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TextInput,
-  Alert,
-  useColorScheme
-} from 'react-native';
-
-import { useForm, Controller } from 'react-hook-form';
-
-import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { getStyle } from '@/constants/styles';
-
-import { auth, db } from "@/config/firebase";
-import {
-  collection,
-  doc,
-  getDocs,
-  updateDoc,
-  query,
-  where,
-} from 'firebase/firestore';
-
-import { BusinessRegistrationProvider } from '@/contexts/BusinessRegistrationContext';
-
-import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
-import BusinessDetailCardEditable from '@/components/BusinessDetailCardEditable';
-
-import getCurrentBusiness from '@/helpers/business-home-helper'
-import { subscribeToBusinessTotals } from '@/services/analyticsService';
-
-interface PromotionsForm {
-  promotion: string,
-  promotionExists: boolean,
-  promotionEndDate: any,
-}
 
 import { auth, db } from "@/config/firebase";
 import {
