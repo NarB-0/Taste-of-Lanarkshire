@@ -354,6 +354,37 @@ export default function BusinessDetailScreen() {
     }
   };
 
+  const handleCallPhone = async (rawPhone: string) => {
+    const phone = rawPhone.trim();
+    if (!phone) return;
+
+    const normalized = phone.replace(/(?!^\+)\D/g, '');
+    const dialValue = normalized || phone;
+    const telUrl = Platform.OS === 'ios' ? `telprompt:${dialValue}` : `tel:${dialValue}`;
+
+    try {
+      await Linking.openURL(telUrl);
+    } catch (err) {
+      console.error('Failed to open phone dialer', err);
+    }
+  };
+
+  const handleOpenWebsite = async (rawWebsite: string) => {
+    const website = rawWebsite.trim();
+    if (!website) return;
+
+    const hasProtocol = /^https?:\/\//i.test(website);
+    const url = hasProtocol ? website : `https://${website}`;
+
+    try {
+      const canOpen = await Linking.canOpenURL(url);
+      if (!canOpen) return;
+      await Linking.openURL(url);
+    } catch (err) {
+      console.error('Failed to open website', err);
+    }
+  };
+
   return (
     <View style={themeStyles.container}>
     <ScrollView style={detailStyles.scroll} contentContainerStyle={detailStyles.content}>
@@ -525,20 +556,32 @@ export default function BusinessDetailScreen() {
                   ]}
                 >
                   {business.businessInfo?.phoneNumber ? (
-                    <View style={detailStyles.contactRow}>
+                    <TouchableOpacity
+                      style={detailStyles.contactRow}
+                      onPress={() => handleCallPhone(business.businessInfo?.phoneNumber ?? '')}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Call ${business.businessInfo.phoneNumber}`}
+                    >
                       <Ionicons name="call" size={18} color={themeStyles.subtitle.color} />
                       <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
                         {business.businessInfo.phoneNumber}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ) : null}
                   {business.businessInfo?.website ? (
-                    <View style={detailStyles.contactRow}>
+                    <TouchableOpacity
+                      style={detailStyles.contactRow}
+                      onPress={() => handleOpenWebsite(business.businessInfo?.website ?? '')}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open website ${business.businessInfo.website}`}
+                    >
                       <Ionicons name="globe" size={18} color={themeStyles.subtitle.color} />
                       <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
                         {business.businessInfo.website}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ) : null}
                 </View>
               </>
