@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, Pressable, useColorScheme } from 'react-native';
+import { View, Text, Image, StyleSheet, TouchableOpacity, useColorScheme } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getStyle } from '@/constants/styles';
 
@@ -66,7 +66,7 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
     },
     topRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       width: '100%',
     },
     image: {
@@ -78,23 +78,29 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
     content: {
       marginLeft: 12,
       flex: 1,
+      minWidth: 0,
       justifyContent: 'center',
     },
     name: {
       fontSize: 18,
       fontWeight: '700',
       color: colors.titleColor,
+      flexShrink: 1,
     },
     headerRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       flexWrap: 'wrap',
+      rowGap: 4,
+      columnGap: 12,
     },
     typeText: {
       fontSize: 14,
       fontWeight: '400',
       color: metaText,
-      marginLeft: 12,
+      flexShrink: 1,
+      position: 'relative',
+      top: 2,
     },
     tagsRow: {
       flexDirection: 'row',
@@ -102,35 +108,38 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
       marginTop: 8,
     },
     tag: {
-      paddingHorizontal: 10,
+      paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: 20,
       marginRight: 8,
       marginBottom: 6,
+      maxWidth: '100%',
+      flexShrink: 0,
+      alignSelf: 'flex-start',
     },
     tagText: {
       fontSize: 12,
       color: colors.tagText,
+      flexShrink: 0,
     },
     metaRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
       marginTop: 8,
-      flexWrap: 'wrap',
+      width: '100%',
     },
     metaItem: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
+      width: '100%',
+      minWidth: 0,
     },
     metaText: {
       fontSize: 13,
       color: metaText,
       fontWeight: '600',
-    },
-    bulletText: {
-      marginHorizontal: 8,
-      fontSize: 12,
-      color: metaText,
+      flex: 1,
+      flexShrink: 1,
     },
     promotionText: {
       marginTop: 6,
@@ -179,9 +188,9 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
         />
         <View style={styles.content}>
           <View style={styles.headerRow}>
-            <Text numberOfLines={1} style={styles.name}>{restaurant.name}</Text>
+            <Text style={styles.name}>{restaurant.name}</Text>
             {typeLabel && (
-              <Text numberOfLines={1} style={styles.typeText}>{typeLabel}</Text>
+              <Text style={styles.typeText}>{typeLabel}</Text>
             )}
           </View>
 
@@ -195,27 +204,23 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
                   activeOpacity={0.8}
                   style={[styles.tag, { backgroundColor: colors.tagBg }]}
                 >
-                  <Text numberOfLines={1} style={styles.tagText}>{c}</Text>
+                  <Text style={styles.tagText}>{c}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           )}
 
           <View style={styles.metaRow}>
-            {distanceMiles !== null && (
+            {distanceMiles !== null ? (
               <View style={styles.metaItem}>
-                <Ionicons name="location" size={14} color={metaText} />
+                <Ionicons name="location" size={14} color={metaText} style={{ marginTop: 2 }} />
                 <Text style={[styles.metaText, { marginLeft: 4 }]}>
-                  {distanceMiles.toFixed(1)} miles away
+                  {distanceMiles.toFixed(1)} miles away{restaurant.priceRange ? ` • ${restaurant.priceRange}` : ''}
                 </Text>
               </View>
-            )}
-            {distanceMiles !== null && restaurant.priceRange && (
-              <Text style={styles.bulletText}>•</Text>
-            )}
-            {restaurant.priceRange && (
+            ) : restaurant.priceRange ? (
               <Text style={styles.metaText}>{restaurant.priceRange}</Text>
-            )}
+            ) : null}
           </View>
         </View>
       </View>

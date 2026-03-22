@@ -690,8 +690,12 @@ function getLocalStyles(scheme: string) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: 10,
     },
     titleText: {
+      flex: 1,
+      minWidth: 0,
+      flexShrink: 1,
       fontSize: 26,
       fontWeight: '700',
       color: dark ? '#fff' : '#000',

@@ -115,6 +115,7 @@ export default function BusinessDetailScreen() {
   const [showHours, setShowHours] = useState(false);
   const [showImage, setShowImage] = useState(false);
   const [showMapChoice, setShowMapChoice] = useState(false);
+  const [mapChoiceTitleLineCount, setMapChoiceTitleLineCount] = useState(1);
   const imageScale = useRef(new Animated.Value(0.9)).current;
   const [isFavourite, setIsFavourite] = useState(false);
   const toastOpacity = useRef(new Animated.Value(0)).current;
@@ -357,16 +358,22 @@ export default function BusinessDetailScreen() {
     <View style={themeStyles.container}>
     <ScrollView style={detailStyles.scroll} contentContainerStyle={detailStyles.content}>
       <View style={detailStyles.titleRow}>
-        <TouchableOpacity style={detailStyles.backIconButton} onPress={handleBack}>
+        <TouchableOpacity
+          style={detailStyles.backIconButton}
+          onPress={handleBack}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <Ionicons name="arrow-back" size={24} color={themeStyles.text.color} />
         </TouchableOpacity>
         <Text
+          pointerEvents="none"
           style={[
             detailStyles.title,
             detailStyles.titleCentered,
             { color: themeStyles.text.color },
           ]}
           numberOfLines={1}
+          ellipsizeMode="tail"
         >
           {business?.name}
         </Text>
@@ -442,7 +449,12 @@ export default function BusinessDetailScreen() {
             <Text style={[detailStyles.openingLabel, { color: themeStyles.text.color }]}>
               {todaySummary}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={themeStyles.subtitle.color}
+              style={detailStyles.openingChevron}
+            />
           </TouchableOpacity>
 
             <View style={detailStyles.sectionHeaderRow}>
@@ -623,9 +635,22 @@ export default function BusinessDetailScreen() {
                   ]}
                 >
                   <View style={detailStyles.mapChoiceHeader}>
-                    <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Where would you like to open this?</Text>
+                    <Text
+                      style={[detailStyles.mapChoiceTitle, { color: themeStyles.text.color }]}
+                      onTextLayout={(event) => {
+                        const lineCount = event.nativeEvent.lines.length || 1;
+                        setMapChoiceTitleLineCount((prev) => (prev === lineCount ? prev : lineCount));
+                      }}
+                    >
+                      Where would you like to open this?
+                    </Text>
                     <TouchableOpacity
-                      style={detailStyles.mapChoiceCloseButton}
+                      style={[
+                        detailStyles.mapChoiceCloseButton,
+                        mapChoiceTitleLineCount > 1
+                          ? detailStyles.mapChoiceCloseButtonMultiLine
+                          : detailStyles.mapChoiceCloseButtonSingleLine,
+                      ]}
                       onPress={() => setShowMapChoice(false)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
@@ -685,36 +710,61 @@ const detailStyles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
   },
   titleCentered: {
     flex: 1,
+    minWidth: 0,
     textAlign: 'center',
+    marginHorizontal: 12,
   },
   backIconButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 6,
     borderRadius: 12,
+    zIndex: 2,
   },
   favouriteButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 6,
     borderRadius: 12,
   },
+    minHeight: 52,
   centered: {
     flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     justifyContent: 'center',
     paddingVertical: 60,
   },
   statusText: {
     marginTop: 12,
+    flexShrink: 1,
     fontSize: 14,
   },
   errorText: {
-    fontSize: 15,
+    alignItems: 'flex-start',
     textAlign: 'center',
+    gap: 8,
+  },
+  mapChoiceTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
   },
   title: {
     fontSize: 24,
+    paddingVertical: 6,
     fontWeight: '800',
   },
   coverImage: {
@@ -776,6 +826,13 @@ const detailStyles = StyleSheet.create({
     fontSize: 13,
     color: '#111827',
     fontWeight: '600',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
+  },
+  openingChevron: {
+    flexShrink: 0,
+    marginLeft: 4,
   },
   addressRow: {
     flexDirection: 'row',
@@ -810,16 +867,21 @@ const detailStyles = StyleSheet.create({
   directionsButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
   },
   directionsText: {
     fontWeight: '700',
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'center',
+    paddingLeft: 18,
   },
   directionsIcon: {
-    marginLeft: 10,
+    marginLeft: 8,
+    flexShrink: 0,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -843,12 +905,15 @@ const detailStyles = StyleSheet.create({
   },
   contactRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
+    minWidth: 0,
   },
   contactText: {
     fontSize: 14,
     fontWeight: '500',
+    flex: 1,
+    flexShrink: 1,
   },
   modalBackdrop: {
     flex: 1,
@@ -859,6 +924,7 @@ const detailStyles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
+    maxWidth: 560,
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     padding: 16,
@@ -874,15 +940,21 @@ const detailStyles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#111827',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
   },
   modalRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
   modalDay: {
     fontSize: 15,
     color: '#374151',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
   },
   modalDayActive: {
     fontWeight: '700',
@@ -890,6 +962,9 @@ const detailStyles = StyleSheet.create({
   modalTime: {
     fontSize: 15,
     color: '#374151',
+    marginLeft: 8,
+    flexShrink: 0,
+    textAlign: 'right',
   },
   imageBackdrop: {
     flex: 1,
@@ -918,23 +993,41 @@ const detailStyles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   mapChoiceButton: {
+    minHeight: 52,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
+    justifyContent: 'center',
   },
   mapChoiceText: {
     fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
+    flexShrink: 1,
   },
   mapChoiceHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    position: 'relative',
+    minHeight: 28,
+  },
+  mapChoiceTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+    flexShrink: 1,
+    paddingRight: 40,
   },
   mapChoiceCloseButton: {
-    padding: 10,
+    position: 'absolute',
+    right: 0,
+    padding: 6,
     borderRadius: 18,
+  },
+  mapChoiceCloseButtonSingleLine: {
+    top: '50%',
+    transform: [{ translateY: -17 }],
+  },
+  mapChoiceCloseButtonMultiLine: {
+    top: 0,
   },
   toast: {
     position: 'absolute',
