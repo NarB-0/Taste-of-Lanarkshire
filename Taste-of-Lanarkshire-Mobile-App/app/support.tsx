@@ -4,21 +4,37 @@
  * Shows support imformation for users and businesses.
  */
 
-import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert, ScrollView } from 'react-native';
+import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert, ScrollView, TextInput } from 'react-native';
 import { getColors, getStyle } from '@/constants/styles';
 import { Link, router } from 'expo-router';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 
 export default function ProfileScreen() {
-  const scheme = useColorScheme() ?? "light"
+  const scheme = useColorScheme() ?? "light";
   const styles = getStyle(scheme);
   const colors = getColors(scheme);
+
+  const [title, setTitle] = useState('');
+  const [feedback, setFeedback] = useState('');
 
   const handleBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
+  };
+
+  const handleSubmit = () => {
+    if (!title || !feedback) {
+      Alert.alert("Error", "Please fill in all fields.");
+      return;
+    }
+
+    Alert.alert("Feature Unavailable", "Feedback submission isn't available yet. Please use the email option above to contact support.");
+    
+    setTitle('');
+    setFeedback('');
   };
 
   return (
@@ -35,7 +51,7 @@ export default function ProfileScreen() {
         <Text style={[styles.text, {textAlign: 'center', fontSize: 16}]}>Reach out to our support team!</Text>
         
         <View style={[styles.container, profileStyles.bubble, { borderRadius: 30, width: '80%', alignItems: 'center'}]}>
-          <Text style={[styles.text, {fontSize: 16}]}>Email: <Link href="mailto:support@expo.dev" style={[styles.text, {fontSize: 16}]}>support@gmail.com</Link></Text>
+          <Text style={[styles.text, {fontSize: 16}]}>Email: <Link href="mailto:support@expo.dev" style={[styles.text, {fontSize: 16, color: colors.link }]}>support@gmail.com</Link></Text>
         </View>
 
         <View style={[styles.alternate, profileStyles.bubble, styles.button, {alignItems: 'center', width: '40%', padding: 10, margin: 0, marginBottom: 50}]}>
@@ -48,14 +64,31 @@ export default function ProfileScreen() {
 
         <Text style={[styles.text, {fontSize: 20, fontWeight: 'bold'}]}>Feedback & Suggestions</Text>
         <Text style={[styles.text, {fontSize: 16, textAlign: 'center', margin: 10}]}>Share your feedback and suggestions to improve Taste of Lanarkshire</Text>
-        
-        <View style={[profileStyles.bubble, styles.input]}>
-          <Text style={styles.text}>Feedback Title</Text>
-        </View>
 
-        <View style={[profileStyles.bubble, styles.input, {paddingBottom: 100}]}>
-          <Text style={styles.text}>Your Feedback</Text>
-        </View>
+
+        <TextInput
+          placeholder="Feedback Title"
+          value={title}
+          onChangeText={setTitle}
+          style={[styles.input, profileStyles.bubble]}
+          placeholderTextColor="#999"
+        />
+
+        <TextInput
+          placeholder="Your Feedback"
+          value={feedback}
+          onChangeText={setFeedback}
+          multiline
+          style={[styles.input, profileStyles.bubble, { height: 120, textAlignVertical: 'top' }]}
+          placeholderTextColor="#999"
+        />
+
+        <TouchableOpacity
+          onPress={handleSubmit}
+          style={[styles.button, profileStyles.bubble, { alignItems: 'center', backgroundColor: scheme == 'dark' ? '#666' : '#999' }]}
+        >
+          <Text style={[styles.text, { color: '#fff', fontWeight: 'bold' }]}> Submit Feedback</Text>
+        </TouchableOpacity> 
       </View>
     </ScrollView>
   );
@@ -76,3 +109,4 @@ const profileStyles = StyleSheet.create({
     alignSelf: 'center',
   },
 });
+
