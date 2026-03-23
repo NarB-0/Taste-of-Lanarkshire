@@ -784,7 +784,6 @@ const detailStyles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    justifyContent: 'center',
     paddingVertical: 60,
   },
   statusText: {
@@ -796,14 +795,6 @@ const detailStyles = StyleSheet.create({
     alignItems: 'flex-start',
     textAlign: 'center',
     gap: 8,
-  },
-  mapChoiceTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#111827',
-    flex: 1,
-    flexShrink: 1,
-    paddingRight: 8,
   },
   title: {
     fontSize: 24,
@@ -1056,6 +1047,7 @@ const detailStyles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#111827',
+    flex: 1,
     flexShrink: 1,
     paddingRight: 40,
   },
