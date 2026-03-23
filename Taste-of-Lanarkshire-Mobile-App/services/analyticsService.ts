@@ -214,37 +214,21 @@ export async function trackBusinessView(businessId: string) {
   }
 }
 
-export async function syncBusinessFavouriteCount(businessId: string) {
-  if (!businessId) return;
-
-  if (!isTestEnv() && functions) {
-    const callable = httpsCallable(functions, 'syncBusinessFavouriteCount');
-    await callable({ businessId });
-    return;
-  }
-
-  // In test/local compatibility mode, do nothing here unless explicitly used.
-  // Old tests are written against increment/decrement wrappers below.
+// incrementBusinessFavourite and decrementBusinessFavourite now write directly
+// to Firestore instead of calling the Cloud Function, since Cloud Functions
+// require the Firebase Blaze plan which isn't available on this project.
+// syncBusinessFavouriteCount is kept as a no-op for backwards compatibility
+// in case anything else calls it.
+export async function syncBusinessFavouriteCount(_businessId: string) {
+  // no-op: Cloud Functions not available on Spark plan
 }
 
 export async function incrementBusinessFavourite(businessId: string) {
   if (!businessId) return;
-
-  if (!isTestEnv() && functions) {
-    await syncBusinessFavouriteCount(businessId);
-    return;
-  }
-
   await fallbackIncrementBusinessFavourite(businessId);
 }
 
 export async function decrementBusinessFavourite(businessId: string) {
   if (!businessId) return;
-
-  if (!isTestEnv() && functions) {
-    await syncBusinessFavouriteCount(businessId);
-    return;
-  }
-
   await fallbackDecrementBusinessFavourite(businessId);
 }
