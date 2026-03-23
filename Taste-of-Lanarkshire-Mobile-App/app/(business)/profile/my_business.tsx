@@ -81,10 +81,10 @@ export default function BusinessProfileScreen() {
         name: "upload.jpg",
       } as any);
       data.append("upload_preset", "TateofLanarkshire-image");
-      data.append("cloud_name", "dnoetonhp");
+      data.append("cloud_name", "dlizjqtu6");
 
       const res = await fetch(
-        "https://api.cloudinary.com/v1_1/dnoetonhp/image/upload",
+        "https://api.cloudinary.com/v1_1/dlizjqtu6/image/upload",
         { method: "POST", body: data }
       );
 

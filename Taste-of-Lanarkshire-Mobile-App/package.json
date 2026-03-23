@@ -10,9 +10,12 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "emulators": "firebase emulators:start --only firestore --project demo-project --import=./.emulator-data --export-on-exit",
+    "emulators:all": "firebase emulators:start --only auth,functions,firestore --project demo-project --import=./.emulator-data --export-on-exit",
     "test:ci": "jest --ci --runInBand --testPathIgnorePatterns=\"__tests__/integration\"",
-    "test:integration": "concurrently -k -s first \"npm run emulators:firestore\" \"wait-on http://127.0.0.1:8080 && cross-env RUN_INTEGRATION=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-project jest --runInBand __tests__/integration\""
+    "test:integration": "concurrently -k -s first \"npm run emulators:firestore\" \"wait-on http://127.0.0.1:8080 && cross-env RUN_INTEGRATION=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_PROJECT_ID=demo-project jest --runInBand __tests__/integration\"",
+    "functions:build": "cd functions && npm run build",
+    "functions:serve": "cd functions && npm run serve",
+    "functions:deploy": "cd functions && npm run deploy"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

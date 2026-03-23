@@ -110,7 +110,7 @@ const onFindOnMap = async () => {
   }
   setFindMapError('');
 
-  const result = await geocode(currentPostcode);
+  const result = await geocode(`${currentAddress}, ${currentPostcode}, UK`);
   if (result) {
     setValue('lat', result.lat, { shouldValidate: true });
     setValue('lng', result.lng, { shouldValidate: true });

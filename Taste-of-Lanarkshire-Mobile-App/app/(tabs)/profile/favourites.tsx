@@ -4,6 +4,8 @@ import { getStyle } from '@/constants/styles';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
 import { useRouter } from 'expo-router';
+
+// Firestore imports
 import { collection, query, where, doc, onSnapshot, documentId, } from 'firebase/firestore';
 import firebase, { auth, db } from '@/config/firebase';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -18,7 +20,7 @@ export default function Favourites() {
   const [queryText, setQueryText] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [userData, updateUserData] = useState<string[] | null>(null);
-    
+
   // Listen to the user document in real-time
   useEffect(() => {
     const currentUser = auth.currentUser;
@@ -61,7 +63,7 @@ export default function Favourites() {
 
           const promotionEnd = data.promotionEndDate?.toDate?.();
           const isPromotionActive = data.promotionExists === true && promotionEnd && promotionEnd > now;
-            
+
           return {
             id: doc.id,
             name: data.name || data.businessInfo?.name || 'Unnamed',
@@ -74,6 +76,8 @@ export default function Favourites() {
             location: data.location || undefined,
           };
         });
+
+        // Order businesses to match the order they were added to favourites, newest first
         const ordered = userData
           .map(id => items.find(item => item.id === id))
           .filter(Boolean) as Restaurant[];
@@ -84,18 +88,17 @@ export default function Favourites() {
       (error) => {
         console.warn('Failed to fetch businesses snapshot', error);
         setLoadingVisible(false);
-      });
+      }
+    );
 
     return () => { mounted = false; unsubscribe(); };
   }, [userData]);
-  
+
 
   const filtered = useMemo(() => {
     if (!restaurants) return [];
-    // Start with all restaurants
     let results = restaurants;
 
-    // If tags exist, narrow results to those matching ALL selected tags
     if (tags.length > 0) {
       results = results.filter(r => {
         const cuisineField = Array.isArray(r.cuisine) ? r.cuisine.join(' ') : (r.cuisine ?? '');
@@ -104,7 +107,6 @@ export default function Favourites() {
       });
     }
 
-    // If there is a text query, further filter the (possibly tag-filtered) results
     const q = queryText.trim().toLowerCase();
     if (!q) return results;
     return results.filter(r => {
@@ -115,11 +117,10 @@ export default function Favourites() {
     });
   }, [restaurants, queryText, tags]);
 
-    const handleBack = () => {
+  const handleBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
-
 
   if (loadingVisible) {
     return (
@@ -144,7 +145,7 @@ export default function Favourites() {
         <SearchBar
           value={queryText}
           onChange={setQueryText}
-          onSubmit={() => { }}
+          onSubmit={() => {}}
           placeholder="Search..."
           hasTags={tags.length > 0}
           onClearAll={() => { setTags([]); setQueryText(''); }}
@@ -174,7 +175,6 @@ export default function Favourites() {
         </Text>
       </View>
 
-
       <SearchBar
         value={queryText}
         onChange={setQueryText}
@@ -184,9 +184,7 @@ export default function Favourites() {
         onClearAll={() => { setTags([]); setQueryText(''); }}
       />
 
-      {/* Selected chips shown below the search bar, horizontally scrollable */}
       {tags.length > 0 && (
-        // add bottom padding on the chips container so there's space below chips
         <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 0 }}>
           <ScrollView
             horizontal
@@ -229,8 +227,6 @@ export default function Favourites() {
               });
             }}
             onTagPress={(tag) => {
-              // add tag to selected tags (avoid duplicates); keep the typed query so
-              // users can search within the tag-filtered results
               setTags(prev => prev.includes(tag) ? prev : [...prev, tag]);
             }}
           />
