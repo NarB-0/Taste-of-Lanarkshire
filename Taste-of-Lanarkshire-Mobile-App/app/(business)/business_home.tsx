@@ -52,7 +52,7 @@ export default function TabTwoScreen() {
   const styles = getStyle(useColorScheme() ?? 'light');
   const router = useRouter();
   
-  const [ businessData, updateBusinessData ] = useState([]);
+  const [ businessData, updateBusinessData ] = useState<Record<string, any>>({});
   const [ editDetails, updateEditDetails ] = useState(false);
   const toggleEditDetails = () => updateEditDetails(p => !p);
 
@@ -86,7 +86,7 @@ export default function TabTwoScreen() {
     return date;
   }
   
-  const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<BusinessDetailCardForm>({
+  const { control, handleSubmit, reset, formState: { errors, isSubmitting }, watch, setValue } = useForm<PromotionsForm>({
     mode: 'onChange',
     reValidateMode: 'onChange',
     defaultValues: getBusinessDefaults(),
@@ -117,7 +117,7 @@ export default function TabTwoScreen() {
   return () => unsubscribe();
 }, []);
   
-  function makeDocFromFields(newPromotion: string, newPromotionExists: boolean, newPromotionEndDate, business) {
+  function makeDocFromFields(newPromotion: string, newPromotionExists: boolean, newPromotionEndDate: any, business: Record<string, any>) {
     return {
       ...business,
       promotion: newPromotion, // Remember to change these if field names change
@@ -156,12 +156,12 @@ export default function TabTwoScreen() {
         <View style={styles.content}>
           <Text style={styles.title}>Dashboard</Text>
           <Text style={[styles.text, customStyles.subtitle]}>Analytics</Text>
-          <View flexDirection='row' width='100%' gap='12'>
-            <View style={[styles.card, {flexGrow: 1}]} height='100%'>
+          <View style={{ flexDirection: 'row', width: '100%', gap: 12 }}>
+            <View style={[styles.card, { flexGrow: 1 }]}>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Profile Views</Text>
               <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{ analytics?.views ?? 0}</Text>
             </View>
-            <View style={[styles.card, {flexGrow: 1}]} height='100%'>
+            <View style={[styles.card, { flexGrow: 1 }]}>
               <Text style={[styles.sectionTitle, {fontSize: 14}]}>Favourites</Text>
               <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}> {analytics?.favourites ?? 0}</Text>
             </View>
@@ -172,8 +172,8 @@ export default function TabTwoScreen() {
           </TouchableOpacity>
           <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
           <Text style={[styles.text, customStyles.subtitle]}>Promotions</Text>
-          <View style={styles.card} marginTop='10' width='100%'>
-            <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
+          <View style={[styles.card, { marginTop: 10, width: '100%' }]}>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.sectionTitle}>Has Promotion</Text>
               <Controller
                 control={control}
@@ -227,7 +227,7 @@ export default function TabTwoScreen() {
                 </TouchableOpacity>
                 {showDatePicker && (
                   <>
-                  <DateTimePicker mode="date" onChange={(event, date) => { onChange(date); setDisplayPromotionEndDate(date); toggleDatePicker() }} value={getCurrentDay()} />
+                  <DateTimePicker mode="date" onChange={(event, date) => { if (date) { onChange(date); setDisplayPromotionEndDate(date); } toggleDatePicker(); }} value={getCurrentDay()} />
                   </>
                 )}
                 </View>
@@ -235,7 +235,7 @@ export default function TabTwoScreen() {
               />
               </>
             )}
-            <View flex='1' flexDirection="row" justifyContent="space-between" alignItems="center">
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <TouchableOpacity style={styles.button} onPress={handleSubmit(onSubmit)}>
                 <Text style={styles.text}>Apply</Text>
               </TouchableOpacity>
@@ -251,5 +251,5 @@ export default function TabTwoScreen() {
 }
 
 const customStyles = StyleSheet.create({
-  subtitle: {fontSize: 18, fontWeight: 'bold', alignSelf: 'left', marginBottom: 12, marginTop: 32}
+  subtitle: {fontSize: 18, fontWeight: 'bold', alignSelf: 'flex-start', marginBottom: 12, marginTop: 32}
 });

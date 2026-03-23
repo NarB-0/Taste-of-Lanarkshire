@@ -6,17 +6,18 @@ import {
     where,
 } from 'firebase/firestore';
 
-import { db, auth } from '@/config/firebase.ts';
+import { db, auth } from '@/config/firebase';
 
 export default async function getCurrentBusiness() {
     const currentUser = auth.currentUser;
     if (!currentUser) return [];
     const q = query(collection(db, 'businesses'), where('ownerId', '==', currentUser.uid));
     const snapshot = await getDocs(q);
-    let docs = snapshot.docs.map(doc => {
-        return doc;
+    let docs = snapshot.docs.map(d => {
+        return d;
     });
-    const doc = docs[0] || [];
-    const data = doc.data();
+    const businessDoc = docs[0];
+    if (!businessDoc) return [];
+    const data = businessDoc.data();
     return data;
 }

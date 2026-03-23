@@ -26,6 +26,7 @@ import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
 import {
   incrementBusinessFavourite,
   decrementBusinessFavourite,
+  trackBusinessView,
 } from '@/services/analyticsService';
 
 type BusinessDoc = {
@@ -108,7 +109,6 @@ export default function BusinessDetailScreen() {
       router.replace(returnTo as any);
       return;
     }
-
     router.back();
   };
 
@@ -159,6 +159,14 @@ export default function BusinessDetailScreen() {
     return () => {
       isMounted = false;
     };
+  }, [resolvedBusinessId]);
+
+  useEffect(() => {
+    if (!resolvedBusinessId) return;
+
+    trackBusinessView(resolvedBusinessId).catch((err) => {
+      console.error('Failed to track business view', err);
+    });
   }, [resolvedBusinessId]);
 
   useEffect(() => {
@@ -256,27 +264,48 @@ export default function BusinessDetailScreen() {
   };
 
   const handleToggleFavourite = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser || !resolvedBusinessId) return;
+  const currentUser = auth.currentUser;
+  if (!currentUser || !resolvedBusinessId) return;
 
-    const userRef = doc(db, 'users', currentUser.uid);
+  const userRef = doc(db, 'users', currentUser.uid);
+  const newFavouriteState = !isFavourite;
 
-    try {
-      if (isFavourite) {
-        await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
-        await decrementBusinessFavourite(resolvedBusinessId);
-        setIsFavourite(false);
-        showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
-      } else {
-        await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
-        await incrementBusinessFavourite(resolvedBusinessId);
-        setIsFavourite(true);
-        showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
-      }
-    } catch (err) {
-      console.error('Failed to update favourites', err);
+  // Update UI immediately so the heart icon responds to the tap regardless of
+  // whether the Firestore write succeeds — revert only if it actually fails
+  setIsFavourite(newFavouriteState);
+  showToast(
+    newFavouriteState
+      ? `${business?.name ?? 'Restaurant'} added to Favourites.`
+      : `${business?.name ?? 'Restaurant'} removed from Favourites.`
+  );
+
+  try {
+    // Update the user's favourites list — this is the critical write.
+    // If this fails, revert the optimistic UI update.
+    if (newFavouriteState) {
+      await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
+    } else {
+      await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
     }
-  };
+  } catch (err) {
+    console.error('Failed to update favourites', err);
+    // Revert the heart icon only if the user document write itself failed
+    setIsFavourite(!newFavouriteState);
+    return;
+  }
+
+  // Analytics update is best-effort — a failure here (e.g. Cloud Function not
+  // yet deployed, or business doc missing) should never revert the heart icon
+  try {
+    if (newFavouriteState) {
+      await incrementBusinessFavourite(resolvedBusinessId);
+    } else {
+      await decrementBusinessFavourite(resolvedBusinessId);
+    }
+  } catch (err) {
+    console.warn('Failed to update favourite analytics count, ignoring', err);
+  }
+};
 
   const handleOpenImage = () => {
     if (!coverImage) return;

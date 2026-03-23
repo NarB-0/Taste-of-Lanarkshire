@@ -110,8 +110,7 @@ describe('HomeScreen', () => {
   });
 
   it('renders greeting and quick action buttons', async () => {
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // featured
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // cuisines
+    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] });
 
     const { getByText } = render(<HomeScreen />);
 
@@ -124,14 +123,13 @@ describe('HomeScreen', () => {
   });
 
   it('navigates to map and list from quick actions', async () => {
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // featured
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // cuisines
+    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] });
 
     const { getByText } = render(<HomeScreen />);
 
     // Wait for async effects that fetch data to complete to avoid act warnings
     await waitFor(() => {
-      expect(getDocs).toHaveBeenCalledTimes(2);
+      expect(getDocs).toHaveBeenCalledTimes(1);
     });
 
     fireEvent.press(getByText('Find food nearby'));
@@ -145,14 +143,13 @@ describe('HomeScreen', () => {
   });
 
   it('updates search text and submits search, resetting filters and tags', async () => {
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // featured
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // cuisines
+    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] });
 
     const { getByTestId } = render(<HomeScreen />);
 
     // Ensure initial async data fetching has settled before interacting
     await waitFor(() => {
-      expect(getDocs).toHaveBeenCalledTimes(2);
+      expect(getDocs).toHaveBeenCalledTimes(1);
     });
 
     fireEvent.changeText(getByTestId('home-search-input'), 'pizza');
@@ -184,17 +181,17 @@ describe('HomeScreen', () => {
   });
 
   it('renders cuisine tags from Firestore and applies tag filter when pressed', async () => {
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // featured
     (getDocs as jest.Mock).mockResolvedValueOnce({
       docs: [
         {
           id: '1',
           data: () => ({
+            featured: false,
             businessInfo: { cuisine: ['Italian', 'Pizza'] },
           }),
         },
       ],
-    }); // cuisines
+    });
 
     const { getByText } = render(<HomeScreen />);
 
@@ -241,8 +238,7 @@ describe('HomeScreen', () => {
           data: () => ({ featured: false }),
         },
       ],
-    }); // featured
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // cuisines
+    });
 
     const { getByText } = render(<HomeScreen />);
 
@@ -268,8 +264,7 @@ describe('HomeScreen', () => {
           }),
         },
       ],
-    }); // featured
-    (getDocs as jest.Mock).mockResolvedValueOnce({ docs: [] }); // cuisines
+    });
 
     const { getByText } = render(<HomeScreen />);
 
@@ -288,4 +283,3 @@ describe('HomeScreen', () => {
     });
   });
 });
-
