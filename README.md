@@ -45,19 +45,6 @@ npm test
 
 ```
 
-Notes:
-- `.env` to be added later and currently ignored by the repository-level `.gitignore` for API keys.
-
-- this may not be compatible with eduroam; if you have connection issues, try using a personal hotspot instead.
-
-## License
-
-This project is licensed under a **XXX License**.  
-Original development by Team SH01: Daryna Darii, Jared Hilton, Tom Craig, Narayan Bhusal, Yesulen Tsedensodnom, Alicja Wladyslawska.
-
-Commercial use is prohibited without prior written permission from the authors.  
-For commercial licensing, please contact the team.
-
 ## Tech Stack
 
 - Expo / React Native
