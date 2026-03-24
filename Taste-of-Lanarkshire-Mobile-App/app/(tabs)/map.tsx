@@ -24,6 +24,7 @@ import Slider from '@react-native-community/slider';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import {
   BUSINESS_TYPE_OPTIONS,
   type RestaurantFilters,
@@ -100,6 +101,10 @@ const INITIAL_REGION: Region = {
 export default function MapScreen() {
   const colorScheme = useColorScheme() ?? 'light';
   const themeStyles = getStyle(colorScheme);
+  const filterPrimary = colorScheme === 'dark' ? '#BAE6FD' : '#111827';
+  const filterPrimaryText = colorScheme === 'dark' ? '#111827' : '#F9FAFB';
+  const filterSecondary = colorScheme === 'dark' ? '#E0F2FE' : '#DBEAFE';
+  const resetTextColor = colorScheme === 'dark' ? '#111827' : filterPrimary;
   const router = useRouter();
   // logic to allow going from mini map to map view
   const { businessId, focus } = useLocalSearchParams<{
@@ -744,7 +749,7 @@ export default function MapScreen() {
               const coords = business.location?.coordinates;
               if (!coords) return null;
 
-              const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+              const markerColor = filterPrimary;
 
               return (
                 <Marker
@@ -810,7 +815,7 @@ export default function MapScreen() {
               >
                 {(() => {
                   const business = clusterBusinesses[0];
-                  const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+                  const markerColor = filterPrimary;
 
                   return (
                     <View style={styles.customMarkerContainer}>
@@ -852,6 +857,7 @@ export default function MapScreen() {
         <View style={styles.searchContainer} pointerEvents="box-none">
           <View style={styles.searchInputWrapper}>
             <TextInput
+              {...textInputNoSystemAutofill}
               style={[styles.searchInput, {
                 color: themeStyles.text.color,
                 backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF',
@@ -883,13 +889,13 @@ export default function MapScreen() {
             )}
           </View>
           <TouchableOpacity
-            style={[styles.filterButton, { backgroundColor: themeStyles.button.backgroundColor }]}
+            style={[styles.filterButton, { backgroundColor: filterPrimary }]}
             onPress={() => {
               Keyboard.dismiss();
               handleOpenFilters();
             }}
           >
-            <Text style={[styles.filterButtonText, { color: themeStyles.buttonText.color }]}>
+            <Text style={[styles.filterButtonText, { color: filterPrimaryText }]}>
               {`Filters${filtersCount > 0 ? ` (${filtersCount})` : ''}`}
             </Text>
           </TouchableOpacity>
@@ -949,6 +955,7 @@ export default function MapScreen() {
                         <View style={styles.filterSection}>
                           <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Area</Text>
                           <TextInput
+                            {...textInputNoSystemAutofill}
                             style={[
                               styles.filterInput,
                               {
@@ -980,9 +987,9 @@ export default function MapScreen() {
                             onValueChange={(value: number) =>
                               setDraftFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
                             }
-                            minimumTrackTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                            maximumTrackTintColor={colorScheme === 'dark' ? '#555' : '#CCC'}
-                            thumbTintColor={colorScheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                            minimumTrackTintColor={filterPrimary}
+                            maximumTrackTintColor={filterSecondary}
+                            thumbTintColor={filterPrimary}
                           />
                         </View>
                       </View>
@@ -1015,7 +1022,14 @@ export default function MapScreen() {
                                   key={opt.value}
                                   style={[
                                     styles.tagChip,
-                                    selected && styles.tagChipSelected,
+                                    {
+                                      borderColor: filterPrimary,
+                                      backgroundColor: 'transparent',
+                                    },
+                                    selected && {
+                                      backgroundColor: filterPrimary,
+                                      borderColor: filterPrimary,
+                                    },
                                   ]}
                                   onPress={() =>
                                     setDraftFilters((prev) => ({
@@ -1029,7 +1043,8 @@ export default function MapScreen() {
                                   <Text
                                     style={[
                                       styles.tagChipText,
-                                      selected && styles.tagChipTextSelected,
+                                      { color: filterPrimary },
+                                      selected && { color: filterPrimaryText },
                                     ]}
                                   >
                                     {opt.label}
@@ -1052,7 +1067,14 @@ export default function MapScreen() {
                                   key={cuisine}
                                   style={[
                                     styles.tagChip,
-                                    selected && styles.tagChipSelected,
+                                    {
+                                      borderColor: filterPrimary,
+                                      backgroundColor: 'transparent',
+                                    },
+                                    selected && {
+                                      backgroundColor: filterPrimary,
+                                      borderColor: filterPrimary,
+                                    },
                                   ]}
                                   onPress={() =>
                                     setDraftTags((prev) =>
@@ -1065,7 +1087,8 @@ export default function MapScreen() {
                                   <Text
                                     style={[
                                       styles.tagChipText,
-                                      selected && styles.tagChipTextSelected,
+                                      { color: filterPrimary },
+                                      selected && { color: filterPrimaryText },
                                     ]}
                                   >
                                     {cuisine}
@@ -1100,9 +1123,9 @@ export default function MapScreen() {
                           <View style={styles.priceRangeContainer}>
                             {['£', '££', '£££'].map((price) => {
                               const isSelected = draftFilters.priceRange.includes(price as any);
-                              const borderColor = themeStyles.input.borderColor;
-                              const selectedBg = themeStyles.button.backgroundColor;
-                              const selectedTextColor = themeStyles.buttonText.color;
+                              const borderColor = filterPrimary;
+                              const selectedBg = filterPrimary;
+                              const selectedTextColor = filterPrimaryText;
                               return (
                                 <TouchableOpacity
                                   key={price}
@@ -1198,16 +1221,16 @@ export default function MapScreen() {
 
                 <View style={styles.modalActions}>
                   <TouchableOpacity
-                    style={[styles.resetButton, { backgroundColor: colorScheme === 'dark' ? '#333' : '#F5F5F5' }]}
+                    style={[styles.resetButton, { backgroundColor: filterSecondary }]}
                     onPress={handleResetFilters}
                   >
-                    <Text style={[styles.resetButtonText, { color: themeStyles.text.color }]}>Reset</Text>
+                    <Text style={[styles.resetButtonText, { color: resetTextColor }]}>Reset</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.applyButton, { backgroundColor: themeStyles.button.backgroundColor }]}
+                    style={[styles.applyButton, { backgroundColor: filterPrimary }]}
                     onPress={handleApplyFilters}
                   >
-                    <Text style={[styles.applyButtonText, { color: themeStyles.buttonText.color }]}>Apply</Text>
+                    <Text style={[styles.applyButtonText, { color: filterPrimaryText }]}>Apply</Text>
                   </TouchableOpacity>
                 </View>
             </View>
@@ -1251,10 +1274,10 @@ export default function MapScreen() {
             </View>
 
             <TouchableOpacity
-              style={[styles.detailsButton, { backgroundColor: themeStyles.button.backgroundColor }]}
+              style={[styles.detailsButton, { backgroundColor: filterPrimary }]}
               onPress={handleOpenDetails}
             >
-              <Text style={[styles.detailsButtonText, { color: themeStyles.buttonText.color }]}>View</Text>
+              <Text style={[styles.detailsButtonText, { color: filterPrimaryText }]}>View</Text>
             </TouchableOpacity>
           </View>
         )}

@@ -22,7 +22,20 @@ import { useForm, Controller } from 'react-hook-form';
 
 import DateTimePicker from '@react-native-community/datetimepicker';
 
-import { getStyle } from '@/constants/styles';
+import { getStyle, getColors } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
+
+/** Dashboard: body text white in dark mode; buttons use light brand (#BAE6FD) + dark label. */
+function filterPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    primary: dark ? '#BAE6FD' : '#111827',
+    primaryText: dark ? '#111827' : '#F9FAFB',
+    secondary: dark ? '#E0F2FE' : '#DBEAFE',
+    /** Headings, labels, stats — not button chrome */
+    text: dark ? '#FFFFFF' : '#111827',
+  };
+}
 
 import { auth, db } from "@/config/firebase";
 import {
@@ -33,8 +46,6 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-
-import { BusinessRegistrationProvider } from '@/contexts/BusinessRegistrationContext';
 
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import BusinessDetailCardEditable from '@/components/BusinessDetailCardEditable';
@@ -49,7 +60,10 @@ interface PromotionsForm {
 }
 
 export default function TabTwoScreen() {
-  const styles = getStyle(useColorScheme() ?? 'light');
+  const scheme = useColorScheme() ?? 'light';
+  const styles = getStyle(scheme);
+  const themeColors = getColors(scheme);
+  const filter = filterPalette(scheme);
   const router = useRouter();
   
   const [ businessData, updateBusinessData ] = useState<Record<string, any>>({});
@@ -154,53 +168,109 @@ export default function TabTwoScreen() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <Text style={styles.title}>Dashboard</Text>
-          <Text style={[styles.text, customStyles.subtitle]}>Analytics</Text>
+          <Text style={[styles.title, { color: filter.text }]}>Dashboard</Text>
+          <Text style={[styles.text, customStyles.subtitleAfterDashboard, { color: filter.text }]}>Analytics</Text>
           <View style={{ flexDirection: 'row', width: '100%', gap: 12 }}>
-            <View style={[styles.card, { flexGrow: 1 }]}>
-              <Text style={[styles.sectionTitle, {fontSize: 14}]}>Profile Views</Text>
-              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}>{ analytics?.views ?? 0}</Text>
+            <View
+              style={[
+                localStyles.statCard,
+                { flexGrow: 1, backgroundColor: themeColors.background_alternate, borderColor: themeColors.border_input },
+              ]}
+            >
+              <Text style={[styles.sectionTitle, { fontSize: 14, color: filter.text }]}>Profile Views</Text>
+              <Text style={[styles.text, { fontSize: 24, fontWeight: 'bold', color: filter.text }]}>
+                {analytics?.views ?? 0}
+              </Text>
             </View>
-            <View style={[styles.card, { flexGrow: 1 }]}>
-              <Text style={[styles.sectionTitle, {fontSize: 14}]}>Favourites</Text>
-              <Text style={[styles.text, {fontSize: 24, fontWeight: 'bold'}]}> {analytics?.favourites ?? 0}</Text>
+            <View
+              style={[
+                localStyles.statCard,
+                { flexGrow: 1, backgroundColor: themeColors.background_alternate, borderColor: themeColors.border_input },
+              ]}
+            >
+              <Text style={[styles.sectionTitle, { fontSize: 14, color: filter.text }]}>Favourites</Text>
+              <Text style={[styles.text, { fontSize: 24, fontWeight: 'bold', color: filter.text }]}>
+                {analytics?.favourites ?? 0}
+              </Text>
             </View>
           </View>
-          <Text style={[styles.text, customStyles.subtitle]}>Business Details</Text>
-          <TouchableOpacity testID="preview-button" style={[styles.button, { width: '100%' }]} onPress={() => { toggleEditDetails() }}>
-            <Text style={styles.buttonText}>Preview & Edit Details</Text>
+          <Text style={[styles.text, customStyles.subtitle, { color: filter.text }]}>Business Details</Text>
+          <TouchableOpacity
+            testID="preview-button"
+            style={[styles.button, { width: '100%', backgroundColor: filter.primary, marginTop: 0 }]}
+            onPress={() => {
+              toggleEditDetails();
+            }}
+          >
+            <Text style={[styles.buttonText, { color: filter.primaryText }]}>Preview & Edit Details</Text>
           </TouchableOpacity>
           <BusinessDetailCardEditable business={businessData} visible={editDetails} toggleVisible={toggleEditDetails}/>
-          <Text style={[styles.text, customStyles.subtitle]}>Promotions</Text>
-          <View style={[styles.card, { marginTop: 10, width: '100%' }]}>
-            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={styles.sectionTitle}>Has Promotion</Text>
+          <Text style={[styles.text, customStyles.subtitle, { color: filter.text }]}>Promotions</Text>
+          <View
+            style={[
+              localStyles.promoCard,
+              {
+                marginTop: 10,
+                width: '100%',
+                backgroundColor: themeColors.background_alternate,
+                borderColor: themeColors.border_input,
+              },
+            ]}
+          >
+            <View style={localStyles.promoHasRow}>
+              <Text style={[styles.sectionTitle, localStyles.promoHasLabel, { color: filter.text }]}>
+                Has Active Promotion
+              </Text>
               <Controller
                 control={control}
                 name="promotionExists"
-                render={({ field: { value, onChange, onBlur } }) => (
-                  <View style={styles.inputContainer}>
+                render={({ field: { onChange, onBlur } }) => (
                   <TouchableOpacity
-                  testID="promotion-toggle"
-                  style={styles.button}
-                  onPress={ () => { onChange(!hasPromotion); toggleHasPromotion() } }
-                  onBlur={onBlur}
+                    testID="promotion-toggle"
+                    accessibilityRole="button"
+                    style={[
+                      styles.button,
+                      localStyles.promoToggle,
+                      hasPromotion
+                        ? { backgroundColor: filter.primary }
+                        : {
+                            backgroundColor: 'transparent',
+                            borderWidth: 1,
+                            borderColor: filter.primary,
+                          },
+                    ]}
+                    onPress={() => {
+                      onChange(!hasPromotion);
+                      toggleHasPromotion();
+                    }}
+                    onBlur={onBlur}
                   >
-                    <Text style={styles.text}>{hasPromotion ? "Yes" : "No "}</Text>
+                    <Text
+                      style={[
+                        styles.buttonText,
+                        {
+                          color: hasPromotion ? filter.primaryText : filter.text,
+                          textAlign: 'center',
+                          width: '100%',
+                        },
+                        Platform.OS === 'android' ? { includeFontPadding: false } : null,
+                      ]}
+                    >
+                      {hasPromotion ? 'Yes' : 'No'}
+                    </Text>
                   </TouchableOpacity>
-                  </View>
                 )}
               />
             </View>
             {hasPromotion && (
               <>
-              <Text style={styles.sectionTitle}>Promotion</Text>
               <Controller
                 control={control}
                 name="promotion"
                 render={({ field: { value, onChange, onBlur } }) => (
-                  <View style={styles.inputContainer}>
+                  <View style={[styles.inputContainer, localStyles.promoTextFieldTop]}>
                   <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="20% off on Fridays!"
                   placeholderTextColor="#666"
@@ -212,18 +282,18 @@ export default function TabTwoScreen() {
                   </View>
                 )}
               />
-              <Text style={styles.sectionTitle}>End Date</Text>
+              <Text style={[styles.sectionTitle, { color: filter.text }]}>End Date</Text>
               <Controller
               control={control}
               name="promotionEndDate"
               render={({ field: { value, onChange, onBlur } }) => (
-                <View style={styles.inputContainer}>
+                <View style={[styles.inputContainer, localStyles.promoEndDateContainer]}>
                 <TouchableOpacity
                 style={styles.input}
                 onPress={ () => { toggleDatePicker() } }
                 onBlur={onBlur}
                 >
-                <Text style={styles.text}>{displayPromotionEndDate.toDateString()}</Text>
+                <Text style={[styles.text, { color: filter.text }]}>{displayPromotionEndDate.toDateString()}</Text>
                 </TouchableOpacity>
                 {showDatePicker && (
                   <>
@@ -235,12 +305,27 @@ export default function TabTwoScreen() {
               />
               </>
             )}
-            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <TouchableOpacity style={styles.button} onPress={handleSubmit(onSubmit)}>
-                <Text style={styles.text}>Apply</Text>
+            <View style={localStyles.promoActionsRow}>
+              <TouchableOpacity
+                style={[styles.button, { flex: 1, marginTop: 0, backgroundColor: filter.primary }]}
+                onPress={handleSubmit(onSubmit)}
+              >
+                <Text style={[styles.buttonText, { color: filter.primaryText }]}>Apply</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.button} onPress={() => reset(getBusinessDefaults())}>
-                <Text style={styles.text}>Reset</Text>
+              <TouchableOpacity
+                style={[
+                  styles.button,
+                  {
+                    flex: 1,
+                    marginTop: 0,
+                    backgroundColor: 'transparent',
+                    borderWidth: 1,
+                    borderColor: filter.primary,
+                  },
+                ]}
+                onPress={() => reset(getBusinessDefaults())}
+              >
+                <Text style={[styles.buttonText, { color: filter.text }]}>Reset</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -251,5 +336,60 @@ export default function TabTwoScreen() {
 }
 
 const customStyles = StyleSheet.create({
-  subtitle: {fontSize: 18, fontWeight: 'bold', alignSelf: 'flex-start', marginBottom: 12, marginTop: 32}
+  subtitle: { fontSize: 18, fontWeight: 'bold', alignSelf: 'flex-start', marginBottom: 12, marginTop: 32 },
+  subtitleAfterDashboard: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+    marginTop: 8,
+  },
+});
+
+const localStyles = StyleSheet.create({
+  statCard: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  promoCard: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  /** Single-line row: avoid sectionTitle / inputContainer margins throwing off vertical alignment. */
+  promoHasRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 12,
+  },
+  promoHasLabel: {
+    marginTop: 0,
+    marginBottom: 0,
+    flexShrink: 1,
+  },
+  promoToggle: {
+    marginTop: 0,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    minWidth: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  promoTextFieldTop: {
+    marginTop: 16,
+  },
+  promoEndDateContainer: {
+    marginBottom: 8,
+  },
+  promoActionsRow: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
 });

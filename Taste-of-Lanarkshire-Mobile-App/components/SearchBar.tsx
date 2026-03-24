@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, TextInput, TouchableOpacity, StyleSheet, useColorScheme, Animated, ViewStyle, TextStyle } from 'react-native';
 import { getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 
 type Props = {
   value: string;
@@ -128,6 +129,7 @@ export default function SearchBar({
     <View style={[styles.container, containerStyle]}>
       <View style={[styles.inputWrap, inputWrapStyle]}>
         <TextInput
+          {...textInputNoSystemAutofill}
           value={value}
           onChangeText={onChange}
           onSubmitEditing={onSubmit}

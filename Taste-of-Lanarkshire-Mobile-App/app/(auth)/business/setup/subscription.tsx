@@ -8,6 +8,7 @@ import {
   useColorScheme,
   Alert,
   Linking,
+  StyleSheet,
 } from 'react-native';
 
 import { router } from 'expo-router';
@@ -19,10 +20,31 @@ import { PurchasesError } from 'react-native-purchases';
 import { addDoc, collection, getDocs, query, setDoc, where } from 'firebase/firestore';
 import { auth, db } from '@/config/firebase';
 
+/** Brand: `#111827` (slate) and `#BAE6FD` (sky). Matches Home “Find food nearby” logic. */
+const BRAND_SLATE = '#111827';
+const BRAND_SKY = '#BAE6FD';
+/** Same as home primary button label on slate (`quickActionTitlePrimary`). */
+const ON_SLATE = '#F9FAFB';
+
+function brandPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    /** Title + blurb above the plan card: always black or white only. */
+    headlineMono: dark ? '#FFFFFF' : '#000000',
+    /** Page text / links on default screen bg: slate in light, sky in dark. */
+    ink: dark ? BRAND_SKY : BRAND_SLATE,
+    /** Continue button only: sky in dark, slate in light. */
+    surface: dark ? BRAND_SKY : BRAND_SLATE,
+    /** Label on Continue: slate on sky (dark), near-white on slate (light). */
+    onSurface: dark ? BRAND_SLATE : ON_SLATE,
+  };
+}
+
 export default function SetupStep4() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
-  const styles_colors = getColors(scheme)
+  const themeColors = getColors(scheme);
+  const brand = brandPalette(scheme);
   const { logOut, isSetupComplete } = useAuth();
 
   // Cancel/back button
@@ -161,61 +183,147 @@ export default function SetupStep4() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
-          <Text style={styles.title}>Subscription</Text>
+          <Text style={[styles.title, { color: brand.headlineMono }]}>Subscription</Text>
           <View style={styles.form}>
 
-            <Text style={[styles.text, { textAlign: 'center', marginBottom: 24 }]}>
+            <Text
+              style={[
+                styles.text,
+                { textAlign: 'center', marginBottom: 24, color: brand.headlineMono },
+              ]}
+            >
               A business subscription is required to access the platform.
             </Text>
 
-            <View style={{padding: 24, borderRadius: 16, backgroundColor: styles_colors.background_alternate}}>
-              
-              <Text style={[styles.label, {fontSize: 36, fontWeight: '700', textAlign: 'center'}]}> £50 / year </Text>
-              <Text style={[styles.label, {textAlign: 'center', opacity: 0.7, marginTop: 4,}]}> Billed annually — less than £5 per month </Text>
+            <View
+              style={[
+                localStyles.planCard,
+                {
+                  backgroundColor: themeColors.background_alternate,
+                  borderColor: themeColors.border_input,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.label,
+                  {
+                    fontSize: 36,
+                    fontWeight: '700',
+                    textAlign: 'center',
+                    color: brand.ink,
+                  },
+                ]}
+              >
+                £50 / year
+              </Text>
+              <Text
+                style={[
+                  styles.label,
+                  {
+                    textAlign: 'center',
+                    marginTop: 4,
+                    color: brand.ink,
+                    opacity: 0.85,
+                  },
+                ]}
+              >
+                Billed annually — less than £5 per month
+              </Text>
 
-              <View style={{height: 1, backgroundColor: styles_colors.subtitle, marginVertical: 24 }}/>
+              <View style={[localStyles.divider, { backgroundColor: themeColors.border_input }]} />
 
-              <Text style={[styles.label, { marginBottom: 12 }]}> What's included: </Text>
+              <Text style={[styles.label, { marginBottom: 12, color: brand.ink }]}>What&apos;s included:</Text>
 
-              <Text style={styles.text}> + Featured on the app map</Text>
-              <Text style={styles.text}> + Appear in search results</Text>
-              <Text style={styles.text}> + Customer favourites</Text>
-              <Text style={styles.text}> + Analytics insights</Text>
+              <Text style={[styles.text, { color: brand.ink }]}>+ Featured on the app map</Text>
+              <Text style={[styles.text, { color: brand.ink }]}>+ Appear in search results</Text>
+              <Text style={[styles.text, { color: brand.ink }]}>+ Customer favourites</Text>
+              <Text style={[styles.text, { color: brand.ink }]}>+ Analytics insights</Text>
 
-              <View style={{height: 1, backgroundColor: styles_colors.subtitle, marginVertical: 24 }}/>
+              <View style={[localStyles.divider, { backgroundColor: themeColors.border_input }]} />
 
-              <Text style={[styles.label, { marginBottom: 8 }]}> Payment summary </Text>
+              <Text style={[styles.label, { marginBottom: 8, color: brand.ink }]}>Payment summary</Text>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={styles.text}>Total</Text>
-                <Text style={[styles.label]}>£50.00</Text>
+                <Text style={[styles.text, { color: brand.ink }]}>Total</Text>
+                <Text style={[styles.label, { color: brand.ink }]}>£50.00</Text>
               </View>
             </View>
 
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: 24 }}>
-              <TouchableOpacity style={[ styles.button, { backgroundColor: '#981717ff', flex: 1 } ]} onPress={handleLogout} >
-                <Text style={[styles.buttonText, { color: '#fff' }]}> Cancel </Text>
+            <View style={{ flexDirection: 'row', gap: 12, marginTop: 24, alignItems: 'stretch' }}>
+              <TouchableOpacity
+                style={[
+                  styles.button,
+                  {
+                    flex: 1,
+                    marginTop: 0,
+                    backgroundColor: '#981717',
+                  },
+                ]}
+                onPress={handleLogout}
+              >
+                <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>Cancel</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.button, { flex: 1 }]} onPress={handlePayment} >
-                <Text style={styles.buttonText}> Continue </Text>
+              <TouchableOpacity
+                style={[
+                  styles.button,
+                  {
+                    flex: 1,
+                    marginTop: 0,
+                    backgroundColor: brand.surface,
+                  },
+                ]}
+                onPress={handlePayment}
+              >
+                <Text style={[styles.buttonText, { color: brand.onSurface }]}>Continue</Text>
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity style={{ marginTop: 12, alignSelf: 'center' }} onPress={handleRestore}>
-              <Text style={{ color: '#0066cc', textDecorationLine: 'underline' }}>Restore Purchases</Text>
+              <Text
+                style={{
+                  color: brand.ink,
+                  textDecorationLine: 'underline',
+                  fontWeight: '600',
+                }}
+              >
+                Restore Purchases
+              </Text>
             </TouchableOpacity>
 
-            <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 24, gap: 16, flexWrap: 'wrap', }}>
-              <Text style={{ color: '#555', textDecorationLine: 'underline' }} onPress={() => Linking.openURL('https://tasteoflanarkshire.com/terms')}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'center',
+                marginTop: 24,
+                gap: 16,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Text
+                style={{ color: brand.ink, textDecorationLine: 'underline', opacity: 0.9 }}
+                onPress={() => Linking.openURL('https://tasteoflanarkshire.com/terms')}
+              >
                 Terms of Service
               </Text>
-              <Text style={{ color: '#555', textDecorationLine: 'underline' }} onPress={() => Linking.openURL('https://tasteoflanarkshire.com/privacy')}>
+              <Text
+                style={{ color: brand.ink, textDecorationLine: 'underline', opacity: 0.9 }}
+                onPress={() => Linking.openURL('https://tasteoflanarkshire.com/privacy')}
+              >
                 Privacy Policy
               </Text>
             </View>
 
-            <Text style={{ textAlign: 'center', fontSize: 12, color: '#777', marginTop: 16}}>
+            <Text
+              style={{
+                textAlign: 'center',
+                fontSize: 12,
+                color: brand.ink,
+                opacity: 0.75,
+                marginTop: 16,
+              }}
+            >
               Secure payment powered by RevenueCat. Cancel anytime before renewal.
             </Text>
           </View>
@@ -224,3 +332,15 @@ export default function SetupStep4() {
     </KeyboardAvoidingView>
   );
 }
+
+const localStyles = StyleSheet.create({
+  planCard: {
+    padding: 24,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 24,
+  },
+});

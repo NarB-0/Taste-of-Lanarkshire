@@ -14,12 +14,23 @@ import {
 import { Dropdown } from 'react-native-element-dropdown';
 import { router } from "expo-router";
 import { getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import { useBusinessRegistration } from '@/contexts/BusinessRegistrationContext';
 import { useForm, Controller } from 'react-hook-form';
 import { useAuth } from '@/contexts/AuthContext';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useState } from 'react';
+
+/** Same as customer list/map filters + home primary pair. */
+function filterPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    primary: dark ? '#BAE6FD' : '#111827',
+    primaryText: dark ? '#111827' : '#F9FAFB',
+    secondary: dark ? '#E0F2FE' : '#DBEAFE',
+  };
+}
 
 interface Step1Form {
   businessName: string;
@@ -54,6 +65,7 @@ const cuisineOptions = [
 export default function SetupStep1() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
+  const filter = filterPalette(scheme);
   const { logOut } = useAuth();
 
   const [newCuisine, setNewCuisine] = useState('');
@@ -109,7 +121,7 @@ export default function SetupStep1() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <Text style={styles.title}>Basic Info </Text>
+          <Text style={[styles.title, { color: filter.primary }]}>Basic Info</Text>
           <View style={styles.form}>
 
           {/* Business Name */}
@@ -120,6 +132,7 @@ export default function SetupStep1() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Business Name</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="Enter Business Name"
                   placeholderTextColor="#666"
@@ -148,16 +161,15 @@ export default function SetupStep1() {
                   value={value}
                   onChange={item => onChange(item.value)}
                   placeholder="Select Category"
-                  placeholderStyle={{ color: "#666" }}
+                  placeholderStyle={{ color: scheme === 'dark' ? '#888' : '#666' }}
                   style={styles.input}
                   selectedTextStyle={styles.text}
-                  itemContainerStyle={{ backgroundColor: scheme === 'dark' ? '#333' : '#fff', }}
+                  itemContainerStyle={{ backgroundColor: scheme === 'dark' ? '#333' : '#fff' }}
                   itemTextStyle={{
                     color: scheme === 'dark' ? '#fff' : '#333',
                     fontSize: 16,
                   }}
-                  activeColor={scheme === 'dark' ? '#555' : '#c8f0dc'}
-
+                  activeColor={filter.secondary}
                 />
                 {errors.category && <Text style={styles.error}>{errors.category.message}</Text>}
               </View>
@@ -193,7 +205,7 @@ export default function SetupStep1() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Cuisine Types</Text>
 
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6, justifyContent: 'center' }}>
                     {allCuisines.map((cuisine, index) => {
                       const selected = value.includes(cuisine);
                       return (
@@ -206,12 +218,27 @@ export default function SetupStep1() {
                               onChange([...value, cuisine]);
                             }
                           }}
-                          style={[styles.chunks, {
-                            borderColor: selected ? '#4caf50' : '#ccc',
-                            backgroundColor: selected ? '#c8f0dc' : '#fff',
-                          }]}
+                          style={[
+                            styles.chunks,
+                            {
+                              borderRadius: 16,
+                              borderColor: filter.primary,
+                              backgroundColor: 'transparent',
+                            },
+                            selected && {
+                              backgroundColor: filter.primary,
+                              borderColor: filter.primary,
+                            },
+                          ]}
                         >
-                          <Text style={{ color: '#333' }}>{cuisine}</Text>
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              color: selected ? filter.primaryText : filter.primary,
+                            }}
+                          >
+                            {cuisine}
+                          </Text>
                         </TouchableOpacity>
                       );
                     })}
@@ -219,14 +246,24 @@ export default function SetupStep1() {
 
                   <View style={[styles.inputContainer, { flexDirection: 'row', marginTop: 8, marginRight: 8 }]}>
                     <TextInput
+                      {...textInputNoSystemAutofill}
                       style={[styles.input, { flex: 1 }]}
                       placeholder="Add new cuisine type"
                       placeholderTextColor="#666"
                       value={newCuisine}
                       onChangeText={setNewCuisine}
                     />
-                    <TouchableOpacity onPress={handleAddCuisine} style={styles.addButton} >
-                      <Text style={{ color: scheme ==="light" ? '#333' : '#ccc' }}>Add</Text>
+                    <TouchableOpacity
+                      onPress={handleAddCuisine}
+                      style={[
+                        styles.addButton,
+                        {
+                          backgroundColor: 'transparent',
+                          borderColor: filter.primary,
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: filter.primary, fontWeight: '600' }}>Add</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -244,6 +281,7 @@ export default function SetupStep1() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Short Description</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   multiline
                   style={styles.inputbox}
                   placeholder="Enter Short Description"
@@ -273,14 +311,18 @@ export default function SetupStep1() {
           
           {/* Next Button */}
           <TouchableOpacity
-            style={[styles.button,{flex:1} , isSubmitting && styles.buttonDisabled]}
+            style={[
+              styles.button,
+              { flex: 1, backgroundColor: filter.primary },
+              isSubmitting && styles.buttonDisabled,
+            ]}
             onPress={handleSubmit(onNext)}
             disabled={isSubmitting}
           >
             {isSubmitting ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={filter.primaryText} />
             ) : (
-              <Text style={styles.buttonText}>Next</Text>
+              <Text style={[styles.buttonText, { color: filter.primaryText }]}>Next</Text>
             )}
           </TouchableOpacity>
           </View>

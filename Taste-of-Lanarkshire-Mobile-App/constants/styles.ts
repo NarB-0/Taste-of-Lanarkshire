@@ -15,7 +15,7 @@ const dark_colors = {
     link                : '#39f',
     background_header   : '#111',
     background_tab_bar  : '#111',
-    foreground_tab_bar  : '#77aaff',
+    foreground_tab_bar  : '#BAE6FD',
     highlight           : '#414141ff',
     logo_background      : '#000000'
 }
@@ -34,7 +34,7 @@ const light_colors = {
     link                : '#33f',
     background_header   : '#e1e1e1',
     background_tab_bar  : '#e1e1e1',
-    foreground_tab_bar  : '#0055ff',
+    foreground_tab_bar  : '#111827',
     highlight           : '#a2a2a2',
     logo_background      : '#ccc'
 }

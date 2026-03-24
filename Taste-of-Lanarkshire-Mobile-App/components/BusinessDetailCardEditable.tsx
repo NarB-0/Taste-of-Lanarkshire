@@ -38,6 +38,7 @@ import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import BusinessDetailCard from '@/components/BusinessDetailCard';
 
 import { getStyle, getColors } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 
 interface BusinessDetailCardForm {
   businessName: string;
@@ -278,6 +279,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
                   <View style={styles.inputContainer}>
                     <Text style={styles.label}>Business Name</Text>
                     <TextInput
+                      {...textInputNoSystemAutofill}
                       style={styles.input}
                       placeholder="Business name"
                       placeholderTextColor="#666"
@@ -376,6 +378,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
 
                       <View style={[styles.inputContainer, { flexDirection: 'row', marginTop: 8, marginRight: 8 }]}>
                         <TextInput
+                          {...textInputNoSystemAutofill}
                           style={[styles.input, { flex: 1 }]}
                           placeholder="Add new cuisine type"
                           placeholderTextColor="#666"
@@ -405,6 +408,7 @@ export default function BusinessDetailCardEditable({business, visible, toggleVis
               <View style={styles.inputContainer}>
               <Text style={styles.label}>Short Description</Text>
               <TextInput
+              {...textInputNoSystemAutofill}
               style={styles.input}
               autoCapitalize="none"
               value={value}

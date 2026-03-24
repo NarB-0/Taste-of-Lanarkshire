@@ -127,6 +127,7 @@ const submitBusiness = async (formData?: Partial<BusinessRegistrationData>): Pro
     await updateDoc(businessDocRef, {
       name: businessInfo.businessName || businessDoc.data().name,
       type: businessInfo.category || businessDoc.data().type,
+      status: 'pending',
       location: {
         ...businessDoc.data().location,
         address: businessInfo.address || businessDoc.data().location.address,

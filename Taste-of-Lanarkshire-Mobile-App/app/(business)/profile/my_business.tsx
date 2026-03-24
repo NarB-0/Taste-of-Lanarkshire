@@ -8,6 +8,7 @@ import { StyleSheet, Text, TextInput, useColorScheme, View, TouchableOpacity, Al
 import { router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getColors, getStyle } from '@/constants/styles';
+import { textInputEmailFieldProps, textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import {
@@ -272,6 +273,7 @@ export default function BusinessProfileScreen() {
             <Text style={styles.text}>Name</Text>
             {errors.displayName && <Text style={styles.error}>{errors.displayName.message}</Text>}
             <TextInput
+              {...textInputNoSystemAutofill}
               style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
               value={value}
               onChangeText={onChange}
@@ -291,12 +293,14 @@ export default function BusinessProfileScreen() {
             <Text style={styles.text}>Email</Text>
             {errors.email && <Text style={styles.error}>{errors.email.message}</Text>}
             <TextInput
+              {...textInputEmailFieldProps}
               style={[styles.text, {paddingTop: 0, paddingBottom: 0, minWidth: 50}]}
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
               autoCapitalize="none"
               autoCorrect={false}
+              keyboardType="email-address"
             />
           </View>
         )}
