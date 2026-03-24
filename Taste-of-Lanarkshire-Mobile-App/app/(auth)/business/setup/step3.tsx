@@ -22,6 +22,15 @@ import * as ImagePicker from "expo-image-picker";
 import { useState } from 'react';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
+/** Same as customer list/map filters + home primary pair. */
+function filterPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    primary: dark ? '#BAE6FD' : '#111827',
+    primaryText: dark ? '#111827' : '#F9FAFB',
+    secondary: dark ? '#E0F2FE' : '#DBEAFE',
+  };
+}
 
 interface DayHours {
   open: string;
@@ -88,6 +97,7 @@ const step3Schema = yup.object({
 export default function SetupStep3() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
+  const filter = filterPalette(scheme);
   const { data, submitBusiness } = useBusinessRegistration();
 
   const [logoImage, setLogoImage] = useState<string | null>(null);
@@ -165,7 +175,7 @@ export default function SetupStep3() {
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <Text style={styles.title}>Opening Hours & Media</Text>
+          <Text style={[styles.title, { color: filter.primary }]}>Opening Hours & Media</Text>
           <View style={styles.form}>
 
           {daysOfWeek.map(day => {
@@ -267,12 +277,27 @@ export default function SetupStep3() {
                 <Text style={styles.label}>Price Range</Text>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
                   {priceOptions.map(option => (
-                    <TouchableOpacity key={option} onPress={() => onChange(option)}
-                      style={[styles.priceInput,
-                      { borderColor: value === option ? '#4caf50' : '#ccc',
-                        backgroundColor: value === option ? '#c8f0dc' : '#fff',
-                      }]} >
-                      <Text style={{ fontWeight: value === option ? 'bold' : 'normal', fontSize: 16 }}>
+                    <TouchableOpacity
+                      key={option}
+                      onPress={() => onChange(option)}
+                      style={[
+                        styles.priceInput,
+                        {
+                          borderColor: filter.primary,
+                          borderWidth: value === option ? 2 : 1,
+                          backgroundColor:
+                            value === option ? filter.primary : 'transparent',
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          fontWeight: value === option ? 'bold' : 'normal',
+                          fontSize: 16,
+                          color:
+                            value === option ? filter.primaryText : filter.primary,
+                        }}
+                      >
                         {option}
                       </Text>
                     </TouchableOpacity>
@@ -292,7 +317,10 @@ export default function SetupStep3() {
                 <Text style={styles.label}>Logo</Text>
                 <TouchableOpacity
                   onPress={() => pickImage('logo')}
-                  style={[styles.pictureInput,{ width: 145, alignSelf: 'center'}]}
+                  style={[
+                    styles.pictureInput,
+                    { width: 145, alignSelf: 'center', borderColor: filter.primary },
+                  ]}
                 >
                   {logoImage ? <Image source={{ uri: logoImage }} style={{ width: 145, height: 145, borderRadius: 8 }} /> : <Text style={styles.text} >Upload Logo</Text>}
                 </TouchableOpacity>
@@ -310,7 +338,7 @@ export default function SetupStep3() {
                 <Text style={styles.label}>Cover Image</Text>
                 <TouchableOpacity
                   onPress={() => pickImage('coverImage')}
-                  style={styles.pictureInput}
+                  style={[styles.pictureInput, { borderColor: filter.primary }]}
                 >
                   {coverImage ? <Image source={{ uri: coverImage }} style={{ width: '100%', height: 150, borderRadius: 8 }} resizeMode="cover" /> : <Text style={styles.text}>Upload Cover Image</Text>}
                 </TouchableOpacity>
@@ -321,11 +349,19 @@ export default function SetupStep3() {
 
           {/* Submit Button */}
           <TouchableOpacity
-            style={[styles.button, isSubmitting && styles.buttonDisabled]}
+            style={[
+              styles.button,
+              { backgroundColor: filter.primary },
+              isSubmitting && styles.buttonDisabled,
+            ]}
             onPress={handleSubmit(onSubmit)}
             disabled={isSubmitting}
           >
-            {isSubmitting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Submit</Text>}
+            {isSubmitting ? (
+              <ActivityIndicator color={filter.primaryText} />
+            ) : (
+              <Text style={[styles.buttonText, { color: filter.primaryText }]}>Submit</Text>
+            )}
           </TouchableOpacity>
 
         </View>
