@@ -748,7 +748,7 @@ export default function MapScreen() {
               const coords = business.location?.coordinates;
               if (!coords) return null;
 
-              const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+              const markerColor = filterPrimary;
 
               return (
                 <Marker
@@ -814,7 +814,7 @@ export default function MapScreen() {
               >
                 {(() => {
                   const business = clusterBusinesses[0];
-                  const markerColor = colorScheme === 'dark' ? '#888' : '#666';
+                  const markerColor = filterPrimary;
 
                   return (
                     <View style={styles.customMarkerContainer}>
