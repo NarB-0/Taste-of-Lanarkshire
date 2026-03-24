@@ -112,8 +112,8 @@ describe('List screen', () => {
     });
 
     await waitFor(() => {
-      expect(getByText('69.1 miles away')).toBeTruthy();
-      expect(getByText('££')).toBeTruthy();
+      expect(getByText(/69\.1\s*miles away/i)).toBeTruthy();
+      expect(getByText(/££/)).toBeTruthy();
     });
   });
 

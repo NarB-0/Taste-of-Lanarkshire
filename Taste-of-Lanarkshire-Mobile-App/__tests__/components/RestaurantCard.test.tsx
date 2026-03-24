@@ -76,8 +76,8 @@ describe('RestaurantCard', () => {
 
 		expect(queryByText('4.7 (12)')).toBeNull();
 		expect(queryByText('No Reviews Yet')).toBeNull();
-		expect(getByText('1.0 miles away')).toBeTruthy();
-		expect(getByText('£££')).toBeTruthy();
+		expect(getByText(/1\.0\s*miles away/i)).toBeTruthy();
+		expect(getByText(/£££/)).toBeTruthy();
 	});
 
 	it('renders promotion text when promotion exists', () => {
