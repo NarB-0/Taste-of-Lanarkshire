@@ -70,9 +70,7 @@ export default function SignUpScreen() {
     setLoading(true);
     try {
       await signUp(data.email.trim(), data.password, 'customer');
-      router.dismissAll();
-      // Navigate to home after successful signup
-      router.replace('/(tabs)/home')
+
     } catch (error: any) {
       // Handle Firebase auth errors
       let errorMessage = 'Failed to create account. Please try again.';

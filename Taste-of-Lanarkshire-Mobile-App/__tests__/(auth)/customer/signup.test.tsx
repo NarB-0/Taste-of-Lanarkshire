@@ -157,7 +157,7 @@ describe('SignUpScreen', () => {
         expect(await findByText('Invalid email')).toBeTruthy();
     });
 
-    it('router dismiss all is called after clicking sign up', async () => {
+    it('does not call router.dismissAll after successful sign up (navigation handled by index)', async () => {
         const signUpMock = jest.fn().mockResolvedValue(undefined);
 
         (useAuth as jest.Mock).mockReturnValue({
@@ -176,9 +176,9 @@ describe('SignUpScreen', () => {
         fireEvent.press(getByText('Sign Up'));
 
         await waitFor(() => {
-            expect(router.dismissAll).toHaveBeenCalled();
+            expect(signUpMock).toHaveBeenCalled();
+            expect(router.dismissAll).not.toHaveBeenCalled();
         });
-
     });
 
     it('Error Alert shows up when signup fails', async () => {
@@ -209,7 +209,7 @@ describe('SignUpScreen', () => {
 
     });
 
-    it('Proceeds to customer home after entering valid details', async () => {
+    it('does not navigate after successful sign up (navigation handled by index)', async () => {
         const signUpMock = jest.fn().mockResolvedValue(undefined);
 
         (useAuth as jest.Mock).mockReturnValue({
@@ -226,9 +226,10 @@ describe('SignUpScreen', () => {
         fireEvent.changeText(getByPlaceholderText('Confirm your password'), 'Qwerty123');
 
         fireEvent.press(getByText('Sign Up'));
-        await waitFor(() => {
-            expect(router.replace).toHaveBeenCalledWith('/(tabs)/home');
-        });
 
+        await waitFor(() => {
+            expect(signUpMock).toHaveBeenCalled();
+            expect(router.replace).not.toHaveBeenCalled();
+        });
     });
 });
