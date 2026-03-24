@@ -46,6 +46,9 @@ export default function AnalyticsScreen() {
         ? Math.ceil(rawMax / 5) * 5
         : Math.ceil(rawMax / 10) * 10;
 
+  // sum of views over the last 7 days for the chart card header
+  const last7DaysTotal = chartData.reduce((sum, item) => sum + item.views, 0);
+
   useEffect(() => {
     const unsubscribe = loadAnalytics();
     return unsubscribe;
@@ -155,7 +158,7 @@ export default function AnalyticsScreen() {
           <View style={localStyles.chartCard}>
             <Text style={localStyles.chartLabel}>Profile Views</Text>
             <Text style={localStyles.chartValue}>
-              {analytics.views.toLocaleString()}
+              {last7DaysTotal.toLocaleString()}
             </Text>
             <Text style={localStyles.chartSubText}>Last 7 Days</Text>
 
