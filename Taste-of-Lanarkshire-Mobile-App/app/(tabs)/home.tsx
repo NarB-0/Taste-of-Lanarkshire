@@ -18,7 +18,7 @@ import SearchBar from '@/components/SearchBar';
 import type { Restaurant } from '@/components/RestaurantCard';
 import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 
 export default function HomeScreen() {
@@ -28,6 +28,23 @@ export default function HomeScreen() {
   const localStyles = useLocalStyles(scheme);
   const router = useRouter();
   const { user } = useAuth();
+
+  const [ email, updateEmail ] = useState('');
+  const [ displayName, updateDisplayName ] = useState('');
+  const [ profileImage, updateProfileImage ] = useState('');
+
+  useEffect(() => {
+    if (!user) return; // Maybe this should throw an error instead
+    const unsubscribe = onSnapshot(doc(db, 'users', user.uid),
+    (doc) => {
+      const userData = doc.data();
+      updateEmail(userData?.email);
+      updateDisplayName(userData?.displayName);
+      updateProfileImage(userData?.profileImage);
+    });
+      
+    return unsubscribe;
+  }, []);
 
   const {
     queryText,
@@ -39,17 +56,6 @@ export default function HomeScreen() {
   const [featured, setFeatured] = useState<Restaurant[] | null>(null);
   const [loadingFeatured, setLoadingFeatured] = useState(false);
   const [cuisineTags, setCuisineTags] = useState<string[]>([]);
-
-  const displayName = useMemo(() => {
-    if (!user) return null;
-    if (user.displayName && user.displayName.trim().length > 0) {
-      return user.displayName.trim();
-    }
-    if (user.email) {
-      return user.email.split('@')[0];
-    }
-    return null;
-  }, [user]);
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
