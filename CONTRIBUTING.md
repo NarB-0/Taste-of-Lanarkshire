@@ -1,0 +1,1 @@
+This project does not accept community contributions
