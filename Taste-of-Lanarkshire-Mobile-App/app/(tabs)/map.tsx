@@ -1271,10 +1271,10 @@ export default function MapScreen() {
             </View>
 
             <TouchableOpacity
-              style={[styles.detailsButton, { backgroundColor: themeStyles.button.backgroundColor }]}
+              style={[styles.detailsButton, { backgroundColor: filterPrimary }]}
               onPress={handleOpenDetails}
             >
-              <Text style={[styles.detailsButtonText, { color: themeStyles.buttonText.color }]}>View</Text>
+              <Text style={[styles.detailsButtonText, { color: filterPrimaryText }]}>View</Text>
             </TouchableOpacity>
           </View>
         )}
