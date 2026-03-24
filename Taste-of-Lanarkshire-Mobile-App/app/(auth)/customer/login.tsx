@@ -26,6 +26,7 @@ import * as yup from 'yup';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { getColors, getStyle } from '@/constants/styles';
+import { textInputEmailFieldProps, textInputLoginPasswordProps } from '@/constants/textInputAutofill';
 import { LogoImage } from '@/components/logo_image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -117,6 +118,7 @@ export default function LoginScreen() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Email</Text>
                 <TextInput
+                  {...textInputEmailFieldProps}
                   style={styles.input}
                   placeholder="Enter your email"
                   placeholderTextColor="#666"
@@ -137,6 +139,7 @@ export default function LoginScreen() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Password</Text>
                 <TextInput
+                  {...textInputLoginPasswordProps}
                   style={styles.input}
                   placeholder="Enter your password"
                   placeholderTextColor="#666"

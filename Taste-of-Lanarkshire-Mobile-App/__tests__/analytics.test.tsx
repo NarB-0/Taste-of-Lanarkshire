@@ -18,6 +18,13 @@ jest.mock('@/constants/styles', () => ({
     text: { color: '#fff' },
     alternate: { backgroundColor: '#111' },
   })),
+  getColors: jest.fn(() => ({
+    background_alternate: '#191919',
+    border_input: '#444',
+    subtitle: '#aaa',
+    background_default: '#252525',
+    background_header: '#111',
+  })),
 }));
 
 jest.mock('@/services/analyticsService', () => ({

@@ -24,6 +24,7 @@ import Slider from '@react-native-community/slider';
 
 import { db } from '@/config/firebase';
 import { getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import {
   BUSINESS_TYPE_OPTIONS,
   type RestaurantFilters,
@@ -856,6 +857,7 @@ export default function MapScreen() {
         <View style={styles.searchContainer} pointerEvents="box-none">
           <View style={styles.searchInputWrapper}>
             <TextInput
+              {...textInputNoSystemAutofill}
               style={[styles.searchInput, {
                 color: themeStyles.text.color,
                 backgroundColor: colorScheme === 'dark' ? '#333' : '#FFFFFF',
@@ -953,6 +955,7 @@ export default function MapScreen() {
                         <View style={styles.filterSection}>
                           <Text style={[styles.filterLabel, { color: themeStyles.text.color }]}>Area</Text>
                           <TextInput
+                            {...textInputNoSystemAutofill}
                             style={[
                               styles.filterInput,
                               {

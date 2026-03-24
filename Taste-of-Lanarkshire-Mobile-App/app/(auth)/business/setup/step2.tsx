@@ -11,6 +11,7 @@ import {
 
 import { router } from "expo-router";
 import { getStyle } from "@/constants/styles";
+import { textInputNoSystemAutofill } from "@/constants/textInputAutofill";
 
 import { useBusinessRegistration } from "@/contexts/BusinessRegistrationContext";
 import { useForm, Controller } from "react-hook-form";
@@ -160,6 +161,7 @@ const onFindOnMap = async () => {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Address</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="Street, city"
                   placeholderTextColor="#666"
@@ -181,6 +183,7 @@ const onFindOnMap = async () => {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Postcode</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="Postcode"
                   placeholderTextColor="#666"
@@ -259,6 +262,7 @@ const onFindOnMap = async () => {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Phone</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="Phone number"
                   placeholderTextColor="#666"
@@ -281,6 +285,7 @@ const onFindOnMap = async () => {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Website</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="yourwebsite.com"
                   placeholderTextColor="#666"

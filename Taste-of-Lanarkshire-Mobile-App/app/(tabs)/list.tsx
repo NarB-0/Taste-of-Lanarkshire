@@ -15,6 +15,7 @@ import {
   Keyboard,
 } from 'react-native';
 import { getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import RestaurantCard, { Restaurant } from '@/components/RestaurantCard';
 import SearchBar from '@/components/SearchBar';
 import { useRouter } from 'expo-router';
@@ -472,6 +473,7 @@ export default function TabTwoScreen() {
                         <View style={localStyles.filterSection}>
                           <Text style={localStyles.filterLabel}>Area</Text>
                           <TextInput
+                            {...textInputNoSystemAutofill}
                             style={localStyles.filterInput}
                             placeholder="e.g. Hamilton, Lanark..."
                             placeholderTextColor={scheme === 'dark' ? '#888' : '#999'}

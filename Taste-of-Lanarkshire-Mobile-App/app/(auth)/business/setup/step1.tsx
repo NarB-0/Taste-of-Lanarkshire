@@ -14,6 +14,7 @@ import {
 import { Dropdown } from 'react-native-element-dropdown';
 import { router } from "expo-router";
 import { getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import { useBusinessRegistration } from '@/contexts/BusinessRegistrationContext';
 import { useForm, Controller } from 'react-hook-form';
 import { useAuth } from '@/contexts/AuthContext';
@@ -131,6 +132,7 @@ export default function SetupStep1() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Business Name</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   style={styles.input}
                   placeholder="Enter Business Name"
                   placeholderTextColor="#666"
@@ -244,6 +246,7 @@ export default function SetupStep1() {
 
                   <View style={[styles.inputContainer, { flexDirection: 'row', marginTop: 8, marginRight: 8 }]}>
                     <TextInput
+                      {...textInputNoSystemAutofill}
                       style={[styles.input, { flex: 1 }]}
                       placeholder="Add new cuisine type"
                       placeholderTextColor="#666"
@@ -278,6 +281,7 @@ export default function SetupStep1() {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Short Description</Text>
                 <TextInput
+                  {...textInputNoSystemAutofill}
                   multiline
                   style={styles.inputbox}
                   placeholder="Enter Short Description"

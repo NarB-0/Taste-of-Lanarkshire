@@ -23,6 +23,7 @@ import {
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getColors, getStyle } from '@/constants/styles';
+import { textInputEmailFieldProps, textInputNewPasswordProps } from '@/constants/textInputAutofill';
 import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -117,6 +118,7 @@ export default function BusinessRegister() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Email</Text>
                   <TextInput
+                    {...textInputEmailFieldProps}
                     style={styles.input}
                     placeholder="Enter your email"
                     placeholderTextColor="#666"
@@ -139,6 +141,7 @@ export default function BusinessRegister() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Password</Text>
                   <TextInput
+                    {...textInputNewPasswordProps}
                     style={styles.input}
                     placeholder="Enter your password"
                     placeholderTextColor="#666"
@@ -161,6 +164,7 @@ export default function BusinessRegister() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Confirm Password</Text>
                   <TextInput
+                    {...textInputNewPasswordProps}
                     style={styles.input}
                     placeholder="Confirm your password"
                     placeholderTextColor="#666"

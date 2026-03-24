@@ -6,6 +6,7 @@
 
 import { StyleSheet, Text, useColorScheme, View, TouchableOpacity, Alert, ScrollView, TextInput } from 'react-native';
 import { getColors, getStyle } from '@/constants/styles';
+import { textInputNoSystemAutofill } from '@/constants/textInputAutofill';
 import { Link, router } from 'expo-router';
 import Fontisto from '@expo/vector-icons/Fontisto';
 import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
@@ -67,6 +68,7 @@ export default function ProfileScreen() {
 
 
         <TextInput
+          {...textInputNoSystemAutofill}
           placeholder="Feedback Title"
           value={title}
           onChangeText={setTitle}
@@ -75,6 +77,7 @@ export default function ProfileScreen() {
         />
 
         <TextInput
+          {...textInputNoSystemAutofill}
           placeholder="Your Feedback"
           value={feedback}
           onChangeText={setFeedback}

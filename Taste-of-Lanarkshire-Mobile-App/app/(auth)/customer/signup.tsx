@@ -22,6 +22,7 @@ import {
 import { Link, router } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { getStyle, getColors } from '@/constants/styles';
+import { textInputEmailFieldProps, textInputNewPasswordProps } from '@/constants/textInputAutofill';
 import { LogoImage } from '@/components/logo_image';
 import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
@@ -122,6 +123,7 @@ export default function SignUpScreen() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Email</Text>
                   <TextInput
+                    {...textInputEmailFieldProps}
                     style={styles.input}
                     placeholder="Enter your email"
                     placeholderTextColor="#666"
@@ -144,6 +146,7 @@ export default function SignUpScreen() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Password</Text>
                   <TextInput
+                    {...textInputNewPasswordProps}
                     style={styles.input}
                     placeholder="Enter your password"
                     placeholderTextColor="#666"
@@ -166,6 +169,7 @@ export default function SignUpScreen() {
                 <View style={styles.inputContainer}>
                   <Text style={styles.label}>Confirm Password</Text>
                   <TextInput
+                    {...textInputNewPasswordProps}
                     style={styles.input}
                     placeholder="Confirm your password"
                     placeholderTextColor="#666"
