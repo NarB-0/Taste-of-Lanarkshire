@@ -90,7 +90,7 @@ describe('BusinessHome', () => {
             expect(getByText('Favourites')).toBeTruthy();
             expect(getByText('Preview & Edit Details')).toBeTruthy();
             expect(getByText('Promotions')).toBeTruthy();
-            expect(getByText('Has Promotion')).toBeTruthy();
+            expect(getByText('Has Active Promotion')).toBeTruthy();
             expect(getByText('No')).toBeTruthy();
             expect(getByText('Apply')).toBeTruthy();
             
