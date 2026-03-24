@@ -1,10 +1,12 @@
 # Development Setup - Taste of Lanarkshire
+*Last updated March 2026*
 
 ## Prerequisites
-- Node.js installed (v18 or higher)
-- Firebase CLI installed: `npm install -g firebase-tools`
-- Git installed
+- Node.js v18 or higher
+- Firebase CLI: `npm install -g firebase-tools`
+- Git
 - Access to team repository
+- For iOS builds: a Mac with Xcode
 
 ---
 
@@ -21,54 +23,34 @@ cd Taste-of-Lanarkshire-Mobile-App
 npm install
 ```
 
-### 3. Install Firebase CLI
+### 3. Firebase CLI Login
 ```bash
-npm install -g firebase-tools
 firebase login
 ```
 
-### 4. Install AsyncStorage
+### 4. Firebase Configuration
+
+Copy the example config and fill in real values:
 ```bash
-npx expo install @react-native-async-storage/async-storage
+cp config/firebase.config.example.ts config/firebase.config.ts
 ```
 
----
+Edit `config/firebase.config.ts` with your Firebase project credentials (get them from the Firebase Console → Project Settings → Your apps → Web app).
 
-## Firebase Configuration
+**NEVER commit `firebase.config.ts`.** It is already in `.gitignore`.
 
-### Get .env File
-
-Place it in the project root:
-```
-Taste-of-Lanarkshire-Mobile-App/
-├── .env              ← Place here
-├── app.config.js
-├── package.json
-└── ...
-```
-
-**Contents of .env**:
-```env
-FIREBASE_API_KEY=your_key_here
-FIREBASE_AUTH_DOMAIN=your_domain_here
-FIREBASE_PROJECT_ID=your_project_here
-FIREBASE_STORAGE_BUCKET=your_bucket_here
-FIREBASE_MESSAGING_SENDER_ID=your_sender_id_here
-FIREBASE_APP_ID=your_app_id_here
-```
- **NEVER commit the .env file to Git!** It's already in `.gitignore`.
+For local development you can also toggle `firebaseEmulatorConfig.enabled = true` in that file to use the local emulator instead of the real project.
 
 ---
 
 ## Running the App Locally
 
-### Step 1: Start Firebase Emulators
-Open Terminal/PowerShell and run:
+### Step 1: Start Firebase Emulators (Terminal 1)
 ```bash
 firebase emulators:start
 ```
 
-**Keep this terminal running!** You should see:
+Keep this terminal running. You should see:
 ```
 ✔  All emulators ready! View at http://localhost:4000
 
@@ -77,53 +59,31 @@ firebase emulators:start
 ├───────────┼────────────────┼─────────────────────────────────┤
 │ Auth      │ localhost:9099 │ http://localhost:4000/auth      │
 │ Firestore │ localhost:8080 │ http://localhost:4000/firestore │
+│ Functions │ localhost:5001 │ http://localhost:4000/functions │
 └───────────┴────────────────┴─────────────────────────────────┘
 ```
 
-### Step 2: Seed Mock Data (First Time Only)
+### Step 2: Seed Mock Data (Terminal 2 — first time only)
 
-Get serviceAccountKey.json file from Yesulen and put it inside scripts folder.
+Get `serviceAccountKey.json` from Yesulen and place it inside the `scripts/` folder.
 
-Open a **new terminal** and run:
 ```bash
 node scripts/seedFirestore.js
 ```
 
-Expected output:
-```
-Starting Firestore seeding...
+This seeds 4 mock businesses, 5 users (customers, business owners, admin), and 2 subscriptions.
 
-Seeding users...
-  ✓ Created user: Jane Tourist (abc123)
-  ✓ Created user: John Local (def456)
-  ✓ Created user: Admin User (ghi789)
+Verify data at: **http://localhost:4000/firestore**
 
-Seeding businesses...
-  ✓ Created business: The Highland Haggis (jkl012)
-  ... (10 total)
-
-Seeding reviews...
-  ✓ Created review for business jkl012
-
-Seeding complete!
+If nothing appears, try:
+```bash
+$env:FIRESTORE_EMULATOR_HOST = "localhost:8080"   # Windows PowerShell
+# or
+export FIRESTORE_EMULATOR_HOST=localhost:8080      # Mac/Linux
+node scripts/seedFirestore.js
 ```
 
-### Step 3: View Seeded Data
-Open your browser: **http://localhost:4000/firestore**
-
-You should see 3 collections:
-- `businesses` (10 documents)
-- `users` (3 documents)
-- `reviews` (2 documents)
-
-If nothing shows up on here, run 
-'$env:FIRESTORE_EMULATOR_HOST = "localhost:8080"'
-then node scripts/seedFirestore.js
-and try to view it again
-
-
-### Step 4: Start the App
-Open a **third terminal**:
+### Step 3: Start the App (Terminal 3)
 ```bash
 npx expo start --clear
 ```
@@ -140,16 +100,29 @@ npx expo run:ios
 
 ---
 
-## Verifying Everything Works
+## How Authentication & Routing Works
 
-### Checklist
-- [ ] Firebase emulator running (Terminal 1)
-- [ ] Emulator UI accessible at http://localhost:4000
-- [ ] Mock data visible in Firestore collection
-- [ ] App starts without errors
-- [ ] Console shows: "Connected to Firebase emulators"
-- [ ] No "auth/api-key-expired" errors
-- [ ] No AsyncStorage warnings
+The app uses Firebase Auth with a `users` Firestore collection. After signup, a user document is created with a `role` field (`"customer"` or `"business"`).
+
+On launch, `index.tsx` reads the auth state and routes as follows:
+
+| Condition | Destination |
+|---|---|
+| Not logged in | Landing screen (login / sign up choice) |
+| Customer | `/(tabs)/home` |
+| Business + no active RevenueCat subscription | `/(auth)/business/setup/subscription` |
+| Business + active subscription + `isSetupComplete == false` | `/(auth)/business/setup/step1` |
+| Business + active subscription + setup complete | `/(business)/business_home` |
+
+The business tab layout (`/(business)/_layout.tsx`) also re-checks the RevenueCat subscription on every mount. If the entitlement is inactive it redirects to the subscription screen.
+
+### RevenueCat (Subscriptions)
+Business subscriptions are managed via **RevenueCat** (`react-native-purchases`). The entitlement name is `"Taste of Lanarkshire Pro"`. After a successful purchase:
+- A document is created in `/subscriptions`
+- The business document gets `subscriptionActive: true` and `subscriptionExpiry: <date>`
+- The app redirects to the setup flow
+
+RevenueCat does **not** cancel subscriptions in-app. The Finances screen redirects users to the App Store / Play Store subscription management page to cancel.
 
 ---
 
@@ -162,30 +135,90 @@ npx expo run:ios
 firebase emulators:start
 ```
 
-**Terminal 2** (Start when ready to test):
+**Terminal 2** (start when ready to test):
 ```bash
 npx expo start
 ```
 
-**Terminal 3** (Only if you need fresh data):
+**Terminal 3** (only if you need fresh data):
 ```bash
-# Stop emulator first (Ctrl+C in Terminal 1)
-# Delete old data
-rm -rf .firebase
-
-# Restart emulator
+# Stop emulator (Ctrl+C), then:
 firebase emulators:start
-
-# Re-seed
 node scripts/seedFirestore.js
+```
+
+---
+
+## Running Tests
+
+```bash
+npm test                 # all unit tests
+npm run test:ci          # CI mode, skips integration tests
+```
+
+Tests use Jest + React Testing Library. Mocks for `expo-router`, `AuthContext`, and `BusinessRegistrationContext` are in `__mocks__/`.
+
+Key test files:
+- `__tests__/analytics.test.tsx` — Analytics screen
+- `__tests__/analyticsService.test.ts` — Analytics service functions
+- `__tests__/my_business.test.tsx` — Business profile screen
+
+---
+
+## Project Structure (Key Files)
+```
+app/
+├── index.tsx                        ← Entry point / auth router
+├── (tabs)/                          ← Customer tab bar
+│   ├── home.tsx                     ← Home screen (featured, search, tags)
+│   ├── list.tsx                     ← List screen (filter modal, client-side filtering)
+│   ├── map.tsx                      ← Map screen (OpenStreetMap tiles, same filter modal)
+│   ├── profile/                     ← Customer profile, favourites
+│   └── business/[businessId].tsx    ← Business detail screen
+├── (business)/                      ← Business tab bar
+│   ├── business_home.tsx            ← Dashboard (analytics summary, promotions)
+│   ├── analytics.tsx                ← Analytics screen (chart, totals)
+│   ├── finances.tsx                 ← Subscription management
+│   └── profile/
+│       ├── index.tsx                ← Profile menu
+│       └── my_business.tsx          ← Edit business owner profile
+└── (auth)/
+    ├── customer/                    ← Customer login/signup
+    └── business/
+        ├── business_login.tsx
+        ├── business_register.tsx
+        └── setup/                   ← 3-step business setup + subscription screen
+            ├── step1.tsx            ← Business name, category, cuisine, description
+            ├── step2.tsx            ← Address, postcode, phone, website, map pin
+            ├── step3.tsx            ← Opening hours, price range, logo, cover image
+            └── subscription.tsx     ← RevenueCat purchase screen
+
+config/
+├── firebase.ts                      ← Firebase initialisation (Auth, Firestore, Functions)
+├── firebase.config.ts               ← Credentials (gitignored)
+└── firebase.config.example.ts       ← Template to copy
+
+services/
+└── analyticsService.ts              ← All analytics reads/writes go through here
+
+contexts/
+├── AuthContext.tsx                  ← Auth state, role, isSetupComplete
+├── BusinessRegistrationContext.tsx  ← Multi-step setup form state + submitBusiness()
+├── RestaurantFiltersContext.tsx      ← Shared filters between List and Map screens
+└── ActiveTabContext.tsx             ← Highlights correct tab when on business detail screen
+
+helpers/
+└── business-home-helper.tsx         ← getCurrentBusiness() for dashboard
+
+scripts/
+└── seedFirestore.js                 ← Seed mock data into emulator
 ```
 
 ---
 
 ## Troubleshooting
 
-### Issue: "Port 8080 already in use"
-**Solution**:
+### "Port 8080 already in use"
 ```bash
 # Windows
 netstat -ano | findstr :8080
@@ -195,173 +228,61 @@ taskkill /PID [PID_NUMBER] /F
 lsof -ti:8080 | xargs kill -9
 ```
 
-### Issue: "auth/api-key-expired"
-**Cause**: Using old/invalid Firebase keys
+### "auth/api-key-expired"
+Get a new `config/firebase.config.ts` from Yesulen and restart with `npx expo start --clear`.
 
-**Solution**:
-1. Get new `.env` file from Yesulen
-2. Stop all terminals
-3. Restart with: `npx expo start --clear`
+### "Cannot connect to emulator"
+Ensure `firebase emulators:start` is running and `firebaseEmulatorConfig.enabled = true` in your local `firebase.config.ts`.
 
-### Issue: "Cannot connect to emulator"
-**Solution**:
-1. Make sure emulator is running: `firebase emulators:start`
-2. Check Terminal 1 for errors
-3. Try restarting emulator
+### "No data showing in app"
+Check http://localhost:4000/firestore. If empty, run `node scripts/seedFirestore.js`.
 
-### Issue: "No data showing in app"
-**Solution**:
-1. Check emulator UI: http://localhost:4000/firestore
-2. If empty, run: `node scripts/seedFirestore.js`
-3. Verify Terminal 1 shows successful seeding
-
-### Issue: AsyncStorage warning
-**Solution**:
-```bash
-npx expo install @react-native-async-storage/async-storage
-npx expo start --clear
-```
-
-### Issue: "Emulator connection refused"
-**Cause**: Emulator not running or wrong ports
-
-**Check**:
-- Terminal 1 shows emulator running
-- No errors in emulator terminal
-- Ports 8080, 9099, 4000 not blocked by firewall
-
-**Fix**:
-```bash
-# Stop emulator
-Ctrl+C
-
-# Clear cache
-rm -rf .firebase
-
-# Restart
-firebase emulators:start
-```
-
----
-
-## Project Structure
-```
-Taste-of-Lanarkshire-Mobile-App/
-├── .env                          ← Firebase keys 
-├── .gitignore                    ← .env is listed here
-├── app.config.js                 ← Reads .env variables
-├── firebase.json                 ← Emulator configuration
-├── firestore.rules               ← Security rules (open in dev)
-├── firestore.indexes.json        ← Firestore composite indexes
-│
-├── src/
-│   └── config/
-│       └── firebaseConfig.js     ← Firebase initialization
-│
-├── scripts/
-│   └── seedFirestore.js          ← Seed mock data
-│
-└── docs/
-    ├── FIRESTORE_SCHEMA.md       ← Database structure
-    ├── BACKEND_API.md            ← Code examples
-    ├── TEAM_GUIDE.md             ← Quick reference
-    ├── API_ARCHITECTURE.md       ← API structure
-    └── DEVELOPMENT_SETUP.md      ← This file
-```
+### "Subscription check keeps redirecting"
+RevenueCat requires a real device or a properly configured development build to work. The emulator/simulator may not return valid subscription info. Test subscription flows on a physical device.
 
 ---
 
 ## Important Commands Reference
 ```bash
 # Firebase
-firebase emulators:start          # Start emulators
-firebase emulators:export ./data  # Export emulator data
-firebase emulators:start --import=./data  # Import data
+firebase emulators:start
 
 # Expo
-npx expo start                    # Start development server
-npx expo start --clear            # Clear cache and start
-npx expo run:android              # Build and run on Android
-npx expo run:ios                  # Build and run on iOS
+npx expo start --clear
+npx expo run:android
+npx expo run:ios
+
+# Functions (if working on Cloud Functions)
+npm run functions:build
+npm run functions:serve
 
 # Seeding
-node scripts/seedFirestore.js     # Populate emulator with test data
+node scripts/seedFirestore.js
+
+# Tests
+npm test
+npm run test:ci
 
 # Git
-git pull origin main              # Get latest changes
-git checkout -b feature/my-feature  # Create feature branch
-git add .                         # Stage changes
-git commit -m "message"           # Commit
-git push origin feature/my-feature  # Push to remote
-```
-
----
-
-## Environment Variables
-
-All Firebase credentials are stored in `.env` and loaded via `app.config.js`.
-
-**Never**:
-- Commit `.env` to Git
-- Share `.env` in public channels
-- Hardcode API keys in code
-
-**Always**:
-- Keep `.env` local only
-- Use environment variables for sensitive data
-
----
-
-## Testing Your Setup
-
-### Quick Test Script
-Run this to verify everything:
-```bash
-# 1. Check emulator is running
-curl http://localhost:4000
-
-# Should return HTML (emulator UI)
-
-# 2. Check Firestore emulator
-curl http://localhost:8080
-
-# Should return Firestore info
-
-# 3. Start app
-npx expo start --clear
-
-# Should show QR code and no errors
+git pull origin main
+git checkout -b feature/my-feature
 ```
 
 ---
 
 ## Getting Help
 
+| Topic | Contact |
+|---|---|
+| Firebase / backend / schema | Yesulen |
+| Auth / user flows | Daryna |
+| Frontend / UI | Jared (lead), Tom |
+| QA / admin panel | Alicja |
+| Business registration / subscription | Narayan |
+
 ### Documentation
-- **Setup issues**: This file
-- **Database structure**: `docs/FIRESTORE_SCHEMA.md`
-- **Code examples**: `docs/BACKEND_API.md`
-- **Quick reference**: `docs/TEAM_GUIDE.md`
-
-### Team Contacts
-- **Backend/Firebase issues**: Yesulen
-- **Auth issues**: Daryna
-- **Frontend issues**: Jared (Frontend Lead), Tom
-- **DevOps/Build issues**: Alicja
-
-### Common Resources
-- [Firebase Emulator Suite](https://firebase.google.com/docs/emulator-suite)
-- [Expo Documentation](https://docs.expo.dev/)
-- [React Native Firebase](https://rnfirebase.io/)
-- [Firestore Documentation](https://firebase.google.com/docs/firestore)
-
----
-
-## Next Steps
-
-After setup is complete:
-1. Verify emulator works
-2. Check your role-specific documentation
-3. Review code examples in `BACKEND_API.md`
-4. Start implementing your features
-
+- `FIRESTORE_SCHEMA.md` — database field reference
+- `BACKEND_API.md` — code examples for all Firestore operations
+- `API_ARCHITECTURE.md` — collection structure and data flow diagrams
+- `TEAM_GUIDE.md` — quick reference for each role
+- `FREE_MAP_SOLUTION.md` — map implementation details

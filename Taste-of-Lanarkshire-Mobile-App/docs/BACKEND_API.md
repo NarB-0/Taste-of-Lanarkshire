@@ -1,14 +1,13 @@
 # Backend API Documentation - Taste of Lanarkshire
-**Last Updated**: 12/11/2025 
+**Last Updated**: March 2026
 **Maintainer**: Yesulen
 
 ## Table of Contents
-1. [Setup Instructions](#setup-instructions)
-2. [Firestore Collections Overview](#firestore-collections-overview)
-3. [API Usage by Role](#api-usage-by-role)
-4. [Code Examples](#code-examples)
-5. [Common Patterns](#common-patterns)
-6. [Troubleshooting](#troubleshooting)
+1. [Firestore Collections Overview](#firestore-collections-overview)
+2. [API Usage by Role](#api-usage-by-role)
+3. [Analytics Service](#analytics-service)
+4. [Common Patterns](#common-patterns)
+5. [Troubleshooting](#troubleshooting)
 
 
 ## Firestore Collections Overview
@@ -18,31 +17,38 @@
 /businesses          → All registered businesses
 /users               → Customer, business owner, and admin accounts
 /reviews             → Customer reviews for businesses
-/subscriptions       → Business subscription records
+/subscriptions       → Business subscription records (RevenueCat)
 /admin_actions       → Audit log for admin moderation
+/business_view_events → Internal only — Cloud Functions use only, no client access
+```
+
+### Import Path
+Always import from `@/config/firebase`, **not** `../config/firebaseConfig`:
+```typescript
+import { db, auth } from '@/config/firebase';
 ```
 
 ### Data Flow Diagram
 ```
-Customer App (Tom)
-├─ Read: businesses (approved only)
+Customer App
+├─ Read: businesses (approved only, client-side filtered)
 ├─ Read: reviews
 ├─ Write: reviews (new)
-└─ Update: users (favourites)
+└─ Update: users (favourites) + analyticsService for counts
 
-Business App (Narayan)
-├─ Write: businesses (registration)
+Business App
+├─ Write: businesses (via BusinessRegistrationContext on setup)
 ├─ Read: businesses (own business)
-├─ Read: analytics
-└─ Write: subscriptions
+├─ Read: analytics (via analyticsService subscriptions)
+└─ Write: subscriptions (via RevenueCat purchase flow)
 
-Admin Panel (Alicja)
+Admin Panel
 ├─ Read: businesses (all, including pending)
 ├─ Update: businesses (approve/reject)
 ├─ Read: reviews (flagged)
 └─ Write: admin_actions (audit log)
 
-Auth (Daryna)
+Auth
 ├─ Write: users (sign up)
 ├─ Read: users (login)
 └─ Update: users (profile)
@@ -52,591 +58,454 @@ Auth (Daryna)
 
 ## API Usage by Role
 
-### Customer App (Tom)
+### Customer App
 
 #### Import Required Functions
-```javascript
-import { 
-  collection, 
-  query, 
-  where, 
-  getDocs, 
-  doc, 
+```typescript
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
   getDoc,
   addDoc,
   updateDoc,
   arrayUnion,
   arrayRemove,
+  documentId,
   serverTimestamp,
   orderBy,
   limit
 } from 'firebase/firestore';
-import { db, auth } from '../config/firebaseConfig';
+import { db, auth } from '@/config/firebase';
 ```
 
-#### 1. Get All Approved Businesses (Map View)
-```javascript
+#### 1. Get All Approved Businesses (List / Map)
+```typescript
 const getAllBusinesses = async () => {
-  try {
-    const q = query(
-      collection(db, 'businesses'),
-      where('status', '==', 'approved')
-    );
-    
-    const snapshot = await getDocs(q);
-    const businesses = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-    
-    return businesses;
-  } catch (error) {
-    console.error('Error fetching businesses:', error);
-    throw error;
-  }
+  const q = query(
+    collection(db, 'businesses'),
+    where('status', '==', 'approved')
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 };
 ```
 
-#### 2. Search Businesses with Filters
-```javascript
-const searchBusinesses = async (filters) => {
-  try {
-    let q = query(
-      collection(db, 'businesses'),
-      where('status', '==', 'approved')
-    );
-    
-    // Apply filters
-    if (filters.type) {
-      q = query(q, where('type', '==', filters.type));
-    }
-    
-    if (filters.town) {
-      q = query(q, where('location.town', '==', filters.town));
-    }
-    
-    if (filters.priceRange) {
-      q = query(q, where('businessInfo.priceRange', '==', filters.priceRange));
-    }
-    
-    const snapshot = await getDocs(q);
-    let results = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-    
-    // Client-side filter for cuisine (Firestore limitation)
-    if (filters.cuisine) {
-      results = results.filter(business => 
-        business.businessInfo.cuisine.includes(filters.cuisine)
-      );
-    }
-    
-    return results;
-  } catch (error) {
-    console.error('Error searching businesses:', error);
-    throw error;
-  }
-};
+> All filtering (by area, type, price, cuisine, distance, promotion, open today) is done **client-side** after this single query. There is no server-side filtering beyond `status == approved`.
 
-// Usage example:
-const restaurants = await searchBusinesses({
-  type: 'restaurant',
-  town: 'Lanark',
-  priceRange: '££',
-  cuisine: 'Italian'
-});
-```
-
-#### 3. Get Business Details
-```javascript
-const getBusinessById = async (businessId) => {
-  try {
-    const docRef = doc(db, 'businesses', businessId);
-    const docSnap = await getDoc(docRef);
-    
-    if (docSnap.exists()) {
-      return {
-        id: docSnap.id,
-        ...docSnap.data()
-      };
-    } else {
-      throw new Error('Business not found');
-    }
-  } catch (error) {
-    console.error('Error fetching business:', error);
-    throw error;
-  }
+#### 2. Get Business Details
+```typescript
+const getBusinessById = async (businessId: string) => {
+  const docRef = doc(db, 'businesses', businessId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) throw new Error('Business not found');
+  return { id: docSnap.id, ...docSnap.data() };
 };
 ```
 
-#### 4. Get Business Reviews
-```javascript
-const getBusinessReviews = async (businessId, limitCount = 10) => {
-  try {
-    const q = query(
-      collection(db, 'reviews'),
-      where('businessId', '==', businessId),
-      where('status', '==', 'approved'),
-      orderBy('createdAt', 'desc'),
-      limit(limitCount)
-    );
-    
-    const snapshot = await getDocs(q);
-    const reviews = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-    
-    return reviews;
-  } catch (error) {
-    console.error('Error fetching reviews:', error);
-    throw error;
-  }
+#### 3. Get Business Reviews
+```typescript
+const getBusinessReviews = async (businessId: string, limitCount = 10) => {
+  const q = query(
+    collection(db, 'reviews'),
+    where('businessId', '==', businessId),
+    where('status', '==', 'approved'),
+    orderBy('createdAt', 'desc'),
+    limit(limitCount)
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 };
 ```
 
-#### 5. Add Review
-```javascript
-const addReview = async (businessId, rating, comment) => {
-  try {
-    const currentUser = auth.currentUser;
-    
-    if (!currentUser) {
-      throw new Error('Must be logged in to leave a review');
-    }
-    
-    // Get user display name
-    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-    const userName = userDoc.data()?.displayName || 'Anonymous';
-    
-    // Add review
-    const reviewRef = await addDoc(collection(db, 'reviews'), {
-      businessId,
-      userId: currentUser.uid,
-      userName,
-      rating,
-      comment,
-      helpful: 0,
-      status: 'pending', // Admin must approve
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-    
-    console.log('Review submitted:', reviewRef.id);
-    return reviewRef.id;
-    
-  } catch (error) {
-    console.error('Error adding review:', error);
-    throw error;
-  }
+#### 4. Add Review
+```typescript
+const addReview = async (businessId: string, rating: number, comment: string) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('Must be logged in to leave a review');
+
+  const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+  const userName = userDoc.data()?.displayName || 'Anonymous';
+
+  const reviewRef = await addDoc(collection(db, 'reviews'), {
+    businessId,
+    userId: currentUser.uid,
+    userName,
+    rating,
+    comment,
+    helpful: 0,
+    status: 'pending', // Admin must approve before it becomes visible
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+
+  return reviewRef.id;
 };
 ```
 
-#### 6. Manage Favourites
-```javascript
+#### 5. Manage Favourites
+The business detail screen (`_businessId_.tsx`) handles favourites. It updates `users/{uid}.favourites` and calls the analytics service to keep the business `analytics.favourites` count in sync.
+
+```typescript
+import {
+  incrementBusinessFavourite,
+  decrementBusinessFavourite,
+} from '@/services/analyticsService';
+
 // Add to favourites
-const addToFavourites = async (businessId) => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error('Must be logged in');
-    
-    const userRef = doc(db, 'users', currentUser.uid);
-    
-    await updateDoc(userRef, {
-      favourites: arrayUnion(businessId)
-    });
-    
-    // Update business analytics
-    const businessRef = doc(db, 'businesses', businessId);
-    await updateDoc(businessRef, {
-      'analytics.saves': increment(1)
-    });
-    
-    console.log('Added to favourites');
-  } catch (error) {
-    console.error('Error adding favourite:', error);
-    throw error;
-  }
+const addToFavourites = async (businessId: string) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('Must be logged in');
+
+  const userRef = doc(db, 'users', currentUser.uid);
+  await updateDoc(userRef, { favourites: arrayUnion(businessId) });
+  await incrementBusinessFavourite(businessId); // updates analytics.favourites
 };
 
 // Remove from favourites
-const removeFromFavourites = async (businessId) => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error('Must be logged in');
-    
-    const userRef = doc(db, 'users', currentUser.uid);
-    
-    await updateDoc(userRef, {
-      favourites: arrayRemove(businessId)
-    });
-    
-    const businessRef = doc(db, 'businesses', businessId);
-    await updateDoc(businessRef, {
-      'analytics.saves': increment(-1)
-    });
-    
-    console.log('Removed from favourites');
-  } catch (error) {
-    console.error('Error removing favourite:', error);
-    throw error;
-  }
+const removeFromFavourites = async (businessId: string) => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('Must be logged in');
+
+  const userRef = doc(db, 'users', currentUser.uid);
+  await updateDoc(userRef, { favourites: arrayRemove(businessId) });
+  await decrementBusinessFavourite(businessId); // updates analytics.favourites
 };
 
-// Get user's favourites
-const getUserFavourites = async () => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return [];
-    
-    const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-    const favouriteIds = userDoc.data()?.favourites || [];
-    
-    if (favouriteIds.length === 0) return [];
-    
-    // Fetch all favourite businesses
-    const favourites = await Promise.all(
-      favouriteIds.map(id => getBusinessById(id))
-    );
-    
-    return favourites.filter(b => b !== null); // Remove any deleted businesses
-  } catch (error) {
-    console.error('Error fetching favourites:', error);
-    throw error;
-  }
-};
+// Get user's favourite businesses — real-time (used by Favourites screen)
+// Two nested onSnapshot listeners so the list updates instantly when
+// the user favourites/unfavourites something on the detail screen.
+useEffect(() => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return;
+
+  // Step 1: watch the user doc for changes to their favourites array
+  const unsubscribeUser = onSnapshot(
+    doc(db, 'users', currentUser.uid),
+    (docSnap) => {
+      const favouriteIds: string[] = docSnap.data()?.favourites || [];
+
+      // Guard against empty array — Firestore `in` query throws if empty
+      if (favouriteIds.length === 0) {
+        setRestaurants([]);
+        return;
+      }
+
+      // Step 2: watch the matching business documents
+      const q = query(
+        collection(db, 'businesses'),
+        where(documentId(), 'in', favouriteIds)
+      );
+
+      const unsubscribeBusinesses = onSnapshot(q, (snapshot) => {
+        const now = new Date();
+        const items = snapshot.docs.map((doc) => {
+          const data = doc.data() as any;
+          const promotionEnd = data.promotionEndDate?.toDate?.();
+          const isPromotionActive =
+            data.promotionExists === true && promotionEnd && promotionEnd > now;
+          return {
+            id: doc.id,
+            name: data.name || data.businessInfo?.name || 'Unnamed',
+            cuisine: data.businessInfo?.cuisine || data.cuisine || undefined,
+            type: data.type || undefined,
+            priceRange: data.businessInfo?.priceRange || data.priceRange || undefined,
+            promotion: isPromotionActive ? data.promotion : undefined,
+            promotionExists: isPromotionActive,
+            image: data.media?.photos?.[0] || data.media?.logo || undefined,
+            location: data.location || undefined,
+          };
+        });
+
+        // Preserve add-order, newest first
+        const ordered = favouriteIds
+          .map(id => items.find(item => item.id === id))
+          .filter(Boolean);
+        setRestaurants([...ordered].reverse());
+      });
+
+      return () => unsubscribeBusinesses();
+    }
+  );
+
+  return () => unsubscribeUser();
+}, []);
 ```
+
+> ⚠️ Firestore `in` queries support a maximum of **30 items**. Always guard against an empty array before running the query.
 
 ---
 
-### Business App (Narayan)
+### Business App
 
 #### 1. Register New Business
-```javascript
-import { addDoc, serverTimestamp } from 'firebase/firestore';
+Business registration is handled by `BusinessRegistrationContext` across the 3-step setup flow. The final submit call is `submitBusiness()` from that context. The document structure written to Firestore is:
 
-const registerBusiness = async (businessData) => {
-  try {
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      throw new Error('User must be logged in');
-    }
-
-    const businessRef = await addDoc(collection(db, 'businesses'), {
-      name: businessData.name,
-      type: businessData.type,
-      status: "pending", // Awaits admin approval
-      
-      location: {
-        address: businessData.address,
-        town: businessData.town,
-        postcode: businessData.postcode,
-        coordinates: {
-          lat: businessData.latitude || 0,
-          lng: businessData.longitude || 0
-        }
-      },
-      
-      businessInfo: {
-        cuisine: businessData.cuisine,
-        priceRange: businessData.priceRange,
-        description: businessData.description,
-        phoneNumber: businessData.phoneNumber,
-        website: businessData.website || null,
-      },
-      
-      media: {
-        logo: businessData.logoUrl,
-        photos: businessData.photoUrls || []
-      },
-      
-      ownerId: currentUser.uid,
-      subscriptionExpiry: businessData.subscriptionExpiry,
-      
-      analytics: {
-        views: 0,
-        favourites: 0,
-        lastUpdated: timestamp
-      },
-      
-      verified: false,
-      featured: false,
-      avgRating: 0,
-      reviewCount: 0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-
-    return businessRef.id;
-  } catch (error) {
-    console.error('Error registering business:', error);
-    throw error;
-  }
-};
+```typescript
+// Written to /businesses/{auto-id}
+{
+  name: string,
+  type: string,                  // e.g. "restaurant"
+  status: "pending",             // awaits admin approval
+  location: {
+    address: string,
+    town: string,
+    postcode: string,
+    coordinates: { lat: number, lng: number }
+  },
+  businessInfo: {
+    cuisine: string[],
+    priceRange: "£" | "££" | "£££",
+    description: string,
+    phoneNumber: string,
+    website: string | null,
+    openingHours: Record<string, { open: string, close: string, closed: boolean }>
+  },
+  media: {
+    logo: string,     // Cloudinary URL (cloud name: dlizjqtu6)
+    photos: string[]  // Cloudinary URLs
+  },
+  ownerId: string,              // Firebase Auth UID
+  subscriptionActive: boolean,
+  subscriptionExpiry: timestamp | null,
+  promotion: "",
+  promotionExists: false,
+  promotionEndDate: null,
+  analytics: {
+    views: 0,
+    favourites: 0,              // NOT saves — always use analytics.favourites
+    lastUpdated: serverTimestamp()
+  },
+  analyticsDaily: {},           // Empty map, populated by Cloud Functions as views come in
+  verified: false,
+  featured: false,
+  avgRating: 0,
+  reviewCount: 0,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp()
+}
 ```
 
-#### 2. Get Business Analytics
-```javascript
-const getBusinessAnalytics = async (businessId) => {
-  try {
-    const business = await getBusinessById(businessId);
-    
-    return {
-      views: business.analytics.views,
-      saves: business.analytics.saves,
-      clickThroughs: business.analytics.clickThroughs,
-      avgRating: business.avgRating,
-      reviewCount: business.reviewCount,
-      lastUpdated: business.analytics.lastUpdated
-    };
-  } catch (error) {
-    console.error('Error fetching analytics:', error);
-    throw error;
-  }
-};
-```
+#### 2. Update Business Info
+Business owners can update their own business, but **cannot change** `status`, `verified`, `featured`, `avgRating`, `reviewCount`, `analytics`, or `analyticsDaily` — these are enforced by Firestore security rules.
 
-#### 3. Update Business Info
-```javascript
-const updateBusinessInfo = async (businessId, updates) => {
-  try {
-    const businessRef = doc(db, 'businesses', businessId);
-    
-    await updateDoc(businessRef, {
-      ...updates,
-      updatedAt: serverTimestamp()
-    });
-    
-    console.log('Business updated successfully');
-  } catch (error) {
-    console.error('Error updating business:', error);
-    throw error;
-  }
+```typescript
+const updateBusinessInfo = async (businessId: string, updates: object) => {
+  const businessRef = doc(db, 'businesses', businessId);
+  await updateDoc(businessRef, {
+    ...updates,
+    updatedAt: serverTimestamp()
+  });
 };
 
-// Example usage:
+// Example — updating description and phone:
 await updateBusinessInfo('business123', {
   'businessInfo.description': 'New description',
   'businessInfo.phoneNumber': '01555 999999'
 });
 ```
 
+#### 3. Update Promotions
+Promotions are managed from the business home dashboard. The fields sit at the top level of the business document:
+
+```typescript
+await updateDoc(doc(db, 'businesses', businessId), {
+  promotion: "20% off on Fridays!",
+  promotionExists: true,
+  promotionEndDate: new Date('2026-06-01'), // or null for no expiry
+});
+```
+
 ---
 
-### Admin Panel (Alicja)
+### Admin Panel
 
 #### 1. Get Pending Businesses
-```javascript
+```typescript
 const getPendingBusinesses = async () => {
-  try {
-    const q = query(
-      collection(db, 'businesses'),
-      where('status', '==', 'pending')
-    );
-    
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-  } catch (error) {
-    console.error('Error fetching pending businesses:', error);
-    throw error;
-  }
+  const q = query(
+    collection(db, 'businesses'),
+    where('status', '==', 'pending')
+  );
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 };
 ```
 
-#### 2. Approve/Reject Business
-```javascript
-const moderateBusiness = async (businessId, action, reason = '') => {
-  try {
-    const businessRef = doc(db, 'businesses', businessId);
-    
-    await updateDoc(businessRef, {
-      status: action === 'approve' ? 'approved' : 'rejected',
-      verified: action === 'approve',
-      updatedAt: serverTimestamp()
-    });
-    
-    // Log admin action
-    await addDoc(collection(db, 'admin_actions'), {
-      adminId: auth.currentUser.uid,
-      actionType: action === 'approve' ? 'approve_business' : 'reject_business',
-      targetType: 'business',
-      targetId: businessId,
-      reason,
-      timestamp: serverTimestamp()
-    });
-    
-    console.log(`Business ${action}d successfully`);
-  } catch (error) {
-    console.error('Error moderating business:', error);
-    throw error;
-  }
-};
+#### 2. Approve / Reject Business
+```typescript
+const moderateBusiness = async (businessId: string, action: 'approve' | 'reject', reason = '') => {
+  const businessRef = doc(db, 'businesses', businessId);
+  await updateDoc(businessRef, {
+    status: action === 'approve' ? 'approved' : 'rejected',
+    verified: action === 'approve',
+    updatedAt: serverTimestamp()
+  });
 
-// Usage:
-await moderateBusiness('business123', 'approve');
-await moderateBusiness('business456', 'reject', 'Incomplete information');
+  await addDoc(collection(db, 'admin_actions'), {
+    adminId: auth.currentUser!.uid,
+    actionType: action === 'approve' ? 'approve_business' : 'reject_business',
+    targetType: 'business',
+    targetId: businessId,
+    reason,
+    timestamp: serverTimestamp()
+  });
+};
 ```
 
 #### 3. Get Flagged Reviews
-```javascript
+```typescript
 const getFlaggedReviews = async () => {
-  try {
-    const q = query(
-      collection(db, 'reviews'),
-      where('status', '==', 'flagged')
-    );
-    
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-  } catch (error) {
-    console.error('Error fetching flagged reviews:', error);
-    throw error;
-  }
+  const q = query(collection(db, 'reviews'), where('status', '==', 'flagged'));
+  const snapshot = await getDocs(q);
+  return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 };
 ```
 
 ---
 
-### Auth (Daryna)
+### Auth
 
 #### Create User Profile After Sign Up
-```javascript
-import { doc, setDoc } from 'firebase/firestore';
+```typescript
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/config/firebase';
 
-const createUserProfile = async (userId, email, displayName, role = 'customer') => {
-  try {
-    await setDoc(doc(db, 'users', userId), {
-      email,
-      displayName,
-      role, // 'customer' | 'business' | 'admin'
-      preferences: {
-        dietaryRestrictions: [],
-        cuisinePreferences: [],
-        pricePreference: '££'
-      },
-      favourites: [],
-      createdAt: serverTimestamp()
-    });
-    
-    console.log('User profile created');
-  } catch (error) {
-    console.error('Error creating user profile:', error);
-    throw error;
-  }
+const createUserProfile = async (
+  userId: string,
+  email: string,
+  displayName: string,
+  role: 'customer' | 'business' = 'customer'
+) => {
+  await setDoc(doc(db, 'users', userId), {
+    email,
+    displayName,
+    role,
+    profileImage: null,
+    preferences: {
+      dietaryRestrictions: [],
+      cuisinePreferences: [],
+      pricePreference: '££'
+    },
+    favourites: [],
+    isSetupComplete: role === 'customer', // business owners complete setup separately
+    createdAt: serverTimestamp()
+  });
 };
 ```
+
+---
+
+## Analytics Service
+
+All analytics interactions go through `@/services/analyticsService`. **Do not write directly to `analytics.*` or `analyticsDaily.*` fields from the app** — use these functions instead.
+
+```typescript
+import {
+  trackBusinessView,
+  incrementBusinessFavourite,
+  decrementBusinessFavourite,
+  subscribeToBusinessTotals,
+  subscribeToViewsLast7Days,
+} from '@/services/analyticsService';
+
+// Track a profile view (deduplicated per app session — will only count once per businessId)
+await trackBusinessView(businessId);
+
+// Called when user favourites/unfavourites a business
+await incrementBusinessFavourite(businessId);
+await decrementBusinessFavourite(businessId);
+
+// Real-time listener for total views and favourites (used by Analytics tab and Dashboard)
+const unsubscribe = subscribeToBusinessTotals(uid, (totals) => {
+  console.log(totals.views, totals.favourites);
+});
+
+// Real-time listener for last-7-days chart data
+const unsubscribeViews = subscribeToViewsLast7Days(uid, (points) => {
+  // points is an array of { label, views, dateKey }
+});
+
+// Clean up listeners on unmount
+return () => { unsubscribe(); unsubscribeViews(); };
+```
+
+> `trackBusinessView` calls a Cloud Function (`recordBusinessView`) in production. If the function is unavailable, it falls back to a direct Firestore write. The Cloud Function also writes to `business_view_events` — client code never touches that collection.
 
 ---
 
 ## Common Patterns
 
-### Pattern 1: Real-time Listeners (Optional)
-if a document or collection changes, it automatically pushes updates to the app.
-```javascript
+### Real-time Listeners
+```typescript
 import { onSnapshot } from 'firebase/firestore';
 
-const listenToBusinessUpdates = (businessId, callback) => {
-  const businessRef = doc(db, 'businesses', businessId);
-  
-  const unsubscribe = onSnapshot(businessRef, (doc) => {
-    if (doc.exists()) {
-      callback({ id: doc.id, ...doc.data() });
-    }
-  });
-  
-  return unsubscribe; // Call this to stop listening
-};
+const unsubscribe = onSnapshot(doc(db, 'businesses', businessId), (snap) => {
+  if (snap.exists()) {
+    setBusinessData({ id: snap.id, ...snap.data() });
+  }
+});
 
-// Usage in React:
+// In useEffect, return unsubscribe for cleanup
 useEffect(() => {
-  const unsubscribe = listenToBusinessUpdates('business123', (business) => {
-    setBusinessData(business);
-  });
-  
-  return () => unsubscribe(); // Cleanup
+  const unsub = onSnapshot(...);
+  return () => unsub();
 }, []);
 ```
 
-### Pattern 2: Batch Operations
-This is useful when you want consistency across several updates (like updating several businesses at once).
-
-```javascript
+### Batch Operations
+```typescript
 import { writeBatch } from 'firebase/firestore';
 
-const batchUpdateBusinesses = async (updates) => {
+const batchUpdate = async (updates: { businessId: string; data: object }[]) => {
   const batch = writeBatch(db);
-  
   updates.forEach(({ businessId, data }) => {
-    const ref = doc(db, 'businesses', businessId);
-    batch.update(ref, data);
+    batch.update(doc(db, 'businesses', businessId), data);
   });
-  
   await batch.commit();
-  console.log('Batch update complete');
 };
 ```
 
-### Pattern 3: Increment Analytics
-To safely and atomically increase a numeric field, like view counts, likes, or points.
-```javascript
-import { increment } from 'firebase/firestore';
-
-const trackBusinessView = async (businessId) => {
-  try {
-    const businessRef = doc(db, 'businesses', businessId);
-    await updateDoc(businessRef, {
-      'analytics.views': increment(1),
-      'analytics.lastUpdated': serverTimestamp()
-    });
-  } catch (error) {
-    console.error('Error tracking view:', error);
-  }
-};
+### Safe Document Reads
+```typescript
+const docSnap = await getDoc(docRef);
+if (docSnap.exists()) {
+  const data = docSnap.data();
+  // safe to use data
+} else {
+  console.log('Document not found');
+}
 ```
 
 ---
 
 ## Troubleshooting
 
-### Issue: "Missing or insufficient permissions"
-**Solution**: Check Firestore Security Rules. In development with emulator, rules are bypassed. In production, ensure rules are configured.
+### "Missing or insufficient permissions"
+Check `firestore.rules`. In development with the emulator, make sure the emulator is actually running. In production, check which collection you're reading/writing and refer to the security rules summary in `FIRESTORE_SCHEMA.md`.
 
-### Issue: "Cannot read property of undefined"
-**Solution**: Always check if document exists before accessing data:
-```javascript
-const docSnap = await getDoc(docRef);
-if (docSnap.exists()) {
-  const data = docSnap.data();
-  // Use data safely
-} else {
-  console.log('Document not found');
-}
-```
-### Issue: "Emulator not connecting"
-**Solution**:
+### "Cannot read property of undefined"
+Always check `docSnap.exists()` before calling `.data()`. Also check that nested fields exist (e.g. `data.businessInfo?.cuisine`) before accessing them.
+
+### "Emulator not connecting"
 ```bash
-# Stop emulator
-Ctrl+C
-
-# Clear cache
+Ctrl+C   # stop emulator
 rm -rf .firebase
-
-# Restart
 firebase emulators:start
 ```
 
-### Issue: "Query requires an index"
-**Solution**: Firestore will provide a link in the error message. Click it to create the index automatically, or add to `firestore.indexes.json`.
+### "Query requires an index"
+Firestore will include a direct link in the error message to create the index. Click it, or add the index manually to `firestore.indexes.json`.
 
+### "analytics.saves is undefined"
+The field is `analytics.favourites`, not `analytics.saves`. Old code and old docs used `saves` — this was a naming mistake. Always use `analytics.favourites`.
+
+---
 
 ## Related Documentation
 - [Firestore Schema](./FIRESTORE_SCHEMA.md)
-- [Mock Data Sources](./MOCK_DATA_SOURCES.md)
+- [API Architecture](./API_ARCHITECTURE.md)
 - [Development Setup](./DEVELOPMENT_SETUP.md)
+- [Mock Data Sources](./MOCK_DATA_SOURCES.md)

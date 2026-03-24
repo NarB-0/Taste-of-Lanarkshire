@@ -14,7 +14,7 @@ Purpose: Store customer and business owner accounts
 - `role`: `"customer"` | `"business"` | `"admin"`
 - `profileImage`: string | null — **Cloudinary URL** (not Firebase Storage)
 - `createdAt`: timestamp
-- `isSetupComplete`: boolean
+- `isSetupComplete`: boolean — set to `true` after business completes the 3-step setup
 - `preferences`: {
   - `dietaryRestrictions`: string[]
   - `cuisinePreferences`: string[]
@@ -40,6 +40,8 @@ Purpose: Store registered business/venue information
 - `postcode`: string
 - `coordinates`: { `lat`: number, `lng`: number }
 
+> ⚠️ Businesses without valid numeric `coordinates.lat` / `coordinates.lng` values will not appear on the map. The map screen silently skips them.
+
 **businessInfo** object:
 - `cuisine`: string[]
 - `priceRange`: `"£"` | `"££"` | `"£££"`
@@ -47,31 +49,41 @@ Purpose: Store registered business/venue information
 - `phoneNumber`: string
 - `website`: string | null
 - `openingHours`: Record\<string, { open: string, close: string, closed: boolean }\> | null
+  - Keys are lowercase day names: `monday`, `tuesday`, ..., `sunday`
 
 **media** object — all URLs are **Cloudinary URLs**, not Firebase Storage:
 - `logo`: string
 - `photos`: string[]
 
+> ⚠️ The image displayed on cards and the detail screen is `media.photos[0]`, falling back to `media.logo`. Make sure at least one is set.
+
+**Promotions** (top-level fields on the business document, set from the business dashboard):
+- `promotion`: string — the promotion text e.g. `"20% off on Fridays!"`
+- `promotionExists`: boolean — whether the promotion is currently active
+- `promotionEndDate`: timestamp | null — when the promotion expires; null means it does not expire
+
+> The list view, map preview, and business detail screen all check `promotionExists === true` AND `promotionEndDate >= now()` (or null) before showing a promotion.
+
 **Ownership & subscription**
 - `ownerId`: string — references `users/{uid}`
-- `subscriptionActive`: boolean — set to `true` after RevenueCat purchase
-- `subscriptionExpiry`: timestamp | null
+- `subscriptionActive`: boolean — set to `true` after a successful RevenueCat purchase
+- `subscriptionExpiry`: timestamp | null — set from the RevenueCat entitlement expiration date
 
 **analytics** object:
-- `views`: number — total profile views
+- `views`: number — total profile views (incremented via Cloud Function or direct Firestore write)
 - `favourites`: number — times added to favourites (**not** `saves`)
 - `lastUpdated`: timestamp
 
-> ⚠️ The field is `analytics.favourites`, **not** `analytics.saves`. Old docs and some comments say `saves` — ignore those.
+> ⚠️ The field is `analytics.favourites`, **not** `analytics.saves`. Old docs and some comments say `saves` — ignore those. The `analyticsService.ts` functions use `analytics.favourites`.
 
 **analyticsDaily** object (flat map on the business document):
 - Keys are date strings in `YYYY-MM-DD` format
 - Values are daily view counts: `{ "2026-03-17": 5, "2026-03-16": 12, ... }`
-- Used by the analytics tab to render the last-7-days chart
+- Used by the Analytics tab to render the last-7-days chart via `subscribeToViewsLast7Days`
 
 **Status flags**
 - `verified`: boolean — set to `true` by admin on approval
-- `featured`: boolean
+- `featured`: boolean — if `true`, the business appears in the "Featured in Lanarkshire" section on the Home screen
 - `avgRating`: number
 - `reviewCount`: number
 - `createdAt`: timestamp
@@ -125,32 +137,39 @@ Purpose: Immutable audit trail for moderation
 
 ---
 
+### business_view_events
+Purpose: Internal collection used by Cloud Functions to record raw view events before aggregating into `analytics.views` and `analyticsDaily`.
+
+> This collection has **no client read or write access** — rules block all client access (`allow read, write: if false`). It is only written to by Cloud Functions. Do not attempt to query it from the app.
+
+---
+
 ## Image Storage
 
 **All images are stored in Cloudinary**, not Firebase Storage.
 
 Upload preset: `TateofLanarkshire-image`
-Cloud name: `dlizjqtu6` ← use this one everywhere
+Cloud name: `dlizjqtu6` 
 
 ## Data Access Patterns & Indexes
 
 ### Customer app queries
-1. Browse businesses (map + list) — `where('status', '==', 'approved')`
-2. Get user favourites — read `users/{uid}.favourites` array, then batch-get businesses
-3. Get business reviews — `where('businessId', '==', id).where('status', '==', 'approved').orderBy('createdAt', 'desc')`
+1. **Home screen featured businesses** — `where('status', '==', 'approved')`, then client-side filter `data.featured === true`, capped at 6 results
+2. **Cuisine tag chips on Home** — `where('status', '==', 'approved')`, then client-side deduplicated `businessInfo.cuisine` values
+3. **List screen** — `where('status', '==', 'approved')`, then all filtering (area, type, price, distance, promotion, open today) is done client-side
+4. **Map screen** — `where('status', '==', 'approved')`, only businesses with valid numeric coordinates appear; all filtering is client-side
+5. **Business detail** — single doc read: `getDoc(doc(db, 'businesses', businessId))`
+6. **Get user favourites** — read `users/{uid}.favourites` array, then query `where(documentId(), 'in', favourites)`
+7. **Favourites screen** — uses `documentId() in favourites`; **will throw if the array is empty** — always guard with early return
 
-> ⚠️ Querying businesses by `documentId() in favourites` will **throw** if the favourites array is empty. The app must guard against this with an early return before the query.
-
-> ⚠️ Firestore `in` queries support a maximum of **30 items**. Users with more than 30 favourites will hit an error. This needs pagination or a subcollection redesign if it becomes a real concern.
+> ⚠️ Firestore `in` queries support a maximum of **30 items**. Users with more than 30 favourites will hit an error.
 
 ### Business dashboard queries
 1. Get own business — `where('ownerId', '==', uid)` (returns one document)
-2. Get analytics — read `analytics` and `analyticsDaily` from own business document
-3. Get subscription — `where('businessId', '==', businessId).where('status', '==', 'active')`
-
-### Admin queries
-1. Pending businesses — `where('status', '==', 'pending')`
-2. Flagged reviews — `where('status', '==', 'flagged')`
+2. Get analytics totals — `subscribeToBusinessTotals(uid, callback)` from `analyticsService.ts` — real-time listener on the business doc
+3. Get last-7-days chart — `subscribeToViewsLast7Days(uid, callback)` from `analyticsService.ts` — reads `analyticsDaily` map
+4. Track a view — `trackBusinessView(businessId)` from `analyticsService.ts` — deduped per session, calls Cloud Function or falls back to direct write
+5. Toggle favourite — `incrementBusinessFavourite` / `decrementBusinessFavourite` from `analyticsService.ts`
 
 ### Required composite indexes
 ```
@@ -168,12 +187,13 @@ subscriptions: (businessId, status)
 
 ## Security Rules Summary
 
-See `firestore.rules` in the project root. Key points:
+The rules are in `firestore.rules` at the project root. Key points:
 
 | Collection | Public read | Auth read | Owner write | Admin write |
 |---|---|---|---|---|
-| users | ✗ | own doc only | own doc only | any doc |
-| businesses | approved only | own (any status) | own (no status/verified) | any field |
-| reviews | approved only | own (any status) | own (no status change) | any field |
-| subscriptions | ✗ | own business | create only | update status |
-| admin_actions | ✗ | ✗ | ✗ | create only, immutable |
+| users | ✗ | own doc only | own doc (cannot change `role` or `createdAt`) | any doc |
+| businesses | approved only | own (any status) | own (cannot change `status`, `verified`, `featured`, `avgRating`, `reviewCount`, `analytics`, `analyticsDaily`) | any field |
+| reviews | approved only | own (any status) | own (cannot change `status` or `helpful`) | any field |
+| subscriptions | ✗ | own business's sub | create only (RevenueCat, GBP) | update/delete |
+| admin_actions | ✗ | ✗ | ✗ | create only, immutable (no update/delete) |
+| business_view_events | ✗ | ✗ | ✗ | Cloud Functions only |
