@@ -26,30 +26,43 @@ interface RestaurantCardProps {
   restaurant: Restaurant;
   onTagPress?: (tag: string) => void;
   onPress?: () => void;
+  /** `list` — Explore list tab: light mode gets a custom grey card; dark matches default theme card. */
+  variant?: 'default' | 'list';
 }
 
 const RestaurantCard = forwardRef<View, RestaurantCardProps>((
-  { restaurant, onTagPress, onPress },
+  { restaurant, onTagPress, onPress, variant = 'default' },
   ref
 ) => {
   const scheme = useColorScheme() ?? 'light';
   const appStyles = getStyle(scheme);
 
   const dark = scheme === 'dark';
-  // extract color values from the style objects returned by getStyle
+
+  const cardBgDefault =
+    (appStyles.alternate as any)?.backgroundColor ??
+    (appStyles.container as any)?.backgroundColor ??
+    (dark ? '#191919' : '#ffffff');
+  /** List tab light mode only: lifted grey card. Dark mode uses default alternate (`#191919`) like before. */
+  const cardBg =
+    variant === 'list' && !dark ? '#E8E8EC' : cardBgDefault;
+
   const titleColor = dark ? '#ffffff' : ((appStyles.title as any)?.color ?? '#000000');
-  const cardBg = (appStyles.alternate as any)?.backgroundColor ?? (appStyles.container as any)?.backgroundColor ?? (dark ? '#191919' : '#ffffff');
-  const cardBorder = (appStyles.input as any)?.borderColor ?? (dark ? '#444' : '#ddd');
-  const tagBg = (appStyles.input as any)?.backgroundColor ?? (dark ? '#333' : '#eee');
-  const tagText = dark ? ((appStyles.text as any)?.color ?? '#fff') : ((appStyles.subtitle as any)?.color ?? '#666');
+
+  const cardBorder =
+    (appStyles.input as any)?.borderColor ?? (dark ? '#444' : '#ddd');
+
+  /** Brand light blue in dark mode (`#BAE6FD`); slate in light — used for cuisine tags. */
+  const brandPrimary = dark ? '#BAE6FD' : '#111827';
+  const brandPrimaryText = dark ? '#111827' : '#F9FAFB';
+  const tagFill = brandPrimary;
+  const tagFillText = brandPrimaryText;
   const metaText = dark ? '#DADADA' : '#4B5563';
 
   const colors = {
     cardBg,
     cardBorder,
     titleColor,
-    tagBg,
-    tagText,
   };
 
   const styles = StyleSheet.create({
@@ -116,10 +129,13 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
       maxWidth: '100%',
       flexShrink: 0,
       alignSelf: 'flex-start',
+      backgroundColor: tagFill,
+      borderWidth: 1,
+      borderColor: tagFill,
     },
     tagText: {
       fontSize: 12,
-      color: colors.tagText,
+      color: tagFillText,
       flexShrink: 0,
     },
     metaRow: {
@@ -202,7 +218,7 @@ const RestaurantCard = forwardRef<View, RestaurantCardProps>((
                   testID={`restaurant-tag-${restaurant.id}-${c}`}
                   onPress={() => onTagPress?.(c)}
                   activeOpacity={0.8}
-                  style={[styles.tag, { backgroundColor: colors.tagBg }]}
+                  style={styles.tag}
                 >
                   <Text style={styles.tagText}>{c}</Text>
                 </TouchableOpacity>

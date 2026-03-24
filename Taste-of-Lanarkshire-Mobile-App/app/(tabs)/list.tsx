@@ -365,22 +365,37 @@ export default function TabTwoScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ paddingRight: 12, paddingBottom: 6 }}
             >
-              {tags.map(t => {
-                const dark = scheme === 'dark';
-                const chipBg = dark ? '#2f2f2f' : '#f0f0f0';
-                const chipBorder = dark ? '#555' : '#ccc';
-                const chipTextColor = dark ? '#fff' : '#111';
-                return (
-                  <View key={`chip-${t}`} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, marginBottom: 6 }}>
-                    <View style={{ backgroundColor: chipBg, borderWidth: 1, borderColor: chipBorder, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, flexDirection: 'row', alignItems: 'center' }}>
-                      <Text style={{ color: chipTextColor, marginRight: 8 }}>{t}</Text>
-                      <TouchableOpacity onPress={() => setTags(prev => prev.filter(x => x !== t))} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityLabel={`Remove ${t}`}>
-                        <Image source={require('../../assets/images/close.png')} style={{ width: 8, height: 8, tintColor: chipTextColor }} />
-                      </TouchableOpacity>
-                    </View>
+              {tags.map((t) => (
+                <View
+                  key={`chip-${t}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8, marginBottom: 6 }}
+                >
+                  <View
+                    style={{
+                      backgroundColor: filter.primary,
+                      borderWidth: 1,
+                      borderColor: filter.primary,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 16,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ color: filter.primaryText, marginRight: 8 }}>{t}</Text>
+                    <TouchableOpacity
+                      onPress={() => setTags((prev) => prev.filter((x) => x !== t))}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel={`Remove ${t}`}
+                    >
+                      <Image
+                        source={require('../../assets/images/close.png')}
+                        style={{ width: 8, height: 8, tintColor: filter.primaryText }}
+                      />
+                    </TouchableOpacity>
                   </View>
-                );
-              })}
+                </View>
+              ))}
             </ScrollView>
           </View>
         )}
@@ -390,6 +405,7 @@ export default function TabTwoScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <RestaurantCard
+              variant="list"
               restaurant={item}
               onPress={() => {
                 trackBusinessView(item.id).catch((err) => {
