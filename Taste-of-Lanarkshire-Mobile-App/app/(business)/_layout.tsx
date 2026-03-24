@@ -18,6 +18,8 @@ export default function TabLayout() {
   const colorScheme = useColorScheme() ?? 'light';
   const styles = getStyle(colorScheme);
   const colors = getColors(colorScheme);
+  const activeColor = colors.foreground_tab_bar;
+  const inactiveColor = colorScheme === 'dark' ? '#888' : '#666';
 
   const { user, role, loading, isSetupComplete } = useAuth();
   const [checkingAccess, setCheckingAccess] = useState(true);
@@ -78,6 +80,8 @@ export default function TabLayout() {
         headerStyle: [styles.headerStyle,{ backgroundColor: colors.background_tab_bar }],
         headerTintColor: getHeaderTintColor(colorScheme),
         tabBarStyle: styles.tabBarStyle,
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
         headerTitle: '',
       }}
       backBehavior='order'
