@@ -10,9 +10,20 @@ import {
   Dimensions,
 } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
-import { getStyle } from '@/constants/styles';
+import { getStyle, getColors } from '@/constants/styles';
 import { subscribeToBusinessTotals, subscribeToViewsLast7Days } from '@/services/analyticsService';
 import { auth } from '@/config/firebase';
+
+/** Dashboard-aligned text + buttons; chart keeps original blue (see LineChart below). */
+function filterPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    primary: dark ? '#BAE6FD' : '#111827',
+    primaryText: dark ? '#111827' : '#F9FAFB',
+    secondary: dark ? '#E0F2FE' : '#DBEAFE',
+    text: dark ? '#FFFFFF' : '#111827',
+  };
+}
 
 interface BusinessAnalytics {
   views: number;
@@ -28,7 +39,9 @@ interface ChartPoint {
 export default function AnalyticsScreen() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
-  const localStyles = getLocalStyles(scheme);
+  const themeColors = getColors(scheme);
+  const filter = filterPalette(scheme);
+  const localStyles = getLocalStyles(scheme, themeColors, filter);
   const isDark = scheme === 'dark';
 
   const [analytics, setAnalytics] = useState<BusinessAnalytics | null>(null);
@@ -90,7 +103,7 @@ export default function AnalyticsScreen() {
   if (loading) {
     return (
       <View style={[styles.container, localStyles.centered]}>
-        <ActivityIndicator size="large" color={scheme === 'dark' ? '#fff' : '#000'} />
+        <ActivityIndicator size="large" color={filter.primary} />
         <Text style={localStyles.helperText}>Loading analytics...</Text>
       </View>
     );
@@ -127,10 +140,14 @@ export default function AnalyticsScreen() {
       >
         <View style={localStyles.titleRow}>
           <Text style={localStyles.titleText}>Business Insights</Text>
+          <View style={localStyles.titleAccent} />
         </View>
 
         <View style={localStyles.section}>
-          <Text style={localStyles.sectionTitle}>Summary</Text>
+          <View style={localStyles.sectionTitleRow}>
+            <View style={localStyles.sectionAccentBar} />
+            <Text style={localStyles.sectionTitle}>Summary</Text>
+          </View>
 
           <View style={localStyles.statsGrid}>
             <View style={localStyles.card}>
@@ -150,11 +167,14 @@ export default function AnalyticsScreen() {
         </View>
 
         <View style={localStyles.section}>
-          <Text style={localStyles.sectionTitle}>Engagement</Text>
+          <View style={localStyles.sectionTitleRow}>
+            <View style={localStyles.sectionAccentBar} />
+            <Text style={localStyles.sectionTitle}>Engagement</Text>
+          </View>
 
           <View style={localStyles.chartCard}>
             <Text style={localStyles.chartLabel}>Profile Views</Text>
-            <Text style={localStyles.chartValue}>
+            <Text style={localStyles.chartHeroValue}>
               {analytics.views.toLocaleString()}
             </Text>
             <Text style={localStyles.chartSubText}>Last 7 Days</Text>
@@ -212,9 +232,12 @@ export default function AnalyticsScreen() {
   );
 }
 
-function getLocalStyles(scheme: string) {
+function getLocalStyles(
+  scheme: string,
+  themeColors: ReturnType<typeof getColors>,
+  filter: ReturnType<typeof filterPalette>
+) {
   const dark = scheme === 'dark';
-
   return StyleSheet.create({
     centered: {
       flex: 1,
@@ -225,7 +248,7 @@ function getLocalStyles(scheme: string) {
     helperText: {
       marginTop: 10,
       fontSize: 14,
-      color: dark ? '#fff' : '#000',
+      color: filter.text,
     },
     errorText: {
       color: '#ef4444',
@@ -237,22 +260,22 @@ function getLocalStyles(scheme: string) {
       height: 44,
       paddingHorizontal: 16,
       borderRadius: 12,
-      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
+      backgroundColor: filter.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },
     retryButtonText: {
       fontSize: 14,
       fontWeight: '600',
-      color: dark ? '#111' : '#fff',
+      color: filter.primaryText,
     },
     emptyText: {
       fontSize: 14,
-      color: dark ? '#fff' : '#000',
+      color: filter.text,
     },
     banner: {
       height: 84,
-      backgroundColor: dark ? '#111' : '#e1e1e1',
+      backgroundColor: themeColors.background_header,
       justifyContent: 'flex-end',
       alignItems: 'center',
       paddingBottom: 18,
@@ -275,20 +298,38 @@ function getLocalStyles(scheme: string) {
     titleText: {
       fontSize: 26,
       fontWeight: '700',
-      color: dark ? '#fff' : '#000',
+      color: filter.text,
       textAlign: 'center',
+    },
+    titleAccent: {
+      marginTop: 14,
+      width: 56,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: filter.primary,
     },
     section: {
       paddingHorizontal: 16,
       paddingBottom: 16,
     },
+    sectionTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginBottom: 12,
+    },
+    sectionAccentBar: {
+      width: 4,
+      height: 22,
+      borderRadius: 2,
+      backgroundColor: filter.primary,
+    },
     sectionTitle: {
       fontSize: 16,
       fontWeight: '700',
-      color: dark ? '#fff' : '#111',
+      color: filter.text,
       textTransform: 'uppercase',
       letterSpacing: 0.5,
-      marginBottom: 12,
     },
     statsGrid: {
       gap: 12,
@@ -296,43 +337,48 @@ function getLocalStyles(scheme: string) {
     card: {
       padding: 16,
       borderRadius: 16,
-      backgroundColor: dark ? '#1E1E1E' : '#F7F7F7',
+      backgroundColor: themeColors.background_alternate,
       borderWidth: 1,
-      borderColor: dark ? '#333' : '#DDD',
+      borderColor: themeColors.border_input,
+      borderLeftWidth: 4,
+      borderLeftColor: filter.primary,
     },
     statLabel: {
       fontSize: 14,
       fontWeight: '600',
-      color: dark ? '#CCC' : '#666',
+      color: themeColors.subtitle,
       marginBottom: 4,
     },
     statValue: {
       fontSize: 24,
       fontWeight: '700',
-      color: dark ? '#fff' : '#111',
+      color: filter.primary,
     },
     chartCard: {
       padding: 16,
       borderRadius: 16,
-      backgroundColor: dark ? '#1E1E1E' : '#F7F7F7',
+      backgroundColor: themeColors.background_alternate,
       borderWidth: 1,
-      borderColor: dark ? '#333' : '#DDD',
+      borderColor: themeColors.border_input,
+      borderTopWidth: 3,
+      borderTopColor: filter.primary,
       alignItems: 'center',
     },
     chartLabel: {
       fontSize: 16,
       fontWeight: '600',
-      color: dark ? '#fff' : '#111',
+      color: filter.primary,
     },
-    chartValue: {
+    chartHeroValue: {
       fontSize: 28,
       fontWeight: '700',
-      color: dark ? '#fff' : '#111',
+      color: filter.primary,
       marginTop: 4,
     },
     chartSubText: {
       fontSize: 13,
-      color: dark ? '#CCC' : '#666',
+      fontWeight: '600',
+      color: dark ? filter.secondary : '#2563EB',
       marginTop: 4,
       marginBottom: 12,
     },
