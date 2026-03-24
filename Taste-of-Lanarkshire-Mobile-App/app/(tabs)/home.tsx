@@ -18,7 +18,7 @@ import SearchBar from '@/components/SearchBar';
 import type { Restaurant } from '@/components/RestaurantCard';
 import { useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 
 export default function HomeScreen() {
@@ -33,30 +33,18 @@ export default function HomeScreen() {
   const [ displayName, updateDisplayName ] = useState('');
   const [ profileImage, updateProfileImage ] = useState('');
 
-  const getUserData = async () => {
-      if (!user) return []; // Maybe this should throw an error instead
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
-      const email = userDoc.data().email || '';
-      const displayName = userDoc.data().displayName || '';
-      const profileImage = userDoc.data().profileImage || '';
-      return {
-        email: email,
-        displayName: displayName,
-        profileImage: profileImage,
-      };
-    }
-  
-    useEffect(() => {
-      getUserData()
-      .then(data => {
-        updateEmail(data.email);
-        updateDisplayName(data.displayName);
-        updateProfileImage(data.profileImage);
-      })
-      .catch(error => {
-        console.error(error);
-      });
-    }, [])
+  useEffect(() => {
+    if (!user) return; // Maybe this should throw an error instead
+    const unsubscribe = onSnapshot(doc(db, 'users', user.uid),
+    (doc) => {
+      const userData = doc.data();
+      updateEmail(userData?.email);
+      updateDisplayName(userData?.displayName);
+      updateProfileImage(userData?.profileImage);
+    });
+      
+    return unsubscribe;
+  }, []);
 
   const {
     queryText,
