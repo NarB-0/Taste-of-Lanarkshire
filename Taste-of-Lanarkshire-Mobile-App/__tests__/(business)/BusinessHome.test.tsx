@@ -1,16 +1,68 @@
 import React from 'react';
-import { render, waitFor, fireEvent, act } from '@testing-library/react-native';
+import { render, waitFor, fireEvent } from '@testing-library/react-native';
 import TabTwoScreen from '@/app/(business)/business_home';
-
-import getCurrentBusiness from '@/helpers/business-home-helper'
 
 jest.mock('@/config/firebase', () => ({
     db: {},
+    auth : {currentUser:{}},
 }));
 
+jest.mock('firebase/firestore', () => {
+  let listener: any = null;
+
+  return {
+    collection: jest.fn(() => ({})),
+    query: jest.fn(() => ({})),
+    where: jest.fn(() => ({})),
+    doc: jest.fn(() => ({})),
+
+    getDocs: jest.fn(() => ({
+      docs: [{ id: 'biz1' }],
+    })),
+
+    updateDoc: jest.fn(),
+    increment: jest.fn((n) => n),
+    serverTimestamp: jest.fn(() => 'timestamp'),
+
+    onSnapshot: jest.fn((_, callback) => {
+      listener = callback;
+
+      setTimeout(() => {
+        callback({
+          empty: false,
+          docs: [
+            {
+              id: 'biz1',
+              data: () => ({
+                analytics: {
+                  views: 1190,
+                  favourites: 221,
+                },
+              }),
+            },
+          ],
+        });
+      }, 0);
+
+      return jest.fn();
+    }),
+  };
+});
 // jest.mock('@/helpers/business-home-helper', () => {
 //     getCurrentBusiness: jest.fn();
 // });
+
+jest.mock('react-native-safe-area-context', () => {
+  return {
+    SafeAreaProvider: ({ children }) => children,
+    useSafeAreaInsets: () => ({
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+    }),
+  };
+});
 
 jest.mock('@/helpers/business-home-helper', () => () => new Promise ((resolve,reject) => {
     resolve({
@@ -33,7 +85,7 @@ describe('BusinessHome', () => {
     it('Renders page correctly', async () => {
         const { getByText, queryByText } = render(<TabTwoScreen />);
         await waitFor(() => {
-            expect(getByText('Home')).toBeTruthy();
+            expect(getByText('Dashboard')).toBeTruthy();
             expect(getByText('Profile Views')).toBeTruthy();
             expect(getByText('Favourites')).toBeTruthy();
             expect(getByText('Preview & Edit Details')).toBeTruthy();
@@ -41,7 +93,6 @@ describe('BusinessHome', () => {
             expect(getByText('Has Promotion')).toBeTruthy();
             expect(getByText('No')).toBeTruthy();
             expect(getByText('Apply')).toBeTruthy();
-            expect(getByText('Home')).toBeTruthy();
             
             expect(queryByText('End Date')).toBeNull();
         });

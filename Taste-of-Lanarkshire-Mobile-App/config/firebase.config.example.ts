@@ -23,7 +23,7 @@ export const firebaseConfig = {
 
 // Emulator settings (for local development)
 export const firebaseEmulatorConfig = {
-  useEmulator: false, // Set to true when using Firebase Emulator
+  enabled: false, // Set to true when using Firebase Emulator
   host: "localhost",
   authPort: 9099,
   firestorePort: 8080,

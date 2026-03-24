@@ -11,9 +11,8 @@ import {
 } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { getStyle } from '@/constants/styles';
-import { fetchBusinessTotals, fetchViewsLast7Days } from '@/services/analyticsService';
+import { subscribeToBusinessTotals, subscribeToViewsLast7Days } from '@/services/analyticsService';
 import { auth } from '@/config/firebase';
-import { LogoImageCropped } from '@/components/logo_image_cropped';
 
 interface BusinessAnalytics {
   views: number;
@@ -48,40 +47,44 @@ export default function AnalyticsScreen() {
         : Math.ceil(rawMax / 10) * 10;
 
   useEffect(() => {
-    loadAnalytics();
+    const unsubscribe = loadAnalytics();
+    return unsubscribe;
   }, []);
 
-  const loadAnalytics = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const loadAnalytics = () => {
+    const currentUser = auth.currentUser;
 
-      const currentUser = auth.currentUser;
-
-      if (!currentUser) {
-        setError('Please sign in to view analytics.');
-        setAnalytics(null);
-        setChartData([]);
-        return;
-      }
-
-      const [totals, last7Days] = await Promise.all([
-        fetchBusinessTotals(currentUser.uid),
-        fetchViewsLast7Days(currentUser.uid),
-      ]);
-
-      setAnalytics({
-        views: totals.views,
-        favourites: totals.favourites,
-      });
-
-      setChartData(last7Days);
-    } catch (err: any) {
-      console.error('Error loading analytics:', err);
-      setError(err.message || 'Failed to load analytics');
-    } finally {
+    if (!currentUser) {
+      setError('Please sign in to view analytics.');
       setLoading(false);
+      return;
     }
+
+    setLoading(true);
+    setError(null);
+
+    const unsubscribeTotals = subscribeToBusinessTotals(
+      currentUser.uid,
+      (totals) => {
+        setAnalytics({
+          views: totals.views,
+          favourites: totals.favourites,
+        });
+        setLoading(false);
+      }
+    );
+
+    const unsubscribeViews = subscribeToViewsLast7Days(
+      currentUser.uid,
+      (data) => {
+        setChartData(data);
+      }
+    );
+
+    return () => {
+      unsubscribeTotals();
+      unsubscribeViews();
+    };
   };
 
   if (loading) {
@@ -118,10 +121,6 @@ export default function AnalyticsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={localStyles.banner}>
-        <LogoImageCropped style={localStyles.bannerLogo} />
-      </View>
-
       <ScrollView
         contentContainerStyle={localStyles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -176,15 +175,15 @@ export default function AnalyticsScreen() {
                   },
                 ],
               }}
-              width={Dimensions.get('window').width - 32}
+              width={Dimensions.get('window').width - 48}
               height={220}
               fromZero
               segments={5}
               formatYLabel={(value) => `${Math.round(Number(value))}`}
               chartConfig={{
-                backgroundColor: isDark ? '#1E1E1E' : '#FFFFFF',
-                backgroundGradientFrom: isDark ? '#1E1E1E' : '#FFFFFF',
-                backgroundGradientTo: isDark ? '#1E1E1E' : '#FFFFFF',
+                backgroundColor: isDark ? '#1E1E1E' : '#F7F7F7',
+                backgroundGradientFrom: isDark ? '#1E1E1E' : '#F7F7F7',
+                backgroundGradientTo: isDark ? '#1E1E1E' : '#F7F7F7',
                 decimalPlaces: 0,
                 color: (opacity = 1) => `rgba(37, 99, 235, ${opacity})`,
                 labelColor: (opacity = 1) =>

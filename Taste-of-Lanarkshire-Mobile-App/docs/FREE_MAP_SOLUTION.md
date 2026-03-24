@@ -1,156 +1,157 @@
-# Free Map Solution - OpenStreetMap Implementation
+# Map Screen — Implementation Guide
+*Last updated March 2026*
 
 ## Overview
 
-This document describes the free map solution implemented for the Taste of Lanarkshire app, using OpenStreetMap tiles to provide a consistent, free map experience on both iOS and Android without requiring any API keys or billing information.
+The map screen uses `react-native-maps` with OpenStreetMap tile overlays — no Google Maps API key or billing required. The same filter system used by the List screen is shared via `RestaurantFiltersContext`, so filters applied on the map carry over to the list and vice versa.
 
-## Solution Details
+---
 
-### Map Provider
-- **Technology**: `react-native-maps` with custom OpenStreetMap tiles
-- **Tile Provider**: CartoDB Positron (light style) via `UrlTile` component
-- **Cost**: Completely free, no API keys or billing required
-- **Consistency**: Same appearance on both iOS and Android
+## Map Provider & Tiles
 
-### Features Implemented
+- **Library**: `react-native-maps` (default provider — Apple Maps on iOS, Google Maps on Android for the base layer)
+- **Custom tile overlay**: CartoDB Positron (light) via `UrlTile`
+- **Tile URL**: `https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`
+- **Cost**: Free, no API key required
 
-1. **Custom OpenStreetMap Tiles**
-   - Uses CartoDB Positron style for a clean, modern look
-   - Consistent appearance across platforms
-   - No API keys or billing required
+The tile overlay gives a consistent clean look across platforms on top of the native map layer.
 
-2. **Search Functionality**
-   - Real-time search bar at the top of the map
-   - Filters by restaurant name, town, or cuisine
-   - Updates map markers as you type
-
-3. **Filter Modal**
-   - **City Filter**: Text input to filter by town/city
-   - **Max Distance Filter**: Radio buttons (5, 10, 20, 30, >30 minutes)
-   - **Price Range Filter**: Buttons for £, ££, £££
-   - Apply and Reset buttons
-
-4. **Distance Calculation**
-   - Uses Haversine formula to calculate distances
-   - Requires location permission (optional)
-   - Filters restaurants within selected driving time
-
-5. **Map Markers**
-   - Shows only filtered businesses
-   - Featured businesses: Orange markers (#E67E22)
-   - Regular businesses: Blue markers (#007AFF)
-   - Tap markers to see preview card
-
-## Technical Implementation
-
-### Key Changes Made
-
-1. **Removed Google Maps Dependency**
-   - Removed `PROVIDER_GOOGLE` import
-   - Removed provider prop from MapView
-   - No longer requires Google Maps API keys
-
-2. **Added Custom Tile Provider**
-   ```tsx
-   <UrlTile
-     urlTemplate="https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-     maximumZ={19}
-     flipY={false}
-   />
-   ```
-
-3. **Added Filtering Logic**
-   - Client-side filtering of businesses
-   - Real-time updates as filters change
-   - Combines all filters with AND logic
-
-4. **Location Services**
-   - Uses `expo-location` for getting user location
-   - Requests foreground location permissions
-   - Calculates distances for filtering
-
-### Required Package
-
-You need to install `expo-location` for distance filtering to work:
-
-```bash
-npm install expo-location
+### Alternative tile URLs (swap if needed)
+```
+Dark:         https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png
+Standard OSM: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+OSM France:   https://tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png
 ```
 
-**Note**: Distance filtering will work without this package, but it requires user location to calculate distances. The app will gracefully handle the case where location permission is denied.
+---
 
-## Tile Style Options
+## Initial Region
 
-The current implementation uses CartoDB Positron (light style). You can easily switch to other free tile styles by changing the `tileUrlTemplate`:
+The map opens centred on Lanarkshire:
+```typescript
+const INITIAL_REGION = {
+  latitude: 55.652,
+  longitude: -3.766,
+  latitudeDelta: 0.5,
+  longitudeDelta: 0.5,
+};
+```
 
-- **Current (Light)**: `https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`
-- **Dark Style**: `https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png`
-- **Standard OSM**: `https://tile.openstreetmap.org/{z}/{x}/{y}.png`
-- **OSM France**: `https://tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png`
+---
 
-## Usage Limits
+## Fetching & Displaying Businesses
 
-- **OpenStreetMap tiles**: Free, no usage limits
-- **CartoDB tiles**: Free for reasonable usage (no hard limits, but be respectful)
-- **No billing required**: Ever
+The map fetches all approved businesses:
+```typescript
+query(collection(db, 'businesses'), where('status', '==', 'approved'))
+```
 
-## Benefits
+Businesses are only shown as markers if they have **valid numeric** `location.coordinates.lat` and `location.coordinates.lng`. Any business without these coordinates is silently skipped.
 
-- **Completely Free**: No API keys, no billing, no usage limits  
-- **Consistent Look**: Same appearance on iOS and Android  
-- **Customizable**: Easy to switch tile styles  
-- **Feature Complete**: Search, filtering, and distance calculations  
-- **No Setup Required**: Works immediately after code changes  
+**Markers**:
+- Featured businesses: orange border marker
+- Regular businesses: blue border marker
+- Each marker shows the business logo (or a placeholder) inside a circular pin
+- Tapping a marker shows a preview card at the bottom of the screen
+- The preview card has a "Details" button that navigates to `/(tabs)/business/[businessId]`
 
-## Limitations
+**User location**:
+- A blue dot marker shows the user's current location if permission is granted
+- Tapping "Find food nearby" on the Home screen opens the map with `?focus=user` which pans to the user's location
 
-- Map tiles may look different from Google Maps (but still professional)
-- No Google Places integration (not needed since we have our own business data)
-- Distance calculations are approximate (sufficient for filtering purposes)
-- Tile loading depends on OpenStreetMap/CartoDB servers (usually very reliable)
+---
 
-## Testing
+## Filtering
 
-To test the implementation:
+Filtering is done **entirely client-side** after the initial fetch. The map shares the same filter state as the List screen via `RestaurantFiltersContext`.
 
-1. Install dependencies: `npm install expo-location`
-2. Run on iOS: `npm run ios`
-3. Run on Android: `npm run android`
-4. Test search functionality
-5. Test filter modal
-6. Test distance filtering (requires location permission)
+### Available filters
+
+| Filter | How it works |
+|---|---|
+| **Search query** | Matches business name, town, or cuisine (debounced 5 seconds on map to avoid constant re-fitting) |
+| **Cuisine tags** | Select one or more cuisine chips; businesses must match ALL selected tags |
+| **Area** | Text input matched against `location.town` and `location.address` |
+| **Business type** | Multi-select: Restaurant, Cafe, Coffee Shop, Pub, Bar, Takeaway |
+| **Price range** | Multi-select: £, ££, £££ |
+| **Max distance (miles)** | Slider (0–50 miles); requires location permission; 0 = no filter |
+| **Open today** | Checks `businessInfo.openingHours[todayKey].closed !== true` |
+| **Has active promotion** | Checks `promotionExists === true` AND `promotionEndDate >= now()` (or null) |
+
+### Filter panel
+The filter panel is an accordion bottom sheet modal (identical UI to the List screen filter panel). It has four collapsible sections: Location, Venue, Price, and Availability. Filters are staged in a `draftFilters` state and only applied when the user taps "Apply".
+
+### Distance calculation
+Uses the Haversine formula to calculate straight-line distance in km, then converted to miles for display. Requires `expo-location` permission. If permission is denied, the distance filter is ignored gracefully.
+
+---
+
+## Shared State with List Screen
+
+The `RestaurantFiltersContext` holds:
+- `queryText` / `setQueryText` — the search bar text
+- `tags` / `setTags` — selected cuisine tag chips
+- `filters` / `setFilters` — all other filter values (area, type, price, distance, openToday, hasPromo)
+- `filtersCount` — number of active filters (shown as a badge on the filter button)
+
+This means if a user types in the search bar on the Home screen, that query carries into the List screen. If filters are applied on the Map, they are still active when the user switches to the List tab.
+
+---
+
+## Deep Link: Focus on Specific Business
+
+Navigate to the map and automatically pan to a specific business:
+```typescript
+router.push({
+  pathname: '/(tabs)/map',
+  params: { businessId: 'some-business-id' },
+});
+```
+
+The map will find the business, select it (showing the preview card), and animate to its coordinates.
+
+The business detail screen has a "View on Map" button that does this automatically.
+
+---
+
+## Deep Link: Focus on User Location
+
+```typescript
+router.push('/(tabs)/map?focus=user');
+```
+
+Used by the "Find food nearby" button on the Home screen. The map pans to the user's current location.
+
+---
+
+## Analytics
+
+When a user taps "Details" from the map preview card, they are navigated to the business detail screen, which calls `trackBusinessView(businessId)` from `analyticsService`. The map itself does not call `trackBusinessView` — only the detail screen does.
+
+---
+
+## Required Packages
+
+These are already in `package.json`:
+- `react-native-maps` — map component and markers
+- `expo-location` — user location for distance filtering
+- `@react-native-community/slider` — distance slider in filter panel
+
+---
 
 ## Troubleshooting
 
 ### Tiles not loading
-- Check internet connection
-- Verify the tile URL template is correct
-- Try switching to standard OSM tiles as a fallback
+Check internet connection. Try switching to the standard OSM tile URL as a fallback.
 
 ### Distance filter not working
-- Ensure location permission is granted
-- Check that `expo-location` is installed
-- Verify user location is being retrieved (check console logs)
+Make sure location permission has been granted. The slider will be visible but inactive until `userLocation` state is populated.
+
+### Business not appearing on map
+The business needs `location.coordinates.lat` and `location.coordinates.lng` as valid numbers. Check the Firestore document. Businesses set up through the 3-step registration use Nominatim geocoding (based on postcode) — if geocoding failed, the coordinates may be 0,0 or missing.
+
+### Markers duplicating after re-render
+The fetch deduplicates businesses by ID using a Map before setting state. If you see duplicates, check that the Firestore query is not being called multiple times simultaneously.
 
 ### Filters not applying
-- Check that businesses have the required fields (town, priceRange, etc.)
-- Verify filter state is updating correctly
-- Check console for any errors
-
-## Future Enhancements
-
-Potential improvements:
-- Add more filter options (cuisine type, rating, etc.)
-- Cache map tiles for offline use
-- Add custom map styling
-- Implement route directions (would require additional service)
-- Add clustering for markers when zoomed out
-
-## References
-
-- [react-native-maps Documentation](https://github.com/react-native-maps/react-native-maps)
-- [OpenStreetMap](https://www.openstreetmap.org/)
-- [CartoDB Basemaps](https://carto.com/basemaps/)
-- [expo-location Documentation](https://docs.expo.dev/versions/latest/sdk/location/)
-
-
+Make sure you're using `setFilters` from `RestaurantFiltersContext` — setting local state won't affect the shared filter count or the List screen.

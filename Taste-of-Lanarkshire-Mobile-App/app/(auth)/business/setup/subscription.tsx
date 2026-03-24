@@ -13,6 +13,7 @@ import {
 import { router } from 'expo-router';
 import { getStyle, getColors } from '@/constants/styles';
 import { useAuth } from '@/contexts/AuthContext';
+
 import Purchases from 'react-native-purchases';
 import { PurchasesError } from 'react-native-purchases';
 import { addDoc, collection, getDocs, query, setDoc, where } from 'firebase/firestore';
@@ -22,7 +23,7 @@ export default function SetupStep4() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
   const styles_colors = getColors(scheme)
-  const { logOut } = useAuth();
+  const { logOut, isSetupComplete } = useAuth();
 
   // Cancel/back button
   const handleLogout = async () => {
@@ -49,7 +50,11 @@ export default function SetupStep4() {
       const customerInfo = await Purchases.restorePurchases();
       if (customerInfo.entitlements.active?.['Taste of Lanarkshire Pro']) {
         Alert.alert('Restored', 'Your subscription has been restored.');
-        router.replace('/(auth)/business/setup/step1');
+        if (isSetupComplete === false) {
+          router.replace('/(auth)/business/setup/step1');
+        } else {
+          router.replace('/(business)/business_home');
+        }
       } else {
         Alert.alert('No active subscription', 'No previous subscription was found.');
       }

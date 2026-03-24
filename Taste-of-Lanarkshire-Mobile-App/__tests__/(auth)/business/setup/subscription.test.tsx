@@ -128,6 +128,15 @@ describe('SetupStep4', () => {
   it('restores subscription when restore clicked + entitlement exists', async () => {
     (Purchases.restorePurchases as jest.Mock).mockResolvedValue({ entitlements: { active: { 'Taste of Lanarkshire Pro': {},},},});
 
+    // isSetupComplete: false so the restore flow redirects to setup step 1
+    (useAuth as jest.Mock).mockReturnValue({
+      user: null,
+      role: null,
+      loading: false,
+      logOut: logOutMock,
+      isSetupComplete: false,
+    });
+
     const { getByText } = render(<SetupStep4 />);
 
     fireEvent.press(getByText('Restore Purchases'));

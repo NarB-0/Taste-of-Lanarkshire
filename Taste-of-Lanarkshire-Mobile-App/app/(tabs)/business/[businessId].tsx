@@ -26,6 +26,7 @@ import { useActiveTab, getTabFromReturnTo } from '@/contexts/ActiveTabContext';
 import {
   incrementBusinessFavourite,
   decrementBusinessFavourite,
+  trackBusinessView,
 } from '@/services/analyticsService';
 
 type BusinessDoc = {
@@ -108,13 +109,13 @@ export default function BusinessDetailScreen() {
       router.replace(returnTo as any);
       return;
     }
-
     router.back();
   };
 
   const [showHours, setShowHours] = useState(false);
   const [showImage, setShowImage] = useState(false);
   const [showMapChoice, setShowMapChoice] = useState(false);
+  const [mapChoiceTitleLineCount, setMapChoiceTitleLineCount] = useState(1);
   const imageScale = useRef(new Animated.Value(0.9)).current;
   const [isFavourite, setIsFavourite] = useState(false);
   const toastOpacity = useRef(new Animated.Value(0)).current;
@@ -159,6 +160,14 @@ export default function BusinessDetailScreen() {
     return () => {
       isMounted = false;
     };
+  }, [resolvedBusinessId]);
+
+  useEffect(() => {
+    if (!resolvedBusinessId) return;
+
+    trackBusinessView(resolvedBusinessId).catch((err) => {
+      console.error('Failed to track business view', err);
+    });
   }, [resolvedBusinessId]);
 
   useEffect(() => {
@@ -256,27 +265,48 @@ export default function BusinessDetailScreen() {
   };
 
   const handleToggleFavourite = async () => {
-    const currentUser = auth.currentUser;
-    if (!currentUser || !resolvedBusinessId) return;
+  const currentUser = auth.currentUser;
+  if (!currentUser || !resolvedBusinessId) return;
 
-    const userRef = doc(db, 'users', currentUser.uid);
+  const userRef = doc(db, 'users', currentUser.uid);
+  const newFavouriteState = !isFavourite;
 
-    try {
-      if (isFavourite) {
-        await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
-        await decrementBusinessFavourite(resolvedBusinessId);
-        setIsFavourite(false);
-        showToast(`${business?.name ?? 'Restaurant'} removed from Favourites.`);
-      } else {
-        await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
-        await incrementBusinessFavourite(resolvedBusinessId);
-        setIsFavourite(true);
-        showToast(`${business?.name ?? 'Restaurant'} added to Favourites.`);
-      }
-    } catch (err) {
-      console.error('Failed to update favourites', err);
+  // Update UI immediately so the heart icon responds to the tap regardless of
+  // whether the Firestore write succeeds — revert only if it actually fails
+  setIsFavourite(newFavouriteState);
+  showToast(
+    newFavouriteState
+      ? `${business?.name ?? 'Restaurant'} added to Favourites.`
+      : `${business?.name ?? 'Restaurant'} removed from Favourites.`
+  );
+
+  try {
+    // Update the user's favourites list — this is the critical write.
+    // If this fails, revert the optimistic UI update.
+    if (newFavouriteState) {
+      await updateDoc(userRef, { favourites: arrayUnion(resolvedBusinessId) });
+    } else {
+      await updateDoc(userRef, { favourites: arrayRemove(resolvedBusinessId) });
     }
-  };
+  } catch (err) {
+    console.error('Failed to update favourites', err);
+    // Revert the heart icon only if the user document write itself failed
+    setIsFavourite(!newFavouriteState);
+    return;
+  }
+
+  // Analytics update is best-effort — a failure here (e.g. Cloud Function not
+  // yet deployed, or business doc missing) should never revert the heart icon
+  try {
+    if (newFavouriteState) {
+      await incrementBusinessFavourite(resolvedBusinessId);
+    } else {
+      await decrementBusinessFavourite(resolvedBusinessId);
+    }
+  } catch (err) {
+    console.warn('Failed to update favourite analytics count, ignoring', err);
+  }
+};
 
   const handleOpenImage = () => {
     if (!coverImage) return;
@@ -353,20 +383,57 @@ export default function BusinessDetailScreen() {
     }
   };
 
+  const handleCallPhone = async (rawPhone: string) => {
+    const phone = rawPhone.trim();
+    if (!phone) return;
+
+    const normalized = phone.replace(/(?!^\+)\D/g, '');
+    const dialValue = normalized || phone;
+    const telUrl = Platform.OS === 'ios' ? `telprompt:${dialValue}` : `tel:${dialValue}`;
+
+    try {
+      await Linking.openURL(telUrl);
+    } catch (err) {
+      console.error('Failed to open phone dialer', err);
+    }
+  };
+
+  const handleOpenWebsite = async (rawWebsite: string) => {
+    const website = rawWebsite.trim();
+    if (!website) return;
+
+    const hasProtocol = /^https?:\/\//i.test(website);
+    const url = hasProtocol ? website : `https://${website}`;
+
+    try {
+      const canOpen = await Linking.canOpenURL(url);
+      if (!canOpen) return;
+      await Linking.openURL(url);
+    } catch (err) {
+      console.error('Failed to open website', err);
+    }
+  };
+
   return (
     <View style={themeStyles.container}>
     <ScrollView style={detailStyles.scroll} contentContainerStyle={detailStyles.content}>
       <View style={detailStyles.titleRow}>
-        <TouchableOpacity style={detailStyles.backIconButton} onPress={handleBack}>
+        <TouchableOpacity
+          style={detailStyles.backIconButton}
+          onPress={handleBack}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
           <Ionicons name="arrow-back" size={24} color={themeStyles.text.color} />
         </TouchableOpacity>
         <Text
+          pointerEvents="none"
           style={[
             detailStyles.title,
             detailStyles.titleCentered,
             { color: themeStyles.text.color },
           ]}
           numberOfLines={1}
+          ellipsizeMode="tail"
         >
           {business?.name}
         </Text>
@@ -442,7 +509,12 @@ export default function BusinessDetailScreen() {
             <Text style={[detailStyles.openingLabel, { color: themeStyles.text.color }]}>
               {todaySummary}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color={themeStyles.subtitle.color} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={themeStyles.subtitle.color}
+              style={detailStyles.openingChevron}
+            />
           </TouchableOpacity>
 
             <View style={detailStyles.sectionHeaderRow}>
@@ -513,20 +585,32 @@ export default function BusinessDetailScreen() {
                   ]}
                 >
                   {business.businessInfo?.phoneNumber ? (
-                    <View style={detailStyles.contactRow}>
+                    <TouchableOpacity
+                      style={detailStyles.contactRow}
+                      onPress={() => handleCallPhone(business.businessInfo?.phoneNumber ?? '')}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Call ${business.businessInfo.phoneNumber}`}
+                    >
                       <Ionicons name="call" size={18} color={themeStyles.subtitle.color} />
                       <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
                         {business.businessInfo.phoneNumber}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ) : null}
                   {business.businessInfo?.website ? (
-                    <View style={detailStyles.contactRow}>
+                    <TouchableOpacity
+                      style={detailStyles.contactRow}
+                      onPress={() => handleOpenWebsite(business.businessInfo?.website ?? '')}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open website ${business.businessInfo.website}`}
+                    >
                       <Ionicons name="globe" size={18} color={themeStyles.subtitle.color} />
                       <Text style={[detailStyles.contactText, { color: themeStyles.text.color }]}>
                         {business.businessInfo.website}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ) : null}
                 </View>
               </>
@@ -623,9 +707,22 @@ export default function BusinessDetailScreen() {
                   ]}
                 >
                   <View style={detailStyles.mapChoiceHeader}>
-                    <Text style={[detailStyles.modalTitle, { color: themeStyles.text.color }]}>Where would you like to open this?</Text>
+                    <Text
+                      style={[detailStyles.mapChoiceTitle, { color: themeStyles.text.color }]}
+                      onTextLayout={(event) => {
+                        const lineCount = event.nativeEvent.lines.length || 1;
+                        setMapChoiceTitleLineCount((prev) => (prev === lineCount ? prev : lineCount));
+                      }}
+                    >
+                      Where would you like to open this?
+                    </Text>
                     <TouchableOpacity
-                      style={detailStyles.mapChoiceCloseButton}
+                      style={[
+                        detailStyles.mapChoiceCloseButton,
+                        mapChoiceTitleLineCount > 1
+                          ? detailStyles.mapChoiceCloseButtonMultiLine
+                          : detailStyles.mapChoiceCloseButtonSingleLine,
+                      ]}
                       onPress={() => setShowMapChoice(false)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
@@ -685,20 +782,33 @@ const detailStyles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
   },
   titleCentered: {
     flex: 1,
+    minWidth: 0,
     textAlign: 'center',
+    marginHorizontal: 12,
   },
   backIconButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 6,
     borderRadius: 12,
+    zIndex: 2,
   },
   favouriteButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 6,
     borderRadius: 12,
   },
+    minHeight: 52,
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -707,14 +817,17 @@ const detailStyles = StyleSheet.create({
   },
   statusText: {
     marginTop: 12,
+    flexShrink: 1,
     fontSize: 14,
   },
   errorText: {
-    fontSize: 15,
+    alignItems: 'flex-start',
     textAlign: 'center',
+    gap: 8,
   },
   title: {
     fontSize: 24,
+    paddingVertical: 6,
     fontWeight: '800',
   },
   coverImage: {
@@ -776,6 +889,13 @@ const detailStyles = StyleSheet.create({
     fontSize: 13,
     color: '#111827',
     fontWeight: '600',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
+  },
+  openingChevron: {
+    flexShrink: 0,
+    marginLeft: 4,
   },
   addressRow: {
     flexDirection: 'row',
@@ -810,16 +930,21 @@ const detailStyles = StyleSheet.create({
   directionsButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
   },
   directionsText: {
     fontWeight: '700',
+    flex: 1,
+    flexShrink: 1,
+    textAlign: 'center',
+    paddingLeft: 18,
   },
   directionsIcon: {
-    marginLeft: 10,
+    marginLeft: 8,
+    flexShrink: 0,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -843,12 +968,15 @@ const detailStyles = StyleSheet.create({
   },
   contactRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
+    minWidth: 0,
   },
   contactText: {
     fontSize: 14,
     fontWeight: '500',
+    flex: 1,
+    flexShrink: 1,
   },
   modalBackdrop: {
     flex: 1,
@@ -859,6 +987,7 @@ const detailStyles = StyleSheet.create({
   },
   modalCard: {
     width: '100%',
+    maxWidth: 560,
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     padding: 16,
@@ -874,15 +1003,21 @@ const detailStyles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#111827',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
   },
   modalRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
   modalDay: {
     fontSize: 15,
     color: '#374151',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 8,
   },
   modalDayActive: {
     fontWeight: '700',
@@ -890,6 +1025,9 @@ const detailStyles = StyleSheet.create({
   modalTime: {
     fontSize: 15,
     color: '#374151',
+    marginLeft: 8,
+    flexShrink: 0,
+    textAlign: 'right',
   },
   imageBackdrop: {
     flex: 1,
@@ -918,23 +1056,42 @@ const detailStyles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   mapChoiceButton: {
+    minHeight: 52,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
+    justifyContent: 'center',
   },
   mapChoiceText: {
     fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
+    flexShrink: 1,
   },
   mapChoiceHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    position: 'relative',
+    minHeight: 28,
+  },
+  mapChoiceTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#111827',
+    flex: 1,
+    flexShrink: 1,
+    paddingRight: 40,
   },
   mapChoiceCloseButton: {
-    padding: 10,
+    position: 'absolute',
+    right: 0,
+    padding: 6,
     borderRadius: 18,
+  },
+  mapChoiceCloseButtonSingleLine: {
+    top: '50%',
+    transform: [{ translateY: -17 }],
+  },
+  mapChoiceCloseButtonMultiLine: {
+    top: 0,
   },
   toast: {
     position: 'absolute',

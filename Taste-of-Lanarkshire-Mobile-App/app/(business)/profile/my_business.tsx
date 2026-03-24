@@ -81,10 +81,10 @@ export default function BusinessProfileScreen() {
         name: "upload.jpg",
       } as any);
       data.append("upload_preset", "TateofLanarkshire-image");
-      data.append("cloud_name", "dnoetonhp");
+      data.append("cloud_name", "dlizjqtu6");
 
       const res = await fetch(
-        "https://api.cloudinary.com/v1_1/dnoetonhp/image/upload",
+        "https://api.cloudinary.com/v1_1/dlizjqtu6/image/upload",
         { method: "POST", body: data }
       );
 
@@ -214,10 +214,25 @@ export default function BusinessProfileScreen() {
     }
   };
 
-
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+  
   return (
     <View style={styles.container}>
-      
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
+        <TouchableOpacity onPress={handleBack} style={{ padding: 6, borderRadius: 12 }}>
+          <Ionicons name="arrow-back" size={24} color={color.foreground_default} />
+        </TouchableOpacity>
+        <Text style={{ fontSize: 28, fontWeight: '700', marginLeft: 12, color: color.foreground_default }}>
+          Profile
+        </Text>
+      </View>
+
       <View style={[profileStyles.field, {borderBottomWidth: 1,borderColor: "grey", }]}>
 
         <View style={[{flexDirection: 'row', alignContent: 'space-evenly', maxWidth: 200}]}>
