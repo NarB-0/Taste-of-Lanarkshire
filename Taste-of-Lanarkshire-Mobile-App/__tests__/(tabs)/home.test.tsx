@@ -2,7 +2,7 @@ import React from 'react';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 
 import HomeScreen from '@/app/(tabs)/home';
-import { getDocs } from 'firebase/firestore';
+import { getDocs, doc, onSnapshot } from 'firebase/firestore';
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 
@@ -78,6 +78,8 @@ jest.mock('@/components/SearchBar', () => {
 jest.mock('firebase/firestore', () => ({
   collection: jest.fn(),
   getDocs: jest.fn(),
+  onSnapshot: jest.fn(),
+  doc: jest.fn(),
   query: jest.fn((collectionRef, ...queries) => ({ collectionRef, queries })),
   where: jest.fn((field, operator, value) => ({ field, operator, value })),
 }));
@@ -96,10 +98,17 @@ describe('HomeScreen', () => {
 
     mockUseAuth.mockReturnValue({
       user: {
-        displayName: 'Alice',
         email: 'alice@example.com',
       },
     });
+
+    (onSnapshot as jest.Mock)
+    .mockImplementationOnce((_, cb) => {
+      cb({
+        data: () => ({ displayName: 'Alice', }),
+      });
+      return () => {};
+    })
 
     mockUseRestaurantFilters.mockReturnValue({
       queryText: '',
