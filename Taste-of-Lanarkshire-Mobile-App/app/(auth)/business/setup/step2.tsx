@@ -19,6 +19,15 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import React, { useRef, useState } from "react";
 import MapView, { Marker } from 'react-native-maps';
 
+/** Same as customer list/map filters + step 1. */
+function filterPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    primary: dark ? '#BAE6FD' : '#111827',
+    primaryText: dark ? '#111827' : '#F9FAFB',
+  };
+}
+
 interface Step2Form {
   address: string;
   postcode: string;
@@ -77,6 +86,7 @@ const geocode = async (query: string) => {
 export default function SetupStep2() {
   const scheme = useColorScheme() ?? "light";
   const styles = getStyle(scheme);
+  const filter = filterPalette(scheme);
 
   const { data, updateData } = useBusinessRegistration();
 
@@ -137,7 +147,9 @@ const onFindOnMap = async () => {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
-          <Text style={styles.title}>Location & Contact Details</Text>
+          <Text style={[styles.title, { color: filter.primary }]}>
+            Location & Contact Details
+          </Text>
           <View style={styles.form}>
 
           {/* Address */}
@@ -183,10 +195,15 @@ const onFindOnMap = async () => {
 
                 {/* Find on Map Button */}
                 <TouchableOpacity
-                  style={[styles.button, { marginTop: 8 }]}
+                  style={[
+                    styles.button,
+                    { marginTop: 8, backgroundColor: filter.primary },
+                  ]}
                   onPress={onFindOnMap}
                 >
-                  <Text style={styles.buttonText}>Find on Map</Text>
+                  <Text style={[styles.buttonText, { color: filter.primaryText }]}>
+                    Find on Map
+                  </Text>
                 </TouchableOpacity>
                 {findMapError ? <Text style={styles.error}>{findMapError}</Text> : null}
               </View>
@@ -196,9 +213,17 @@ const onFindOnMap = async () => {
           {/* Map */}
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Pin your location</Text>
+            <View
+              style={{
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: filter.primary,
+                overflow: 'hidden',
+              }}
+            >
             <MapView
               ref={mapRef}
-              style={{ height: 250, borderRadius: 12 }}
+              style={{ height: 250 }}
               initialRegion={{
                 latitude: lat,
                 longitude: lng,
@@ -223,6 +248,7 @@ const onFindOnMap = async () => {
                 }}
               />
             </MapView>
+            </View>
           </View>
 
           {/* Phone number */}
@@ -269,12 +295,16 @@ const onFindOnMap = async () => {
 
           {/* Next Button */}
           <TouchableOpacity
-            style={[styles.button, isSubmitting && styles.buttonDisabled]}
+            style={[
+              styles.button,
+              { backgroundColor: filter.primary },
+              isSubmitting && styles.buttonDisabled,
+            ]}
             onPress={handleSubmit(onNext)}
             disabled={isSubmitting}
           >
-            <Text style={styles.buttonText}>
-              {isSubmitting ? "Loading..." : "Next"}
+            <Text style={[styles.buttonText, { color: filter.primaryText }]}>
+              {isSubmitting ? 'Loading...' : 'Next'}
             </Text>
           </TouchableOpacity>
         </View>
