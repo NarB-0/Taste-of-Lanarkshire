@@ -28,9 +28,21 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { BUSINESS_TYPE_OPTIONS, type RestaurantFilters, useRestaurantFilters } from '@/contexts/RestaurantFiltersContext';
 
+/** Matches map + home “Find food nearby” primary pair (light #111827 / dark #BAE6FD). */
+function filterPalette(scheme: string) {
+  const dark = scheme === 'dark';
+  return {
+    primary: dark ? '#BAE6FD' : '#111827',
+    primaryText: dark ? '#111827' : '#F9FAFB',
+    secondary: dark ? '#E0F2FE' : '#DBEAFE',
+    resetText: '#111827',
+  };
+}
+
 export default function TabTwoScreen() {
   const scheme = useColorScheme() ?? 'light';
   const styles = getStyle(scheme);
+  const filter = filterPalette(scheme);
   const localStyles = getLocalStyles(scheme);
 
   const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
@@ -325,7 +337,7 @@ export default function TabTwoScreen() {
             onPress={handleOpenFilters}
             accessibilityLabel="Open filters"
           >
-            <Ionicons name="filter" size={16} color={scheme === 'dark' ? '#fff' : '#111'} />
+            <Ionicons name="filter" size={16} color={filter.primaryText} />
             <Text style={localStyles.filtersButtonText}>
               {`Filters${filtersCount > 0 ? ` (${filtersCount})` : ''}`}
             </Text>
@@ -465,9 +477,9 @@ export default function TabTwoScreen() {
                             onValueChange={(value) =>
                               setDraftFilters((prev) => ({ ...prev, maxDistanceMiles: value }))
                             }
-                            minimumTrackTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
-                            maximumTrackTintColor={scheme === 'dark' ? '#555' : '#CCC'}
-                            thumbTintColor={scheme === 'dark' ? '#FFFFFF' : '#2F2F2F'}
+                            minimumTrackTintColor={filter.primary}
+                            maximumTrackTintColor={filter.secondary}
+                            thumbTintColor={filter.primary}
                           />
                         </View>
                       </View>
@@ -682,6 +694,7 @@ export default function TabTwoScreen() {
 
 function getLocalStyles(scheme: string) {
   const dark = scheme === 'dark';
+  const filter = filterPalette(scheme);
   return StyleSheet.create({
     titleRow: {
       paddingHorizontal: 16,
@@ -716,17 +729,21 @@ function getLocalStyles(scheme: string) {
       height: 44,
       paddingHorizontal: 12,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: dark ? '#3A3A3A' : '#DDD',
-      backgroundColor: dark ? '#1E1E1E' : '#F7F7F7',
+      borderWidth: 0,
+      backgroundColor: filter.primary,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
     },
     filtersButtonText: {
       fontSize: 13,
       fontWeight: '600',
-      color: dark ? '#fff' : '#111',
+      color: filter.primaryText,
     },
     modalOverlay: {
       flex: 1,
@@ -817,20 +834,21 @@ function getLocalStyles(scheme: string) {
       paddingVertical: 12,
       borderRadius: 12,
       borderWidth: 2,
-      borderColor: dark ? '#777' : '#222',
+      borderColor: filter.primary,
       alignItems: 'center',
+      backgroundColor: 'transparent',
     },
     priceButtonSelected: {
-      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
-      borderColor: dark ? '#FFFFFF' : '#2F2F2F',
+      backgroundColor: filter.primary,
+      borderColor: filter.primary,
     },
     priceButtonText: {
       fontSize: 16,
       fontWeight: '600',
-      color: dark ? '#FFFFFF' : '#111',
+      color: filter.primary,
     },
     priceButtonTextSelected: {
-      color: dark ? '#111' : '#FFFFFF',
+      color: filter.primaryText,
     },
     tagsWrap: {
       flexDirection: 'row',
@@ -843,19 +861,19 @@ function getLocalStyles(scheme: string) {
       paddingVertical: 6,
       borderRadius: 16,
       borderWidth: 1,
-      borderColor: dark ? '#777' : '#222',
-      backgroundColor: dark ? '#1E1E1E' : '#FFFFFF',
+      borderColor: filter.primary,
+      backgroundColor: 'transparent',
     },
     tagChipSelected: {
-      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
-      borderColor: dark ? '#FFFFFF' : '#2F2F2F',
+      backgroundColor: filter.primary,
+      borderColor: filter.primary,
     },
     tagChipText: {
       fontSize: 12,
-      color: dark ? '#FFFFFF' : '#111',
+      color: filter.primary,
     },
     tagChipTextSelected: {
-      color: dark ? '#111' : '#FFFFFF',
+      color: filter.primaryText,
     },
     checkboxRow: {
       flexDirection: 'row',
@@ -876,25 +894,25 @@ function getLocalStyles(scheme: string) {
       flex: 1,
       paddingVertical: 14,
       borderRadius: 12,
-      backgroundColor: dark ? '#333' : '#F2F2F2',
+      backgroundColor: filter.secondary,
       alignItems: 'center',
     },
     resetButtonText: {
       fontSize: 15,
       fontWeight: '600',
-      color: dark ? '#fff' : '#111',
+      color: filter.resetText,
     },
     applyButton: {
       flex: 1,
       paddingVertical: 14,
       borderRadius: 12,
-      backgroundColor: dark ? '#FFFFFF' : '#2F2F2F',
+      backgroundColor: filter.primary,
       alignItems: 'center',
     },
     applyButtonText: {
       fontSize: 15,
       fontWeight: '600',
-      color: dark ? '#111' : '#fff',
+      color: filter.primaryText,
     },
   });
 }
